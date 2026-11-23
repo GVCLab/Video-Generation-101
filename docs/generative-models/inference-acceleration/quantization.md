@@ -7,7 +7,7 @@
 **使用步骤：** 定义量化对象、粒度与精度 → 使用覆盖时间步和运动分布的数据校准 → 同时检查数值误差、视频质量和实际时延。
 
 
-量化通过降低权重、激活或缓存的数值精度，减少模型存储、显存占用和数据搬运；它本身并不减少去噪步数。只有当低比特算子、数据布局和完整生成流程均能有效利用低精度表示时，较小的模型文件才可能转化为实际的视频生成加速。
+量化通过降低权重、激活或缓存的数值精度，减少模型存储、显存占用和数据搬运；它本身并不减少去噪步数。较小的模型文件只有在运行时有效利用压缩存储、低比特计算或更低的数据搬运时，才可能转化为实际的视频生成加速；具体收益取决于瓶颈、算子和完整流程。
 
 ## 1. 适用范围
 
@@ -28,7 +28,11 @@ q=\operatorname{clip}\!\left(\operatorname{round}(x/s)+z,q_{\min},q_{\max}\right
 \qquad \hat{x}=s(q-z),
 ```
 
-其中 $s$ 为 scale，$z$ 为 zero-point。实际存储和显存占用还包括 scale、zero-point、分组元数据、padding、未量化层以及运行时 workspace，因此仅按权重位宽计算的 $b/16$ 比例不能代表峰值显存的下降比例。
+其中 $s>0$ 为 scale，$z$ 为整数 zero-point，$q_{\min},q_{\max}$ 是所选整数格式的范围；scale 和 zero-point 可以按张量、通道或分组分别设置。实际存储和显存占用还包括这些参数、分组元数据、padding、未量化层以及运行时 workspace，因此仅按权重位宽计算的 $b/16$ 比例不能代表峰值显存的下降比例。
+
+选择 scale 时存在一个基本权衡：覆盖更宽的数值范围可以减少截断，但在固定 bit 数下会增大量化间隔，使普通值的舍入误差更大；缩小范围则可能让异常值饱和。舍入误差与截断误差应分开观察，并在未参与校准的样本上按层、去噪时间步和运动类型检查饱和比例及输出质量。饱和比例低也不保证视频质量无损，因为未截断的舍入误差仍会传播。
+
+例如，假设 4,096 个原本以 FP16 存储的权重全部采用对称 4-bit 量化，每 128 个权重共用一个 FP16 scale，且无 zero-point、padding 和其他元数据。权重载荷为 $4096\times4=16{,}384$ bit，32 个 scale 再占 $32\times16=512$ bit；总计 16,896 bit，即平均 **4.125 bit/权重**。相对于原始的 65,536 bit，打包权重与 scale 的理论存储压缩约为 $3.88\times$，而不是理想化的 $4\times$。实际 checkpoint 和运行时显存还要计入其他张量与缓冲区；该算例也不能单独推导推理加速比。
 
 | 对象 | 常见写法 | 主要收益 | 主要风险 |
 |---|---|---|---|
@@ -42,7 +46,9 @@ q=\operatorname{clip}\!\left(\operatorname{round}(x/s)+z,q_{\min},q_{\max}\right
 
 报告 `W4A8` 时，还需说明量化范围是否涵盖 attention projection、MLP、modulation 和 output head；若使用“平均 4-bit”的说法，则应列出保留高精度的例外层，并给出按参数量加权的 effective bits。
 
-还需区分两类缓存：**inter-step feature cache** 在不同去噪 timestep 之间复用，**autoregressive KV cache** 则随视频时间不断增长。后者只适用于具有因果 attention 和 KV 接口的生成器，其结论不能直接用于普通的双向 Video DiT。
+**名义位宽不等于实际存储压缩比。** 例如 64 个权重各用 4 bit 存储，并额外共享一个 16-bit scale，忽略其他开销时平均为 $4+16/64=4.25$ bit/权重；相对于 FP16 权重的理论存储压缩比是 $16/4.25\approx3.76$ 倍，而不是 4 倍。若还有 zero point、未量化层、分组尾部 padding、对齐或打包元数据，实际比例会进一步变化；若推理时同时保留原权重或反量化副本，峰值显存也会不同。应分别实测 checkpoint 大小、加载后常驻显存和运行峰值，并注明基线格式及是否计入 scale 和其他状态。
+
+还需区分两类缓存：**inter-step feature cache** 在不同去噪 timestep 之间复用，**autoregressive KV cache** 则随视频时间不断增长。这里的后者专指保存已生成历史、供后续视频块读取的自回归 KV cache；其结论不能直接用于普通双向 Video DiT。双向模型仍可能缓存不随去噪步变化的条件投影等其他内容，但其生命周期和误差来源不同。
 
 <a id="3-ptqqat"></a>
 
@@ -63,7 +69,7 @@ DVD-Quant 研究 data-free 的 Video DiT PTQ，并采用 Bounded-init Grid Refin
 
 ### 4.1 不同去噪时间步的激活分布变化
 
-同一网络层在高噪声和低噪声阶段的数值幅度、异常值通道及条件信号强度可能不同。若只使用单个 timestep 或均匀采样的 timestep 进行校准，便难以反映实际采样过程中不均匀的量化敏感性。ViDiT-Q 因此引入 timestep-aware channel balancing 和 mixed precision，而非对所有层与时间步使用同一静态量化规则 [[3]](#ref-3)。
+同一网络层在高噪声和低噪声阶段的数值幅度、异常值通道及条件信号强度可能不同。只使用单个 timestep 容易遗漏分布变化；均匀采样在预算充足时可以覆盖时间轴，但若对实际推理节点和敏感区间覆盖不足，仍可能低估量化误差。应报告实际 sampler 的时间网格、校准覆盖和采样权重。ViDiT-Q 因此引入 timestep-aware channel balancing 和 mixed precision，而非对所有层与时间步使用同一静态量化规则 [[3]](#ref-3)。
 
 ### 4.2 Token 与时空位置的分布差异
 
@@ -101,13 +107,13 @@ DeltaQuant 将局部三维时空块划分为 core token 和 delta token：前者
 | QuantSparse [[5]](#ref-5) | ICLR 2026 | 量化+attention sparsity | salient distillation + reparameterization | HunyuanVideo-13B：3.68× 存储压缩、1.88× 端到端加速 | 收益同时来自量化与稀疏化 |
 | DeltaQuant [[6]](#ref-6) | CVPR 2026 | W4A4/FP8 core + kernel | spatiotemporal delta smoothing | Wan2.2：模型压缩 2.9×、显存下降 2.3× | 111.8× 是多项技术共同作用的系统结果 |
 | DVD-Quant [[8]](#ref-8) | ICLR 2026 | data-free W4A4 PTQ | BGR + ARQ + $\delta$-GBS | 原文报告约 2× 加速 | 需在相同数据可用性和 kernel 条件下比较 |
-| Quant VideoGen [[7]](#ref-7) | 2026 预印本，已被 ICML 2026 接收 | 因果视频 2-bit KV cache PTQ | semantic smoothing + progressive residual | KV 最高约 7× 压缩，端到端时延开销小于 4% | 不适用于 KV 不随时间增长的双向模型 |
+| Quant VideoGen [[7]](#ref-7) | ICML 2026 | 因果视频 2-bit KV cache PTQ | semantic smoothing + progressive residual | KV 最高约 7× 压缩，三个实验设置的端到端时延增加 1.5%–4.3% | 不可直接外推到其他缓存接口 |
 
 现有研究已从面向去噪时间步的校准，扩展到 token 与时空关系的保持，并进一步探索量化、缓存、稀疏化与底层算子的联合设计。
 
 ## 6. 低比特算子与硬件
 
-伪量化（fake quantization）使用 FP16 或 BF16 张量模拟取整与截断，可用于评估质量损失，但不能据此判断低比特计算的实际吞吐。要获得真实加速，至少需要完成权重打包，硬件支持目标数据类型，GEMM 或注意力算子能够直接使用相应的打包格式，并且动态缩放、解量化及数据布局转换的开销没有抵消低比特计算的收益。
+伪量化（fake quantization）在浮点计算中模拟取整与截断，可用于评估质量损失，但不能据此判断实际吞吐。真实实现有不同路径：权重与激活均用低精度运算，需要硬件和 kernel 支持对应计算格式；仅量化权重时，kernel 可以读取打包权重、在计算附近解量化，再用较高精度完成乘加，主要利用较少的权重搬运，而不要求乘加本身也是低比特。TensorRT 的 INT4 weight-only 实现是后一种路径的例子，适用层和硬件取决于具体版本 [[11]](#ref-11)。两种路径都需要实测打包、scale、解量化、布局转换与 fallback 的总体成本；收益能否超过这些开销取决于模型、shape、batch 和硬件。
 
 ViDiT-Q 同时提供 GPU kernel，因此能够报告实际显存占用与端到端时延 [[3]](#ref-3)。SVDQuant 在图像扩散模型中说明了类似问题：若高精度低秩分支单独运行，额外的 activation 搬运可能抵消量化收益，Nunchaku 因此将该分支融合进低比特 kernel [[9]](#ref-9)。
 
@@ -121,6 +127,7 @@ DeltaQuant 也为 core/delta 分解实现了定制算子，而没有将理论上
 
 - 使用相同的基础 checkpoint 或 hash、sampler、实际 NFE、CFG/guidance、prompt、seed 和 negative prompt。
 - 固定帧数、FPS、分辨率、宽高比、batch 和 VAE 解码设置。
+- 做配对质量比较时，尽可能保存并复用实际初始噪声；若 sampler 在中间步骤还注入随机噪声，也应对齐或记录这些随机输入。相同 seed 不保证不同实现、设备或执行顺序产生相同随机数，也不能保证量化前后输出完全一致。
 - 比较 PTQ 方法时采用相同的 calibration budget，并将校准 prompt 与评测 prompt 分开。
 - QAT 或蒸馏方法还应报告数据来源、更新步数、GPU hours 和教师模型，不宜与 training-free PTQ 直接合并比较。
 
@@ -152,12 +159,12 @@ packed format / accumulator dtype / fallback operators / effective average bits
 
 ## 8. 结果解读
 
-1. **更低位宽未必带来更低时延。** 在 Quant VideoGen 的实验设置中，2-bit KV 将 cache 最高压缩约 7×，但解量化仍产生小于 4% 的端到端时延开销 [[7]](#ref-7)。这一结果主要体现容量收益，而非时延加速。
+1. **更低位宽未必带来更低时延。** 在 Quant VideoGen 的实验设置中，2-bit KV 将 cache 最高压缩约 7×，但量化方案在三个测试模型上使端到端时延分别增加 2.1%、1.5% 和 4.3% [[7]](#ref-7)。论文摘要写“小于 4%”，与实验正文的 4.3% 不一致；这里采用正文的逐模型数字。这一结果主要体现容量收益，而非时延加速。
 2. **“近无损”取决于评价指标与 prompt 分布。** 平均视频指标无法保证文字、手部、小物体、快速运动或镜头切换等困难样例不受影响。
 3. **组合系统的收益需要通过消融实验分析。** QuantCache 的 6.72× 同时来自层级 cache、自适应量化、结构剪枝和 CUDA 实现 [[10]](#ref-10)；QuantSparse 也同时采用稀疏 attention [[5]](#ref-5)。
 4. **模型大小的压缩比例不等于峰值显存的下降比例。** 在长时、高分辨率视频中，activation、attention workspace、cache 和运行时内存分配可能占据主要显存。
 5. **不同论文对 PTQ 的训练范围定义并不完全一致。** 优化 scale 或 rounding、学习 rotation、增加低秩分支和使用教师蒸馏所需的成本不同，应分别说明。
-6. **KV-cache 量化只适用于部分视频扩散模型。** 因果或自回归系统中的历史状态会随视频长度增长，而离线双向去噪中的 $K,V$ 只在当前前向过程中使用，二者对应不同的部署条件。
+6. **历史 KV-cache 量化只适用于相应的生成接口。** 因果或自回归系统可保存供后续视频块读取的历史 KV；其增长还取决于滑动窗口、压缩或淘汰策略。离线双向模型也可能缓存条件投影等其他 KV，不能直接套用自回归历史缓存的增长规律。
 7. **校准过程可能过拟合评测分布。** 如果使用相同 prompt 选择 timestep、bit-width 和敏感层，量化方法的泛化能力可能被高估；应另外保留未见过的风格、运动类型和视频长度用于测试。
 
 ## 9. 开放问题
@@ -200,10 +207,12 @@ packed format / accumulator dtype / fallback operators / effective average bits
 
 <a id="ref-6"></a>[6] [DeltaQuant: 4-bit Video Diffusion Models with Spatiotemporal Delta Smoothing](https://openaccess.thecvf.com/content/CVPR2026/html/Li_DeltaQuant_4-bit_Video_Diffusion_Models_with_Spatiotemporal_Delta_Smoothing_CVPR_2026_paper.html). Xingyang Li et al. CVPR. 2026.
 
-<a id="ref-7"></a>[7] [Quant VideoGen: Auto-Regressive Long Video Generation via 2-Bit KV-Cache Quantization](https://arxiv.org/abs/2602.02958). Haocheng Xi et al. Author paper; accepted at ICML 2026. 2026.
+<a id="ref-7"></a>[7] [Quant VideoGen: Auto-Regressive Long Video Generation via 2-Bit KV-Cache Quantization](https://arxiv.org/abs/2602.02958). Haocheng Xi et al. ICML 2026. [会议论文](https://proceedings.mlr.press/v306/xi26f.html)；逐模型时延来自 arXiv 实验正文。 2026.
 
 <a id="ref-8"></a>[8] [DVD-Quant: Data-free Video Diffusion Transformers Quantization](https://proceedings.iclr.cc/paper_files/paper/2026/hash/3bd28dd5cc4e15f9e019da13cc0c4844-Abstract-Conference.html). Zhiteng Li et al. ICLR. 2026.
 
 <a id="ref-9"></a>[9] [SVDQuant: Absorbing Outliers by Low-Rank Component for 4-Bit Diffusion Models](https://proceedings.iclr.cc/paper_files/paper/2025/hash/f34f0630c33be15b8c89426bb8056798-Abstract-Conference.html). Muyang Li et al. ICLR. 2025.
 
 <a id="ref-10"></a>[10] [QuantCache: Adaptive Importance-Guided Quantization with Hierarchical Latent and Layer Caching for Video Generation](https://openaccess.thecvf.com/content/ICCV2025/html/Wu_QuantCache_Adaptive_Importance-Guided_Quantization_with_Hierarchical_Latent_and_Layer_Caching_ICCV_2025_paper.html). Junyi Wu et al. ICCV. 2025.
+
+<a id="ref-11"></a>[11] [Working with Quantized Types: Weight-Only Quantization](https://docs.nvidia.com/deeplearning/tensorrt/10.x.x/inference-library/work-quantized-types.html). NVIDIA TensorRT documentation.

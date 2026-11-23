@@ -402,6 +402,8 @@ def render_index(registry: dict[str, Any], metadata: dict[str, Any], stars: dict
         "",
         f"本索引收录 **{len(registry['entries'])} 篇**在 `bibliography/registry.json` 中登记的核心论文与技术报告，用于提供标准 BibTeX 和官方代码状态。仓库正文引用的文献总数多于此，完整清单以各章文末的参考文献为准。论文元数据来自 Crossref、arXiv 或机构原始页面；GitHub Stars 是 **{stars['as_of']}** 的快照，不代表代码质量。",
         "",
+        "表中年份取自登记的元数据来源；若条目指向 arXiv，年份可能是预印本年份，而非后续正式发表年份。会议或期刊状态应核对各章参考文献与正式出版记录。",
+        "",
         "- [完整 BibTeX](../bibliography/references.bib)",
         "- [引用与仓库登记表](../bibliography/registry.json)",
         "- [Star 原始快照](../bibliography/github-stars.json)",

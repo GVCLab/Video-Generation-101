@@ -42,14 +42,13 @@
 
 ## 2. 系统组成与数据流
 
-![图 006：视频基础模型从数据治理到服务审计的端到端闭环](../assets/imagegen-diagrams/006/diagram.png)
-图的顺序文字替代：
+一种常见的系统流程如下；具体模型不一定包含所有阶段，评测数据也不能未经隔离就回流训练：
 
 1. 先冻结素材权利、来源和版本，再做切镜、质量/安全过滤与近重复去除。
 2. captioner 和元数据管线把镜头、主体、动作、摄影与音频条件结构化，随后按任务、时长和质量分层采样。
-3. tokenizer 把视频/音频编码为紧凑表示，generator 在该表示空间预训练；只有含量化、概率模型、熵编码与可解码 bitstream 的 codec 才能把这种紧凑性报告为实际码率。SFT、偏好优化或 RL 再改变条件遵循和输出分布。
+3. tokenizer 把视频/音频编码为紧凑表示，generator 在该表示空间预训练；只有定义有限精度并生成可解码的实际 bitstream，才能把这种紧凑性报告为实测码率；概率模型和熵编码并非必需。SFT、偏好优化或 RL 再改变条件遵循和输出分布。
 4. 蒸馏、量化和任务适配产生可部署 checkpoint；编排器还可能调用超分、插帧、修复和独立音频模块。
-5. 输入/输出安全、来源声明和版本化 API 形成服务面；离线评测、在线 SLO 与事故样本回流到数据和后训练。
+5. 输入/输出安全、来源声明和版本化 API 形成服务面；开发集评测、在线 SLO 与经审核的事故样本可用于后续改进，封存终评数据应保持隔离。
 
 ![现代视频基础模型系统六阶段图：第一阶段治理并整理图像、视频、音频和动作数据；第二阶段并列连续 causal-VAE latent 与离散视觉 token；第三阶段让文本、图像、视频、音频或动作条件进入共享 generator，并对比全序列双向去噪与带状态/已提交上下文的滚动帧块生成；第四阶段包括偏好或奖励对齐、自/因果 forcing、teacher-to-student 蒸馏及仅训练时判别器反馈；第五阶段解码并可做超分、插帧和音频同步，另有仅训练时的重建判别器；第六阶段加入 guardrail、provenance、离线 API 或因果流式服务、系统指标和任务/安全评测。底部图例区分完整 GAN generator、tokenizer/decoder 的 adversarial loss 和 adversarial distillation，并提醒产品能力不等于单 checkpoint 能力、代码权重数据配方是不同开放面。](../assets/diagrams/modern-video-foundation-system-stack.png)
 
@@ -99,9 +98,11 @@ captioner 不是中性标注工具，而是第二个学习系统。SkyReels-V2 �
 | generator | AR/masked/diffusion/flow factorization/objective；U-Net、full/factorized/sparse/linear/hybrid Video DiT backbone | 质量—延迟、条件融合、可缓存性、长时漂移 | “Transformer”“flow”或“linear”单标签 |
 | decoder | 单阶段或分层 VAE、tile decode、细节模块 | 实际分辨率、边界伪影、峰值显存 | base latent 的名义尺寸 |
 
-tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切换、细线与文字、人脸、循环重编码、长片漂移和音画对齐；还应把 tokenizer 重建与下游 generator 质量拆开归因。没有量化、概率模型、熵编码与可解码 bitstream 时，只报告 latent/token 的精确 shape、dtype、时空网格及元素/token 数，不报告 bpp 或 bitrate。完整定义、预算口径与对照实验见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。2026 年的 V-RAE 与 VideoRAE 预印本进一步主张 latent 应同时服务语义可学习性与生成，而非只追求像素重建 [[9]](#ref-9) [[10]](#ref-10)；这是值得验证的前沿假设，不是已经形成的正式共识。
+tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切换、细线与文字、人脸、循环重编码、长片漂移和音画对齐；还应把 tokenizer 重建与下游 generator 质量拆开归因。没有可解码的实际 bitstream 时，只报告 latent/token 的精确 shape、dtype、时空网格及元素/token 数，不报告实测 bpp 或 bitrate；固定精度编码也可形成位流。完整定义、预算口径与对照实验见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。2026 年的 V-RAE 与 VideoRAE 预印本进一步主张 latent 应同时服务语义可学习性与生成，而非只追求像素重建 [[9]](#ref-9) [[10]](#ref-10)；这是值得验证的前沿假设，不是已经形成的正式共识。
 
 架构命名也不能替代机制分解。例如 Wan2.2-A14B 的 MoE 专家按去噪时间 $\tau$ 阶段路由，而 TI2V-5B 使用更紧凑的 VAE 表示；两者属于同一产品家族，但不是同一 checkpoint 的两个开关 [[11]](#ref-11)。Expert AdaLN、MMDiT/dual→single stream 和 noise-time MoE 也分别属于模态归一化、条件融合与专家路由，不能因都出现“expert/stream”就合并。详细五轴分类与公式见[生成模型路线](generative-models.md)，表示层的量化与 codec 边界见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)，骨干内部与执行层分账见[Video DiT 专章](generative-models/video-dit-backbones.md)。
+
+**激活参数与常驻权重分开计算。** Wan2.2-A14B 的官方说明约为 27B 总参数、每一步激活约 14B [[11]](#ref-11)。若仅作估算，假设这 27B 参数均以 BF16 存在 GPU 上，权重载荷约为 54 GB（约 50.3 GiB）；每步只激活其中约 14B 并不自动把常驻权重降到 28 GB。实际实现可通过专家切换、CPU offload、分片或量化改变各设备峰值，但需额外计入数据搬运、其他组件、激活与工作区，并用目标配置实测。这个算例不代表官方配置的实际峰值或速度。
 
 <a id="5-checkpoint"></a>
 
@@ -130,15 +131,15 @@ tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切�
 - 关键帧/detailing、局部修复或二次去噪可提升观感，却增加条件漂移与延迟；
 - tiled VAE decode 解决显存和大画布解码，不等同于 base generator 在全画布上直接去噪。
 
-因此应同时报告 base 输出和最终输出。LTX-2 v1.3.0 的 4K 是 DFR 管线中的 tiled spatial epilogue 与解码更新，不是“LTX-2.5 22B 单 checkpoint 原生 4K”的证据 [[15]](#ref-15)。HunyuanVideo-1.5 的 few-step SR 也是独立模块；官方 roadmap 中仍未勾选的资产不能因配置文件存在而记为已发布 [[16]](#ref-16)。
+因此应同时报告 base 输出和最终输出。LTX-2 v1.3.0 的 4K 是 DFR 管线中的 tiled spatial epilogue 与解码更新，不是“LTX-2.5 22B 单 checkpoint 原生 4K”的证据 [[15]](#ref-15)。HunyuanVideo-1.5 的 few-step SR 也是独立模块；2026-11-23 核验时，其官方模型表链接的 720p/1080p SR 目录已包含权重文件，但部分其他配置仍标为 coming soon，具体版本应分别核对 [[16]](#ref-16)。权重存在不等于完整流程已被独立复现。
 
 ### 5.4 音频的三种系统含义
 
 | 形态 | 条件与输出 | 代表 | 必须验证 |
 |---|---|---|---|
 | 独立 V2A | 先生成视频，再由另一模型配音 | Movie Gen Audio [[17]](#ref-17) | 音频不反向约束画面；跨镜头连续与同步 |
-| 双 backbone 联合生成 | 视频与音频分支交叉融合、共同去噪 | Ovi [[18]](#ref-18) | 两分支是否真正联合采样；权重与代码开放范围 |
-| 单流/联合 latent 系统 | 一个主干预测视频与立体声音频 latent | LTX-2、MiniMax H3 [[19]](#ref-19) [[20]](#ref-20) | 模态帧率、静音/缺失条件、口型和事件级同步 |
+| 双流联合生成 | 视频与音频分支交叉融合、共同去噪 | Ovi、LTX-2 [[18]](#ref-18) [[19]](#ref-19) | 两分支是否真正联合采样；权重与代码开放范围 |
+| 单流联合 latent 系统 | 共享主干建模视频与音频 latent | MiniMax H3 [[20]](#ref-20) | 模态帧率、静音/缺失条件、口型和事件级同步 |
 
 “接受音频参考”“输出有声音”和“原生联合生成”是三个不同声明。评测应同时做语义对应、毫秒级事件同步、说话人/场景身份、长时连续、音频伪影以及仅改变一模态条件的干预测试。
 
@@ -148,8 +149,7 @@ tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切�
 
 ## 6. 服务接口与部署
 
-![图 007：产品能力到可下载权重的归因边界](../assets/imagegen-diagrams/007/diagram.png)
-图的顺序文字替代：
+产品能力到模型权重的归因至少需要核对以下几项：
 
 1. 用户看到的能力先属于某个版本的 API 或 UI，而不是自动属于模型权重。
 2. API 后的编排器可能组合基础 checkpoint、任务权重/LoRA、超分插帧、音频与安全模块。
@@ -164,15 +164,15 @@ API 验收还应冻结 endpoint、模型版本、seed 语义、上传/保留政�
 
 ## 7. 代表系统
 
-下表是截至 2026-08-30 的逐实体快照。“开放权重”不等于完整预训练可复现；仓库许可证、模型权重许可证与托管服务条款也可能不同。
+下表以 2026-08-30 为基础快照；个别条目的后续核验会在对应单元格单独注明日期，不代表其他条目也已刷新。“开放权重”不等于完整预训练可复现；仓库许可证、模型权重许可证与托管服务条款也可能不同。
 
-| 实体（单位） | 机制或系统增量 | 2026-08-30 官方发布内容 | 不能归因或仍缺失 |
+| 实体（单位） | 机制或系统增量 | 官方发布内容及核验日期 | 不能归因或仍缺失 |
 |---|---|---|---|
 | LTX-Video（家族） [[24]](#ref-24) [[40]](#ref-40) | 高压缩时空 VAE、DiT、蒸馏与 IC-LoRA；主开发已迁往 LTX-2 | Apache-2.0 仓库；2B/13B 变体、推理、训练/LoRA 与 upscaler 资产按版本列出 | 旧仓库状态不能代表 LTX-2.5 |
 | LTX-2 / 2.5（家族+管线） [[19]](#ref-19) [[25]](#ref-25) | 22B 联合音视频主干；Gemma 4 投影、视频/音频 VAE、upscaler、DFR、关键帧和训练包由编排组合 | 代码、若干权重、LoRA/全参训练工作流、本地 pipeline 与官方 API；v1.3.0 为 2026-08-25 | 2.5 采用自定义社区许可证；年收入不低于 1000 万美元的 Commercial Entity 进行商业使用时须另购许可，纯非商业用途仍可依协议第 2.2 节使用。4K 是 DFR 系统能力 [[26]](#ref-26) |
 | Mochi 1 preview（checkpoint） [[27]](#ref-27) | 10B AsymmDiT 与高压缩 AsymmVAE | Apache-2.0；推理代码、权重和 LoRA trainer | 未发现对应正式论文或完整预训练数据/配方；本地 Python 接口不是托管 API |
 | HunyuanVideo（家族） [[28]](#ref-28) [[41]](#ref-41) | 大型视频 DiT、数据与训练基础设施的系统框架 | 官方代码与权重，具体许可证按仓库/权重卡 | “开放”不含训练数据与所有基础设施 |
-| HunyuanVideo-1.5（家族） [[16]](#ref-16) [[29]](#ref-29) | 8.3B、T2V/I2V、3D causal VAE、SSTA、SR；部分 few-step 资产 | 2025-11-20 推理/权重；2025-12-05 训练+LoRA 与 480p I2V step-distilled checkpoint | 不能把 roadmap 所有 720p、稀疏、蒸馏和 SR 行都记为已发布 |
+| HunyuanVideo-1.5（家族） [[16]](#ref-16) [[29]](#ref-29) | 8.3B、T2V/I2V、3D causal VAE、SSTA、SR；部分 few-step 资产 | 2025-11-20 推理/权重；2025-12-05 训练+LoRA 与 480p I2V step-distilled；2026-11-23 另核到 720p I2V 稀疏蒸馏及 720p/1080p SR 权重文件 | 部分 720p T2V 配置仍标 coming soon；官方总述与具体模型表存在滞后，权重存在不等于完整流程已复现 |
 | Wan / Wan2.2（家族） [[30]](#ref-30) [[11]](#ref-11) | Wan 论文描述 2.1；2.2 分为 T2V-A14B、I2V-A14B、TI2V-5B、S2V-14B、Animate-14B | 2.2 于 2025-07-28 发布推理代码/权重，之后按任务增加 S2V 与 Animate；仓库代码 Apache-2.0 | 没有独立 Wan2.2 正式论文；任务能力不属于一个通用 checkpoint，预训练配方/数据未完整发布 |
 | Step-Video-T2V（checkpoint+推理栈） [[12]](#ref-12) [[21]](#ref-21) | 30B、Video-VAE、全注意力 DiT、flow matching；SFT、Video-DPO 与 Turbo 蒸馏 | MIT 仓库；主权重、推理、评测与 Turbo 资产 | 论文 benchmark 为作者协议；没有完整数据和可复训预训练发布 |
 | Open-Sora 2.0（训练栈） [[3]](#ref-3) [[31]](#ref-31) | 11B、数据金字塔、Video DC-AE、flow matching、蒸馏初始化 | 2025-03-12 发布；Apache-2.0 仓库、checkpoint 与训练代码；同一模型支持 256/768px T2V/I2V | README 说明模型偏向 I2V，高质量 T2V 路径先由 FLUX 生成图像再转视频；不能把完整 T2V 管线归因给 11B checkpoint。“约 20 万美元”和效果对齐均为作者报告 |
@@ -194,7 +194,7 @@ API 验收还应冻结 endpoint、模型版本、seed 语义、上传/保留政�
 | 方向 | 2026 信号 | 需要的确认 |
 |---|---|---|
 | 从“重建好”到“可生成的 latent” | V-RAE、VideoRAE 尝试让 representation 同时保留感知与语义结构 [[9]](#ref-9) [[10]](#ref-10) | 同 generator、同数据、同训练预算的 tokenizer 替换实验 |
-| 原生音视频成为主路径 | LTX-2、Ovi、Seedance 2.0、H3 分别展示单流、双 backbone 或产品级联合 A/V | 事件同步、说话人一致、跨镜头声音状态和单模态干预 |
+| 原生音视频成为主路径 | LTX-2 与 Ovi 展示双流交互，H3 披露单流联合建模；Seedance 2.0 展示产品级 A/V 能力 | 事件同步、说话人一致、跨镜头声音状态和单模态干预 |
 | 后训练从单一 SFT 变为行为闭环 | 运动 reward、DPO/RL、难例回流与系统化 post-train 增多 [[2]](#ref-2) [[13]](#ref-13) | reward 数据、标注者、on/off-policy、模式收缩与安全副作用 |
 | 因果块与少步 student 服务长视频 | Diffusion Forcing、CausVid、SCD、FlowCache 与 streaming serving 分别改动 noise、训练历史、架构、cache 和系统层 [[14]](#ref-14) [[35]](#ref-35) | codec/generator/commit/SLO 四层 future-leak、hash、horizon、尾延迟、缓存/外存和恢复证据 |
 | 模型发布转向可编排包 | DFR、任务权重、LoRA、upscaler、API-compatible serving 被一起交付 | 锁定 manifest 后的端到端复现；模块消融和许可证传递 |
@@ -223,7 +223,7 @@ M0–M7 不是按年份自动升级：一个闭源产品可能先达到系统部
 |---|---|---|---|
 | 数据 | snapshot、来源、权利、过滤器、去重域、split | 分层抽检；跨 split 近重复；来源删除回放 | 只给总规模；不能定位来源或污染 |
 | caption | checkpoint、prompt、解码参数、语言 | 物体/动作/时序/镜头/声音的事实与幻觉率 | caption 版本未知或以生成 caption 当真值 |
-| tokenizer | 权重、shape、dtype、量化方式、时空网格、元素/token 预算、因果性与 decode path；若有 bitstream，再冻结概率模型、熵编码器与 bpp/bitrate | 快动、文字、人脸、切镜、循环与长时误差；固定 generator 的 tokenizer 替换 | 只报平均重建指标或精选画面；无 bitstream 却声称码率 |
+| tokenizer | 权重、shape、dtype、量化方式、时空网格、元素/token 预算、因果性与 decode path；若有 bitstream，再冻结编码格式、实际 bpp/bitrate 及所用的概率模型或熵编码器 | 快动、文字、人脸、切镜、循环与长时误差；固定 generator 的 tokenizer 替换 | 只报平均重建指标或精选画面；无 bitstream 却声称码率 |
 | backbone | latent grid/patch、layers/width/heads、mixer/mask、window/density/state、position、condition fusion、total/active params | parameter-matched 与 training-FLOP-matched；长距重现、绑定、FPS/网格外推 | tokenizer、数据、objective、NFE 或训练预算同时变化，却归因给架构 |
 | execution | dtype/quantization、kernel、cache、tensor/sequence/context/pipeline/CFG parallel、设备与互连 | fixed-checkpoint 的 FLOPs、峰值显存、cold/warm latency、throughput、通信和逐样本质量差异 | 理论 FLOPs 当 wall time；多卡分摊当总复杂度下降；近似 cache 称精确 |
 | base generator | checkpoint hash、条件编码器、scheduler、NFE、seed | 同提示多 seed；组合语义、时序、运动、长尾 | 把 LoRA/SR/重写器结果记为 base 输出 |

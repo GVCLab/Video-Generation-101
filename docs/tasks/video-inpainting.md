@@ -39,7 +39,9 @@ m\in\{0,1\}^{T\times H\times W\times 1},
 y\sim p_\theta(y_m\mid x_{\bar m},m,c),
 ```
 
-其中 $c$ 可以是文字、参考图、对象 ID、深度或轨迹。若目标只是还原被人工遮住的原视频，$x_m$ 有唯一可观测 ground truth；若删除真实对象后补出从未被相机看到的背景，任务是一对多条件生成，原视频并不存在唯一正确答案。
+其中 $c$ 可以是文字、参考图、对象 ID、深度或轨迹。若对完整视频人工加遮挡，原视频提供一个可观测的配对参考，可用于重建评测；它不证明其他符合上下文的补全都不合理。若删除真实对象后补出从未被相机看到的背景，原视频通常没有对应的无对象真值，任务需要结合上下文一致性、时间稳定性和人工评价。
+
+式中的零只是缺失位置的占位值，并不意味着那里原本是黑色。因此模型需要接收 mask 或其他明确的有效性标记，否则无法区分“真实黑色像素”和“没有观测的像素”。具体实现也可以采用其他占位值，但必须保持同样的已知／未知区分。
 
 | 任务 | 输入与允许改变区 | 正确目标 | 不能偷换成 |
 |---|---|---|---|
@@ -64,22 +66,21 @@ m_{\text{obj}}
 
 2025–2026 年对象移除研究的关键进展，正是从“补对象轮廓里的像素”走向“发现并消除对象造成的环境效应” [[28]](#ref-28), [[29]](#ref-29), [[30]](#ref-30), [[31]](#ref-31), [[32]](#ref-32), [[34]](#ref-34)。
 
-![图 068：视频补全、对象移除、扩画幅、局部编辑与生成填充的任务边界](../../assets/imagegen-diagrams/068/diagram.png)
-**图的顺序化文字替代：** 先判断未知区是否在原画布外；若在外，是 outpainting。若在原画布内，再判断目标是否恢复缺失内容；是则属于 inpainting / completion。若不是，再判断是否删除对象及其副作用；是则属于 object removal。其余任务按已知区是否必须严格不变，分成区域内 generative fill 与更一般的 masked / global V2V editing。前三类和区域生成至少共同报告 mask 内质量、mask 外保护与时间一致；V2V 还要单独报告指令遵循和编辑范围。
+这些任务可以重叠：对象移除常借助 inpainting，区域生成也可用于局部编辑；名称本身不能确定是否必须严格保留 mask 外像素。应按请求声明允许修改的区域、目标内容和交付约束，再分别评测区域内质量、区域外保护、时间一致性与指令遵循。
 
 ## 2. 处理流程
 
 ![视频补全证据管线：输入视频和红色斜线缺失区先经过带置信度与遮挡判断的蓝色有效像素传播，只有紫色残余洞进入 Transformer 或 Video DiT；重叠窗口、记忆与 scene-cut 重置负责全局时间检查，最终用绿色锁保护已知像素，并分别评测 mask 内质量、mask 外误差、warp error、时间和内存。](../../assets/diagrams/video-inpainting-evidence-pipeline.png)
 
-**图注：** 现代 video inpainting 的安全默认顺序是“可见则复制、不可见才生成、已知区最终锁定”。图中的 `MASK QUALITY` 是对输入 mask 覆盖、边界和时间连续性的诊断，不是输出保护证据；`OUTSIDE-MASK ERROR` 才直接检验已知区是否被改动。颜色之外还使用了斜线、箭头、闪光和锁作为冗余编码。该图由 AI 生成，prompt、文件哈希、尺寸与原图视觉检查见[研究记录](../../sources/research_20260830_video_inpainting.md)。
+**图注：** 这是“先传播可见内容、再补残余洞”的一种组合式管线，不是所有 video inpainting 方法的必经顺序；直接生成或联合优化的方法也存在。图中的 `MASK QUALITY` 是对输入 mask 覆盖、边界和时间连续性的诊断，不是输出保护证据；`OUTSIDE-MASK ERROR` 才直接检验已知区是否被改动。该图由 AI 生成，prompt、文件哈希、尺寸与原图视觉检查见[研究记录](../../sources/research_20260830_video_inpainting.md)。
 
 **图的顺序化文字替代：**
 
 1. 输入是连续视频帧与逐帧 hole mask；mask 外为已知像素。
-2. 在相邻或远端参考帧中估计/补全 flow，只传播通过置信度与遮挡检查的像素。
-3. 传播后仍不可达的 residual holes 才交给 Transformer 或 Video DiT 生成。
-4. 重叠时间窗共享 memory 并做双向一致性检查；遇到 scene cut 时切断旧 flow 与 memory。
-5. 解码后硬合成已知区，分别测 mask 内质量、mask 外误差、warp error、耗时与内存，而不是只看整体画质。
+2. 若使用跨帧传播，可估计或补全 flow，并用置信度、越界和遮挡规则筛选参考像素。
+3. 未被可靠传播覆盖的区域可由生成模块补足；也有方法直接联合预测整个缺失区域。
+4. 对分窗处理的系统，应声明重叠、memory 与 scene-cut 重置策略。
+5. 如果协议要求 mask 外严格保持，可在解码后硬合成已知区；仍需在最终交付格式上验证，并分别报告 mask 内、mask 外、时间和系统指标。
 
 <a id="4-tensor"></a>
 
@@ -89,12 +90,12 @@ m_{\text{obj}}
 
 ### 3.1 有效像素传播：先回答“别的帧是否真的看见了这里”
 
-设 $F_{s\rightarrow t}$ 把参考帧 $s$ warp 到目标帧 $t$，$W(\cdot,F)$ 是可微采样器。参考像素是否可用不能只由 mask 决定，还要乘上遮挡、越界、forward–backward consistency 和 flow confidence：
+以下以 backward / pull 采样为例：$F_{t\rightarrow s}$ 对目标帧 $t$ 的每个位置给出在参考帧 $s$ 中的采样位移，$W(\cdot,F_{t\rightarrow s})$ 用该坐标对参考图插值。实现若改用 source-to-target forward flow，需采用 splatting 或其他映射并处理空洞与多对一冲突，不能直接把正向 flow 当作 pull sampler 的位移。参考像素是否可用不能只由 mask 决定，还要乘上遮挡、越界、forward–backward consistency 和 flow confidence：
 
 ```math
 v_{s\rightarrow t}
 =
-W(\bar m_s,F_{s\rightarrow t})
+W(\bar m_s,F_{t\rightarrow s})
 \odot q_{s\rightarrow t},
 \qquad 0\le q\le1.
 ```
@@ -105,26 +106,25 @@ W(\bar m_s,F_{s\rightarrow t})
 b_t
 =
 \frac{\sum_{s\in\mathcal R(t)}
-w_{s\rightarrow t}\odot
-W(x_s,F_{s\rightarrow t})}
-{\sum_{s\in\mathcal R(t)}w_{s\rightarrow t}+\epsilon},
-\qquad
-w=v.
+q_{s\rightarrow t}\odot W(\bar m_s\odot x_s,F_{t\rightarrow s})}
+{\sum_{s\in\mathcal R(t)}v_{s\rightarrow t}+\epsilon}.
 ```
 
-这里 $q$ 已包含在 $v$ 中，不再重复相乘；$b_t$ 是有证据的 propagated background，不是网络凭空生成的背景。Deep Flow-Guided Video Inpainting 先补全时空 flow 再传播像素 [[3]](#ref-3)；FGVC 先完成 motion edge，再构造保边的分段平滑 flow，并通过 non-local flow connection 越过局部运动边界 [[8]](#ref-8)。
+分子在插值前先排除未知像素，分母归一化有效插值权重；若先对整张图插值再乘插值后的 mask，双线性采样可能把洞内填充值混入有效背景。$q$ 是目标位置的可靠性权重，已体现在分母的 $v$ 中。分母接近零时必须标为无有效来源，不能把 $\epsilon$ 造成的零值当作可信背景；$b_t$ 仍可能受 flow、遮挡和插值误差影响。Deep Flow-Guided Video Inpainting 先补全时空 flow 再传播像素 [[3]](#ref-3)；FGVC 先完成 motion edge，再构造保边的分段平滑 flow，并通过 non-local flow connection 越过局部运动边界 [[8]](#ref-8)。
+
+式中的 $\epsilon$ 是数值稳定项，也会引入偏差：若所有有效来源的像素值都为常数 $c$、权重和为 $w>0$，输出是 $c\,w/(w+\epsilon)$，而不是严格的 $c$；当 $w$ 很小时偏差尤其明显。若需要严格保持常数，可以先按预定阈值判定 $w$ 是否足够，再在有效区域用 $w$ 归一化，无效区域交给补全分支；阈值、精度与边界策略需公开。$q$ 即使数值接近 1，也只是所用可靠性估计，仍可能在遮挡或重复纹理处出错，应与独立对应或人工检查联合验证。
 
 <a id="42-missing-region-synthesis"></a>
 
 ### 3.2 Missing-region synthesis：只生成传播够不到的残余洞
 
-传播可覆盖度可以写成 $a_t=\max_s v_{s\rightarrow t}$，剩余缺失区为
+一个简化的软覆盖度可写成 $a_t=\max_s v_{s\rightarrow t}$，对应的软残余权重为
 
 ```math
 r_t=m_t\odot(1-a_t).
 ```
 
-若 $r_t\approx0$，复制/warp 比重新绘制更容易保持纹理与身份；若一个区域在所有帧都被遮挡，flow 没有信息可搬运，必须用 learned prior 生成。STTN 用全视频 joint spatial–temporal attention 同时补多帧 [[7]](#ref-7)；FuseFormer 用重叠的 Soft Split / Soft Composition 把 patch 边界以内的细粒度信息带进 Transformer 和 feed-forward block [[9]](#ref-9)。二者都扩大了搜索与合成能力，但 attention 找到“相似 token”不等于找到了几何上正确、可见且未被污染的来源。
+这里 $r_t$ 是连续权重，不是经过校准的缺失概率；实际二值残余洞还需定义有效来源阈值。若 $r_t\approx0$，复制/warp 比重新绘制更容易保持纹理与身份；若一个区域在所有帧都被遮挡，flow 无法从这些帧中搬来真实内容，补全需要依赖额外信息或假设，例如参考图、人工补绘、纹理先验或学习到的生成先验。若没有可靠的额外证据，这些补全只是合理候选，不能断言还原了实际背景。STTN 用全视频 joint spatial–temporal attention 同时补多帧 [[7]](#ref-7)；FuseFormer 用重叠的 Soft Split / Soft Composition 把 patch 边界以内的细粒度信息带进 Transformer 和 feed-forward block [[9]](#ref-9)。二者都扩大了搜索与合成能力，但 attention 找到“相似 token”不等于找到了几何上正确、可见且未被污染的来源。
 
 <a id="43-global-temporal-consistency"></a>
 
@@ -194,8 +194,7 @@ m_z\odot z^{\text{gen}}_{k-1}
 
 E²FGVI 把 flow completion、feature propagation 与 content hallucination 三个模块端到端联合优化 [[10]](#ref-10)。这降低了分阶段手工流水线的接口误差，却没有消除错误传播：错误 flow 会复制错误纹理，错误纹理会成为 attention 的高置信锚点，生成器再把它扩散到残余洞；窗口把错误结果当下一段条件时，局部伪影还会变成长程漂移。
 
-![图 069：视频补全中的误差传播与四道证据闸门](../../assets/imagegen-diagrams/069/diagram.png)
-**图的顺序化文字替代：** 视频和 mask 先产生双向 flow；只有可见、未遮挡且未越界的对应才进入传播。传播结果还要通过 forward–backward 与边界检查，不可靠位置回到 residual hole。可靠锚点与残余洞共同进入 Transformer 或 diffusion；跨帧、跨窗口和身份检查失败时，应降低错误锚点权重、扩大上下文或重采样。通过后在 decoded RGB 上硬合成，并把洞内、洞外、时序和成本分开验收。
+对使用传播的系统，可把越界、遮挡、flow 一致性与置信度检查作为可组合的诊断，而非假定它们能准确识别所有错误。对于跨窗漂移，应单独评估边界和长间隔；无论是否使用硬合成，都要在最终输出上分别测量洞内、洞外、时序和成本。
 
 <a id="5-dit"></a>
 
@@ -302,7 +301,7 @@ EffectLearner（2026-08 预印本）再让 VLM 先生成结构化 object–effec
 
 ### 6.3 评测也从全局分数转向局部 removal coherence
 
-PROVE 指出，full-reference 指标可能奖励保留原对象或 copy-paste，no-reference 指标可能偏好模糊，而全局时间指标会被大量未修改背景稀释。其 RC-S 在局部滑窗特征上比较修复区与背景，RC-T 跟踪相邻帧共享修复区的分布，并提供 PROVE-M / PROVE-H 两层 benchmark [[33]](#ref-33)。这是 2026 年的重要评测节点，但 RC 指标也不是“真相函数”：必须与对象残留检测、mask 外保持、GT 指标和盲人评共同校准。
+PROVE 指出，full-reference 指标可能奖励保留原对象或 copy-paste，no-reference 指标可能偏好模糊，而全局时间指标会被大量未修改背景稀释。其 RC-S 在局部滑窗特征上比较修复区与背景，RC-T 跟踪相邻帧共享修复区的分布，并提供 PROVE-M / PROVE-H 两层 benchmark [[33]](#ref-33)。这是 2026 年的重要评测节点，但 RC 指标也不是“真相函数”：必须与对象残留检测、mask 外保持、GT 指标和盲测人工评价共同校准。
 
 ## 7. 代表工作
 
@@ -367,7 +366,7 @@ DEVIL 专门把 camera motion、background motion、mask displacement、pose mot
 
 | 问题 | 建议指标 | 必须说明的边界 |
 |---|---|---|
-| 有 GT 的洞内重建 | masked PSNR / SSIM / LPIPS [[37]](#ref-37) | 只在 $m$ 内计算；一对多任务不应只靠 GT 距离 |
+| 有 GT 的洞内重建 | masked PSNR / SSIM / LPIPS [[37]](#ref-37) | 按洞内有效像素归一化；SSIM/LPIPS 需说明邻域、边界和上下文处理；一对多任务不应只靠 GT 距离 |
 | 已知区保护 | outside-mask $L_1$/PSNR/LPIPS + mask 边缘 ring error | 同时报告模型原始输出与 hard composite 后结果 |
 | 分布真实与视频特征 | VFID / FVD [[38]](#ref-38) | 写明 I3D/特征网络、checkpoint、clip 长、sample 数；“VFVD”不是可省略实现的统一名称 |
 | 时间稳定 | masked warp error、patch consistency、track/identity drift | flow 错误会污染 warp metric；低纹理常数输出也可能很稳 |
@@ -398,7 +397,7 @@ E_{\text{out}}
 5. **长视频曲线**：随帧数或窗口数画 mask LPIPS、$E_{\text{out}}$、warp error、ID drift、峰值显存和累计时间；
 6. **失败尾部**：平均值之外报告 p90/p95、最差预注册样例与首次失效窗口；
 7. **消融**：flow、confidence、propagation、global attention、overlap、memory、known-region anchor 分别关闭；
-8. **人评校准**：指标排序与盲人评不一致时，不以单一自动分数裁决。
+8. **人评校准**：指标排序与盲测人工评价不一致时，不以单一自动分数裁决。
 
 ## 9. 故障诊断
 

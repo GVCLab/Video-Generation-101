@@ -92,36 +92,38 @@ p_\theta(\hat o_{k+1},\hat r_k,\hat c_k\mid\hat h_k,a_k),
 \delta_j=t_j^{\mathrm{exec}}-t_j^{\mathrm{cmd}},
 ```
 
-则未来帧 $o_i$ 应条件于在曝光区间内**实际生效**的动作，而不是刚发出的动作。用映射
+则预测帧 $o_i$ 应依据观测前及曝光区间内**实际生效的动作历史**，而不是仅凭刚发出的命令。以下映射只是定位某个观测时刻最近开始执行的命令：
 
 ```math
-\alpha(i)=\max\{j:t_j^{\mathrm{exec}}\le t_i^{\mathrm{obs}}\}
+\alpha(i)=\operatorname*{arg\,max}_{j:\,t_j^{\mathrm{exec}}\le t_i^{\mathrm{obs}}}
+ t_j^{\mathrm{exec}}
 ```
 
-指定帧 $i$ 对应的最近已执行命令；若控制器采用 zero-order hold，还要记录 $a_j$ 的保持区间。多相机不同步、rolling shutter、网络排队和执行器爬升都会使单一 $\delta$ 不够，此时应保存每个传感器与执行器的原始时间戳并重新采样。
+这里按执行时间选最近命令，而不是取编号最大的命令，因此允许命令到达或执行顺序与编号不同；若没有历史命令，应使用明确记录的初始控制状态，同一执行时间的并发命令则按系统规则处理。它本身不包含前一帧到当前帧间的全部命令，也不代表执行器的实际状态。若控制器采用 zero-order hold，应记录每个命令的保持区间，并按观测时间窗收集所有重叠动作；若假设区间中只有一个有效动作，需要明确验证。对于速度、力或轨迹控制，还应保留执行器反馈或声明使用命令作为近似。多相机不同步、rolling shutter、网络排队和执行器爬升都会使单一 $\delta$ 不够，此时应保存每个传感器与执行器的原始时间戳并重新采样。
+
+**时间戳还必须处于可比较的时钟基准。** 两台设备分别记录了高精度时间，并不意味着它们的时钟零点和速率一致；应记录同步方法、估计的时钟偏移及漂移、同步不确定性，以及时间戳对应曝光、采集、发送还是接收时刻。例如两台时钟相对速率相差 20 ppm，经过一小时可能累积约 72 ms 的偏移，已经超过 16 Hz 相机一帧的 62.5 ms。重采样时应保留原始时间戳与转换参数，检查长序列首尾的对齐误差；离线标定若使用了未来数据，应与部署时能获得的同步信息区分报告，避免把离线对齐精度当作在线能力。
 
 action chunk $A_{k:k+L-1}$ 同时改变三个规格：模型一次预测/输出的动作数 $L$、实际执行的前缀 $h_e$、以及下一次真实观测到来前的盲飞时间。所谓“7 Hz”可能指 action head 更新、视频 token 解码、完整 chunk 生成或真实 robot control；除非同时给出 batch、硬件、分辨率、上下文、去噪步数、chunk 长度、异步流水和 p50/p95 sense-to-act latency，否则不同论文的 Hz 不可横比。ViPRA 的项目页分别给出 action chunk 与视频生成速率；DreamZero 的技术材料则把原始 chunk 延迟、并行 CFG、KV cache 和异步执行分开报告 [[19]](#ref-19), [[21]](#ref-21)。
 
-![图 044：动作条件世界模型的数据规格与三种 rollout](../../assets/imagegen-diagrams/044/diagram.png)
-**顺序化文字替代：**
+| 评测方式 | 下一动作来自哪里 | 下一状态来自哪里 | 主要能检验什么 |
+|---|---|---|---|
+| 固定动作 open-loop | 预先记录或指定的动作序列 | 模型逐步预测 | 给定动作下的误差与漂移 |
+| policy-in-model | 策略根据模型生成的状态选择 | 模型逐步预测 | 策略在想象环境中的行为；不能单独证明真实表现 |
+| 环境闭环 / MPC | 策略或规划器选择；MPC 可只执行短前缀 | 执行后读取真实环境新观测，再更新状态估计 | 决策、执行与观测反馈的任务表现 |
 
-1. 记录原始观测时刻、命令时刻、实际执行时刻、reward、done 和安全事件。
-2. 先统一单位、坐标系与时钟，再形成观测历史和未来动作条件。
-3. world model 更新 latent，并分别输出观测与任务头。
-4. fixed open-loop 使用记录动作；policy-in-model 根据生成状态选下一动作。
-5. MPC 在模型中搜索多个候选，只把短前缀交给真实环境；新传感器观测必须替换生成状态再重规划。
+三种协议都应保留原始观测、命令和实际执行时间，并统一单位与坐标。环境闭环中的新观测用于更新历史或 belief，具体不一定是直接替换模型的整个隐状态；传感器噪声和估计误差仍需记录。
 
 ## 3. 动作条件与因果干预
 
-离线机器人数据通常由行为策略 $\mu$ 采集。若隐藏变量 $u_t$ 同时影响动作与结果，例如操作员只在物体将滑落时收紧夹爪，则
+离线机器人数据通常由行为策略 $\mu$ 采集。若隐藏变量 $u_t$ 同时影响动作与结果，例如操作员只在物体将滑落时收紧夹爪，则观察条件分布**不一定**等于干预分布：
 
 ```math
 p(o_{t+1}\mid o_t,a_t)
-\neq
+\not\equiv
 p(o_{t+1}\mid o_t,\mathrm{do}(a_t)).
 ```
 
-高容量模型可能只从场景、操作者或任务阶段猜出“常见动作之后常见的画面”。要把主张提升到可干预 dynamics，至少需要：
+这表示不能在缺少识别条件时假定两者相等，并非说它们在所有环境中必然不同；充分控制混杂并满足动作支持等条件时，观察数据也可能支持因果估计。高容量模型可能只从场景、操作者或任务阶段猜出“常见动作之后常见的画面”。要以较强证据检验可干预 dynamics，可采用以下互补设计；同一状态配对是有力的实验方式，但不是所有因果识别方案的唯一形式：
 
 1. **动作支持度：** 同一类状态附近存在多个动作，而不是每个状态只出现一种专家动作；
 2. **配对分支：** 从相同 simulator state 或可重复 reset 的真实状态执行不同动作，比较分支方向与幅度；
@@ -129,7 +131,22 @@ p(o_{t+1}\mid o_t,\mathrm{do}(a_t)).
 4. **负对照：** action shuffle、time shift、zero action、单位/坐标扰动，以及完全不看动作的 passive baseline；
 5. **机制可读性：** 报告接触、遮挡、相机运动与执行器饱和时的条件误差，而不是只给全局 FVD。
 
-inverse dynamics 在这里是工具而不是答案。Genie 从无动作标签视频学习 latent action，DreamGen 用 latent action/inverse dynamics 给合成视频恢复伪动作；这能扩充交互表征或训练数据，却不能证明伪动作等于某台机器人的可执行命令 [[10]](#ref-10), [[17]](#ref-17)。只有 forward branch 在同状态、不同真实动作下预测正确，并最终经受 policy 或 MPC 选择，才构成更强证据。
+对可量化的结果 $g$，一种分支检验是在相同初始状态 $s$ 下，分别执行 $a_1,a_2$，比较模型和独立环境的平均动作效应：
+
+```math
+\Delta(s)=\mathbb E[g\mid s,\mathrm{do}(a_1)]
+-\mathbb E[g\mid s,\mathrm{do}(a_2)].
+```
+
+模型应预测这个差值的方向与幅度，但 $\Delta(s)$ 接近零也可能是正确结果，例如两个动作都被障碍物阻挡。随机环境中，每个分支应重复执行并报告样本数与不确定性；只比较各分支的一次输出，会把环境随机性误认为动作效应。真实系统难以精确复位时，应记录可观测初态与复位误差，并在条件允许时随机化动作顺序；观测相似不代表隐藏状态完全相同。模型对动作敏感只说明输出发生变化，还必须与环境中的对应干预结果比较。
+
+inverse dynamics 在这里是工具而不是答案。Genie 从无动作标签视频学习 latent action，DreamGen 用 latent action/inverse dynamics 给合成视频恢复伪动作；这能扩充交互表征或训练数据，却不能证明伪动作等于某台机器人的可执行命令 [[10]](#ref-10), [[17]](#ref-17)。同状态、不同真实动作下的 forward branch 准确性，是比动作关联更强的干预证据；若还声称可用于决策，则需进一步经受 policy 或 MPC 的独立环境验证。
+
+**表征探针的边界（2026-11-23 核验）：** [What Makes Video World Model Latents Action-Relevant](https://arxiv.org/abs/2606.07687) 在 LIBERO 等机器人数据上比较表征的逆动力学动作读出，作者发现像素重建好不保证动作可读出；逆动力学监督的收益也随骨干变化。其闭环目标替换实验规模有限，两种目标在一个位置偏移切片上有改善，但总体 OOD 成功率没有明确提升。该预印本尚未在本仓库复现。逆动力学探针同时读取动作前后观测来推断已发生的动作；这可以诊断表征，却不能直接作为只拥有当前观测的部署策略，也不能证明给定新动作后的 forward 预测正确。不同骨干的训练数据、规模和结构未完全匹配，跨模型差异不能全部归因于某一个预训练目标。
+
+### 3.1 近期案例：匹配动作扰动的结果（2026-11）
+
+[AFFECT](https://arxiv.org/abs/2611.25980) 在采集时给机器人 play policy 的动作加入已知、时间相关的扰动，记录标称命令、实际命令及未来视频；训练时比较扰动特征与真实、生成视频特征之间的统计关系。作者的方法不要求每个状态都重复 reset 来采集一组成对未来，但它依赖已知扰动分布和所选特征，匹配特征统计不等于证明每个状态的所有反事实都正确。论文报告了仿真及真实机器人设置中的动作响应和规划结果；这些是特定协议下的作者结果，本仓库未复现。
 
 ## 4. 建模方法
 
@@ -195,7 +212,11 @@ Genie 把视频 token、latent action 与 autoregressive dynamics 组合成可�
 
 ### 7.1 两种不确定性必须分开
 
-即使动作已知，未来仍可能因遮挡物体、未观测速度、接触摩擦、其他 agent 与传感噪声而多峰。这是 aleatoric uncertainty；用单个 L2 像素点估计会把互斥结果平均。动作超出训练支持、相机/机器人改变或模型参数数据不足，则主要是 epistemic uncertainty。可用随机 latent/diffusion 表示前者，用 ensemble、密度比、action support estimator 或 disagreement 暴露后者；一个“更模糊”的样本不能代替二者校准。
+即使动作已知，未来仍可能因环境随机性、未观测速度、接触摩擦、其他 agent 与传感噪声而多峰。对给定观测条件而言，这些因素可表现为不可消除的条件不确定性；其中有些隐藏因素若增加传感器或信息仍可能被解释，不能一概称为环境固有随机性。单个 L2 像素点估计容易把互斥结果平均。动作超出训练支持、相机/机器人改变或模型参数数据不足，则常涉及模型知识不足，但域偏移也可能改变数据噪声，实际区分需要依赖模型和实验假设。可用随机 latent/diffusion 表示前者，用 ensemble、密度比、action support estimator 或 disagreement 暴露后者；一个“更模糊”的样本不能代替二者校准。
+
+概率校准需要定义事件和验证总体：例如将“未来 1 秒碰撞”作为二元事件，对每个实例给出概率 $p_i$ 与真值 $y_i\in\{0,1\}$，Brier score 为 $n^{-1}\sum_i(p_i-y_i)^2$。连续 reward 的点预测应报告 MAE/RMSE；如果要评价概率，应先定义例如“reward 低于阈值”的事件或给出完整预测分布。ECE 依赖分箱方式和样本量，不能单独代表罕见危险事件的可靠性，应报告分箱、各桶数量，并按动作类型、horizon 和 OOD 切片检查。
+
+预测区域的 90% coverage 是指在指定测试总体和协议下，约 90% 的真实结果落入对应区域；区域大小同时衡量 sharpness。总体覆盖达标不保证每个场景、动作或罕见危险子群都达标，也不直接证明规划安全。应在独立测试集上报告覆盖率的不确定性、区域构造方法、缺失样本和分组结果。
 
 对候选动作序列 $A$，风险敏感规划可写为
 
@@ -224,15 +245,15 @@ open-loop 平均误差小，不代表可规划。优化器会在大量候选中�
 
 WorldGym 用 autoregressive action-conditioned video、Monte Carlo policy rollout 与视觉语言 reward 评估策略排序；作者发现排序可与真实表现相关，但也明确暴露现实物体交互不足，因此 policy ranking 不能升级为绝对物理精度或安全认证 [[30]](#ref-30)。RoboWM-Bench 把生成行为经 inverse dynamics/retargeting 后送入物理模拟执行，能发现接触和空间错误，但这个链路仍不是“原始模型直接控制真实机器人” [[31]](#ref-31)。MiraBench 把 physics adherence、action-following fidelity 与 optimism bias 分开，并显示视觉保真不能可靠替代动作正确性 [[32]](#ref-32)。
 
-![图 045：动作条件模型的证据阶梯与证伪出口](../../assets/imagegen-diagrams/045/diagram.png)
-**顺序化文字替代：**
+应按能力主张选择证据，而不是把所有实验当成必须依次通过的关卡：
 
-1. 先检查时间戳、单位、坐标和未来信息泄漏；失败时不能讨论因果。
-2. 动作条件模型必须胜过 passive、action-shuffle 和 time-shift 对照。
-3. 再从相同状态执行不同动作，检查预测分支的方向与幅度。
-4. 通过后才评价长 rollout、分布校准、reward 与 done。
-5. planning 阶段比较模型排序和真实排序，寻找 model exploitation。
-6. 最后在实时 deadline 内回灌真实传感器并测安全；结论只覆盖已测 embodiment 和任务。
+- **数据与接口：** 检查时间戳、单位、坐标、动作支持和未来信息泄漏；出现对齐错误时，相关结果不能直接支持动作效应主张。
+- **动作依赖：** 与 passive、action-shuffle、time-shift 等适用对照比较，报告效应大小与不确定性；若未胜过对照，应限制相应结论。
+- **动作干预：** 在可重复状态或具备识别条件的设置中，比较不同动作的预测方向与幅度。
+- **长期预测：** 按 horizon 检查误差、覆盖和校准；有 reward 或终止主张时也检验相应输出。
+- **规划或控制：** 比较模型与环境中的候选排序及任务结果，检查 model exploitation；若声称实时或安全，还需在声明的负载与硬件下验证期限和约束。
+
+结论只覆盖实际测试的任务、环境、机器人和动作分布；一次通过不能推导任意场景可靠。
 
 ### 8.1 十个 benchmark trap
 
@@ -258,7 +279,7 @@ WorldGym 用 autoregressive action-conditioned video、Monte Carlo policy rollou
 ### 9.1 环境与数据
 
 - 构造可精确 reset 的 $64\times64$ 俯视 2D puck-pushing 环境：一个 agent、一个可推动圆盘、一个目标区和一面障碍；保存内部状态仅用于评价，模型只看 RGB。
-- 相机 16 Hz，控制 4 Hz；每个动作 $a_t=(\Delta x,\Delta y)$ 保持 4 帧。人工加入固定 1 帧或随机 $\lbrace0,1,2\rbrace$ 帧执行延迟，并保存 `t_obs/t_cmd/t_exec`。
+- 相机 16 Hz，控制 4 Hz；动作 $a_t=(v_x,v_y)$ 表示世界坐标系中的目标速度，单位为像素/秒，以 zero-order hold 保持至下一命令生效。无碰撞、无延迟时，每个 1/4 秒控制周期的位移为 $a_t/4$；速度是持续命令，不应将一个位移增量重复执行四次。人工加入固定 1 帧或随机 $\lbrace0,1,2\rbrace$ 帧执行延迟，初始化零速度，并保存 `t_obs/t_cmd/t_exec` 及实际生效区间。
 - 每条轨迹观测前缀 $T_c=8$ 帧，预测 $T_h=16$ 帧；动作 horizon $H_a=4$。训练至少含随机、目标导向和避障三种行为策略。
 - 从 200 个完全相同的 reset state 各执行左/右、推/停等成对动作，形成独立 intervention test；另留出较大动作幅度、不同摩擦和未见障碍位置作为 OOD。
 - 按初始 state、场景 seed 和行为策略分组切分，不按帧随机切分；运行 5 个模型 seed，公开原始轨迹与时间对齐脚本。
@@ -268,7 +289,7 @@ WorldGym 用 autoregressive action-conditioned video、Monte Carlo policy rollou
 1. **Passive：** $p(Y\mid X)$，完全不读动作；
 2. **Shuffled：** 同架构但在 batch 内打乱 $A$；
 3. **Action-aware：** $p(Y\mid X,A)$，可用小型 ConvGRU 或 latent transition；
-4. **Oracle-state：** 读取模拟器内部状态的已知动力学或 MLP，给出可达到的上界。
+4. **Oracle-state：** 读取模拟器内部状态，使用已知动力学或训练 MLP 建立信息更充分的参考；学习式 MLP 仍会犯错，不能自动视为上界。只有在动力学、完整状态和随机过程等条件明确时，模拟器真值才可作为相应协议的理想参考。
 
 所有学习模型使用相同训练轨迹、参数量级、更新步数和 rollout horizon。随机模型每个输入固定采样 $K=20$；必须同时报 sample-average 与 best-of-$K$，闭环 planner 只能使用在部署时可计算的期望/风险分数。
 
@@ -279,19 +300,23 @@ WorldGym 用 autoregressive action-conditioned video、Monte Carlo policy rollou
 - open-loop ADE/FDE、碰撞/穿透率、puck 位移方向和 action sensitivity；
 - 成对干预的 branch accuracy，以及预测位移差与真实位移差的误差；
 - 50%、80%、90% predictive region 的 empirical coverage 和 sharpness；
-- reward/done 的 Brier score、ECE 与提前/延迟终止误差；
+- 对二元碰撞、成功或 done 事件报告 Brier score、ECE 与终止时刻误差；连续 reward 另报 MAE/RMSE 或适用于其预测分布的指标；
 - MPC horizon $H=8$、每轮 256 个候选、只执行 $h_e=1$ 后回读真实帧的 success、return、碰撞和 p95 sense-to-act latency；
 - 候选 predicted return 与真实 counterfactual return 的 Spearman 相关、top-1 optimism gap，并画出候选数从 16 到 1024 时的 exploit curve。
 
 在训练前预注册以下**仅针对这个受控环境**的门：
 
 1. 时间对齐单元测试 100% 通过，任一 future frame/action 泄漏即停止；
-2. action-aware 的 paired-branch accuracy 至少 90%，且其 FDE 相比 shuffled 中位改善至少 30%，5-seed bootstrap 95% CI 不跨 0；
-3. 将动作整体平移一格或交换左右后性能显著下降，否则判定模型忽略或错位使用动作；
-4. 90% predictive region 的 coverage 位于 85%–95%，并同时报告区域大小，防止无限变宽过关；
+2. action-aware 的 paired-branch accuracy 至少 90%；与 shuffled 的 FDE 比较中，按下述口径计算的相对改善至少 30%，且绝对改善的配对 bootstrap 95% CI 下界大于 0；
+3. 对预先挑选的动作确实影响结果的样本，将动作整体平移一格或交换左右；若性能未下降，应结合饱和、动作效应强度及分支真值检查，不能仅凭这一项就断定模型忽略动作；
+4. 90% predictive region 的经验 coverage 位于预先设定的 85%–95% 区间，并报告覆盖率置信区间、有效样本数、分组覆盖及区域大小；该范围只是示例门槛，有限样本波动需事先纳入判定规则；
 5. MPC success 距 oracle-state 不超过 10 个百分点、比 passive 高至少 20 个百分点，p95 latency 小于 250 ms 控制周期；
-6. 256 候选下 predicted/real return 的 Spearman $\rho\ge0.7$，top-1 optimism gap 不超过归一化 reward range 的 10%；若增加搜索预算反而恶化真实 return，model-exploitation 门失败；
-7. OOD action/摩擦上若误差上升，uncertainty 也必须上升；否则只能声称 ID 预测，不能声称安全 OOD planning。
+6. 256 候选下 predicted/real return 的 Spearman $\rho\ge0.7$，top-1 optimism gap 不超过预设 return range 的 10%；若增加搜索预算后真实 return 的下降达到预先设定的判定条件，model-exploitation 门失败；
+7. 对 OOD action/摩擦分别报告误差、不确定性、危险事件校准和风险覆盖曲线，检查错误是否能被识别及拒绝策略是否有效；OOD 标签或不确定性升高本身都不能证明安全规划。
+
+第 2 门需要预先固定统计口径：对每个 checkpoint，先计算其在测试状态集上的中位 FDE；分别取两个方法五个 checkpoint 的中位数，记为 $m_{\rm aware},m_{\rm shuffled}$。当 $m_{\rm shuffled}>0$ 时，相对改善为 $(m_{\rm shuffled}-m_{\rm aware})/m_{\rm shuffled}$，并同时报告各 checkpoint 的结果。若分母为零，应单独报告两者绝对误差，不能用未定义的百分比判门。置信区间针对绝对差值 $m_{\rm shuffled}-m_{\rm aware}$：按独立 reset state 配对重采样，保留同一 state 的动作分支和所有 checkpoint 的对应结果，再重算两个方法的汇总中位数及其差值。这个区间反映所抽样测试状态的波动，不能代替训练随机性的不确定性：五个训练 seed 太少，单靠 seed bootstrap 的区间可能很不稳定。应展示全部 seed，并在需要对训练过程作更强推断时增加独立训练重复；相同的 seed 编号本身也不保证两个模型具有有效的随机配对。
+
+第 6 门也应先定义比较对象：对每个 reset state，在相同候选集合上计算模型预测 return 与模拟器参考 return 的排序；使用模型选择的 top-1 动作计算 gap $\widehat R(A^*)-R_{\rm sim}(A^*)$，正值表示高估。报告各 state 的相关系数与 gap 分布、汇总方式和预设 return range；若候选 return 全相同，Spearman 未定义，应报告该类 state 的数量而非记为 0。在随机环境中，参考 return 需要从同一初始状态对每个候选重复运行以估计期望，并报告重复次数和不确定性；单次随机结果不是精确的反事实期望。比较候选预算时应尽量嵌套候选集合、保持其他设置不变，并按 state 配对给出真实 return 的差值及区间；有限样本中的一次下降不足以独自证明存在 model exploitation。
 
 通过这些门只证明“小型受控环境中，动作因果对齐可复现”。它不能推出真实机器人、互联网视频或开放世界泛化；扩大主张必须逐级增加 embodiment、相机、策略、对象、接触和真实闭环证据。
 
@@ -303,7 +328,7 @@ WorldGym 用 autoregressive action-conditioned video、Monte Carlo policy rollou
 
 1. 多帧观测只能形成部分 belief，真实状态可能仍有未观测变量。
 2. $a(t)$、$a(t+1)$ 与观测有各自时钟；执行延迟 $\Delta$ 错一格就会污染条件规格。
-3. 从同一 $s(t)$ 分别执行 $\mathrm{do}(a_1)$、$\mathrm{do}(a_2)$、$\mathrm{do}(a_3)$，模型应给出不同且带不确定性的未来；日志相关性不能替代干预。
+3. 从同一 $s(t)$ 分别执行 $\mathrm{do}(a_1)$、$\mathrm{do}(a_2)$、$\mathrm{do}(a_3)$，比较各分支与环境中真实动作效应及其不确定性；被障碍阻挡或执行器饱和时，不同动作也可能产生相同结果。日志相关性本身不能替代干预证据。
 4. 规划器比较 rollout 后只执行选择的动作，真实新观测更新 belief 并进入下一轮。
 5. 证据依次检查 pixel plausibility、action sensitivity、intervention accuracy 与 closed-loop utility；前三级都不能替代最终决策效用。
 

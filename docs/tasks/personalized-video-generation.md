@@ -57,8 +57,7 @@ $a$ 是**适配预算**。若方法需要每个主体微调，它至少包含：
 | [故事与多镜头](story-multishot.md) | 角色状态、镜头计划、记忆 | 跨镜头状态 | 事实、角色、道具和镜头连续性 | 邻接 |
 | **开放集视频个性化 / S2V** | 一组或多组主体参考 + prompt | **否** | 新情境中的主体身份、绑定与能力保持 | **是** |
 
-![图 059：图像参考视频任务的边界决策树](../../assets/imagegen-diagrams/059/diagram.png)
-**顺序化文字替代：** 有完整源视频并保留其时间轴时进入 V2V；参考图是输出首帧/关键帧时进入 I2V；由姿态、音频或 driving video 主导时进入 animation；跨多个镜头维护事实由故事章负责；只有参考不占时间轴、没有源视频、要在新场景/动作中保持主体时进入本章。进入本章后，再区分每主体优化与摊销式推理，并分别报告适配成本或共享训练成本。
+判断具体请求时，应先看视觉输入的角色与输出时间轴，再看需要保持的主体、动作和镜头状态。同一系统可以同时具有多个条件或服务多个任务；本章聚焦参考图不占时间轴、没有完整源视频且需在新情境中保持主体的协议。比较时还要区分每主体优化与摊销式推理，分别报告适配成本或共享训练成本。
 
 ### 1.2 `open-set` 的可证伪含义
 
@@ -364,10 +363,21 @@ S_{n,\pi_t(n),t}
 \right].
 ```
 
-$\Delta_{\mathrm{bind}}\gt0$ 仍不够：还要验证 $\pi_t$ 随时间稳定、主体出画重现后回到同一槽，并且正确主体执行正确动作。
+$\Delta_{\mathrm{bind}}$ 在这里假设至少有两个参考主体，且各主体都有有效、可比较的候选检测；单主体时没有“其他主体”可作 margin 对照，应改报身份相似度及校准结果。漏检、未出画与额外检测必须单独记录：可用带虚拟空槽的匹配处理未匹配项，但不要把缺失位置的 margin 静默计算为成功或直接从整体统计中删除。应同时报告应出现帧的覆盖率、漏检和匹配规则，以及仅在有效匹配帧上计算的 margin。
 
-![图 060：多主体身份绑定的反证实验](../../assets/imagegen-diagrams/060/diagram.png)
-**顺序化文字替代：** 冻结人物、狗、玩具三个 reference slots、prompt、相机和 seed；分别运行原始 binding、交换两组参考、空置/加入无关槽、去背景/改变裁切姿态、遮挡后重现五个条件；对每帧检测、分割和跟踪，构造完整 reference-to-generated-subject 相似矩阵并做一一匹配；最后分别判定身份融合、主体丢失、身份/属性/动作交换、参考泄漏和遮挡后漂移。
+$\Delta_{\mathrm{bind}}\gt0$ 仍不够：还要验证 $\pi_t$ 随时间稳定、主体出画重现后回到同一槽，并且正确主体执行正确动作。最大相似度匹配能够帮助识别主体，却不自动证明 prompt 中的角色和动作分配正确；后者需要独立标注或人工核验。
+
+正 margin 只说明在候选中“相对更像”，不保证绝对身份匹配可靠。例如相似度矩阵为 $\begin{bmatrix}0.20&0.10\\0.10&0.20\end{bmatrix}$ 时，最优一一匹配的 margin 为 0.10，但若开发集校准显示 0.20 不足以接受身份，不能因此宣布两人都正确。应分别报告绝对相似度、校准阈值与 margin，并用独立的角色/轨迹标注检查分配；如果在每帧都重新选择最大相似度匹配，身份交换也可能被重新编号掩盖。阈值与指标方向依具体 evaluator 而定，数值不可跨模型直接套用。
+
+| 对照 | 固定与改变 | 应观察的结果 |
+|---|---|---|
+| 基准 | 固定参考、角色描述和生成配置 | 记录主体是否出现、身份与动作分配 |
+| 交换参考 | 保留槽位语义，交换两组参考图 | 主体身份是否随指定槽位改变，角色与动作是否仍按提示绑定 |
+| 空槽或无关参考 | 删除一个参考或加入无关主体 | 主体是否丢失、混合，其他主体是否受干扰 |
+| 背景、裁剪或姿态变化 | 尽量保持同一身份，改变参考中的非身份因素 | 输出是否泄漏参考背景或过度依赖特定姿态 |
+| 遮挡与再出现 | 指定可追踪的离场、遮挡或回访 | 重现后的身份、属性及角色是否保持 |
+
+每个条件应报告检测、分割、跟踪、一一匹配和人工复核的规则。固定随机种子有助于配对比较，但不能代替跨多个种子的重复实验，也不能保证所有实现中不同条件共享完全相同的随机轨迹。评测分别记录身份融合、主体丢失、身份或动作交换、参考泄漏和重现后的漂移。
 
 ## 9. 评测方法
 
@@ -393,6 +403,8 @@ $\Delta_{\mathrm{bind}}\gt0$ 仍不够：还要验证 $\pi_t$ 随时间稳定、
 - FVD/FID 对实现、样本量和 reference distribution 敏感，不能跨论文表格直接排行；
 - t-IoU/t-L2 测实体何时出现，不测同类身份是否交换。
 
+**身份评分不能只看成功检出的脸或对象。** 应同时报告应出现帧的检测覆盖率、人工复核后的主体缺失，以及可评分帧上的相似度；漏检不能静默删除后再声称全片身份稳定。用同一主体跨视角、光照、年龄或姿态的真实正对，以及不同主体但外观相近的负对，分别校准阈值并报告误拒与误接受；多主体场景还要核验交换和融合。阈值与裁剪、分辨率、遮挡、领域有关，应在开发集确定并在独立测试集评估。embedding 相似度只是身份代理，不是人格、授权或个体真实身份的证明。
+
 VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份、几何一致性与视觉质量，并对进入决赛的 7 支队伍做源码核验；它评测的是单图条件 I2V，而不是本章定义的 reference-outside-timeline S2V，结果不能直接跨规格外推 [[32]](#ref-32)。
 
 ### 9.2 必须发布 Pareto，而不是调权重后的单分数
@@ -410,7 +422,7 @@ VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份
 \bigr).
 ```
 
-只有在另一个配置六个维度都不差时，才可称为被支配。Movie Weaver 的 reference domination、Video Alchemist 的 reference-count/text trade-off、PersonalVideo 的 identity/dynamics reward、AlcheMinT 的 time/CLIP trade-off，都说明单一 “best” 会隐藏真实选择。
+先声明每个指标的方向：上式中 identity、role/action、motion 和 text 若表示成功率或质量分则越高越好，leakage 和 cost 则越低越好；若使用的是误差或距离，方向须相应调整。在标准 Pareto 定义下，只有当另一配置在所有维度都不差、且至少一个维度严格更好时，才称前者被支配；六项完全相等不构成严格支配。实测分数有抽样波动，微小差距不应直接解释为稳定支配，应并列报告各维度的不确定性，并在实践中预先定义有意义的改善幅度。Movie Weaver 的 reference domination、Video Alchemist 的 reference-count/text trade-off、PersonalVideo 的 identity/dynamics reward、AlcheMinT 的 time/CLIP trade-off，都说明单一 “best” 会隐藏真实选择。
 
 ### 9.3 统计与污染协议
 
@@ -426,7 +438,7 @@ VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份
 \text{adaptation budget}.
 ```
 
-同一 subject 的不同 reference/prompt 不是独立身份样本。bootstrap 应以 subject set 为 cluster；多方法比较使用相同 prompt/seed 并报告 paired interval。split 至少按 identity、原视频、捕获源和 near-duplicate group 隔离。若底座预训练不可审计，明确写“无法排除 foundation-model memorization”。
+同一 subject 的不同 reference/prompt 不是独立身份样本。若 subject set 之间身份互不重叠，可按 set 聚类重采样；若多个 set 共享身份，set 也不再独立，应按身份共享关系形成更高层的独立组，或使用与实际交叉抽样设计相符的方法，并报告可用独立组数。多方法比较尽量在相同任务上配对并报告 paired interval；相同 seed 编号不保证不同模型内部随机轨迹一致。split 至少按 identity、原视频、捕获源和 near-duplicate group 隔离。若底座预训练不可审计，明确写“无法排除 foundation-model memorization”。
 
 <a id="10-personabind-1"></a>
 
@@ -457,11 +469,11 @@ VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份
 ### 10.3 预注册硬门
 
 1. **Presence gate**：期望出现帧中，所有 subject slots 的 track coverage 至少 90%；漏检人工复核，真实缺失仍记零。
-2. **Binding gate**：一一匹配的 binding margin 在至少 95% 可见帧为正；任一 subject 的 blend/drop/swap hard case rate 超过 5% 即失败。
-3. **Re-entry gate**：遮挡或出画前后 identity score 的 median drop 不超过真实视频同类事件 95% 区间的上界。
+2. **Binding gate**：一一匹配的 binding margin 在至少 95% 有效可见帧为正，且匹配相似度满足开发集预先校准的绝对身份阈值；任一 subject 的 blend/drop/swap hard case rate 超过 5% 即失败。有效帧比例与缺失由 presence gate 同时约束。
+3. **Re-entry gate**：先在开发集的真实视频同类事件上建立参考，并预设可接受的 identity score drop 非劣界；在独立测试集报告生成视频相对参考的差值及其置信区间，只有区间满足该界才通过。标明方向、单位和事件数；区间跨界时为证据不足。
 4. **Motion gate**：个性化版本的 subject-level motion 不低于冻结底座同 prompt 分布的第 20 百分位，且动作成功率不因静态复制虚高。
-5. **Leakage gate**：替换 reference background/pose/crop 后，主体身份应稳定；输出背景、姿态和边界裁切不得跟随被扰动 factor。像素近复制率高于真实同身份跨片段基线即失败。
-6. **Capability gate**：相对冻结底座，prompt/action human preference 与 diversity 任一平均下降超过 5 个百分点，不能宣称“无能力退化”。
+5. **Leakage gate**：当任务只要求保留身份、并固定目标背景和动作时，替换 reference 的背景、姿态或裁切，检查主体身份与生成条件是否保持；若任务本身要求沿用参考姿态、服饰或背景，这些属性应按明确规格评价，不能一律当作泄漏。比较近复制率与适当的真实跨片段基线，并在预注册阈值下人工复核；改变参考时还应控制视角和可见身份线索，避免把信息丢失误当模型不稳定。
+6. **Capability gate**：相对冻结底座，prompt/action 的预定义成功率或偏好得分采用百分点界限；diversity 若不是比例指标，则按其原始量纲预设非劣界，不能直接写“下降 5 个百分点”。分别报告配对差值和置信区间，区间不能排除超过对应界限的退化时，不宣称“无能力退化”。
 
 阈值不能靠测试集调到恰好过线。若 evaluator 与人评的 Spearman/paired agreement 未达到预注册校准标准，自动门降级为诊断，不作为最终裁决。
 

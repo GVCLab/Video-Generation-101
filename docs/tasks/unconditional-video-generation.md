@@ -53,7 +53,7 @@ $T,H,W,\mathrm{fps}$ 是全局采样规格，不是样本语义条件。若用�
 | **Learned-token conditional** | 从参考样本、身份、轨迹或检索结果推得的 token | $p_\theta(X\mid u)$ | token 名字再抽象，也仍是外生条件 |
 | **Text-to-video** | 文本、语言 embedding | $p_\theta(X\mid y_{\text{text}})$ | T2V，不是无条件 |
 | **Image-to-video / prediction** | 首帧、视频前缀或未来边界 | $p_\theta(x_{2:T}\mid x_1)$ 或 $p_\theta(Y\mid X_{\text{past}})$ | I2V/预测；除非另有可独立采样的 $p(x_1)$ 并联合报告 |
-| **World model** | 历史状态/观测、动作，常含 reward/termination | $p(o_{t+1},s_{t+1},r_t\mid h_t,a_t)$ | 需要闭环决策证据，不能由一段随机视频替代 |
+| **World model** | 历史状态/观测、可选动作，可能含 reward/termination | 例如 $p(o_{t+1},s_{t+1},r_t\mid h_t,a_t)$ | 动力学预测本身不要求闭环；若声称控制或规划能力，则需要相应决策证据 |
 
 三个容易被术语遮住的例外：
 
@@ -63,16 +63,7 @@ $T,H,W,\mathrm{fps}$ 是全局采样规格，不是样本语义条件。若用�
 
 ![无条件视频生成从无外部条件、学习视频边际分布、采样动态片段、统一输出规格到多维评测；一旦出现文本、首帧或动作，任务边界已经改变。](../../assets/diagrams/unconditional-video-evidence-chain.png)
 
-**图 1：从任务定义到证据的最短链。** “无外部条件”约束部署输入；统一输出规格之后，质量、覆盖、长尾与未复制必须分开评测，并固定特征、时长和随机种子。下方判定树进一步区分类别、文本、图像前缀、动作和自条件。
-
-![图 066：无条件视频生成的部署输入判定树](../../assets/imagegen-diagrams/066/diagram.png)
-**顺序化文字替代：**
-
-1. 先检查一次部署采样是否接收样本特定的外生信息。
-2. 若没有，再检查首帧到末帧是否都由同一模型和独立随机源生成；满足时才进入 pure $p(X)$。
-3. 模型把自己已生成的历史回灌，仍只是 $p(X)$ 的自条件分解。
-4. 类别/域、文本、参考图/前缀、动作/状态和参考样本 token，分别属于不同条件任务。
-5. Sora 和 Cosmos 位于相邻条件系统分支，不是这棵树里的 pure $p(X)$ 里程碑。
+**图 1：从任务定义到证据的最短链。** “无外部条件”约束部署输入；统一输出规格之后，质量、覆盖、长尾与复制风险必须分开评测，并固定特征、时长和随机种子。多阶段系统也可以定义一个无外生样本条件的联合采样分布，不要求所有帧由同一个网络生成；关键是审计各阶段是否引入了类别、真实前缀、参考样本等外生条件。
 
 ### 1.2 为什么 Sora、Cosmos 不能直接列作无条件里程碑
 
@@ -130,23 +121,16 @@ x_\tau=\alpha_\tau X+\sigma_\tau\epsilon,\qquad
 
 DDPM 奠定了该训练/采样框架 [[18]](#ref-18)；视频实现还必须说明时间卷积/注意力、噪声是否跨帧相关，以及 sampler 的实际 function evaluations。
 
-Flow matching 则回归概率路径上的速度场。对直线插值
+Flow matching 则回归概率路径上的速度场。对采样的一对噪声和数据端点，直线路径及其**条件速度目标**为
 
 ```math
 x_\tau=(1-\tau)\epsilon+\tau X,
-\qquad u^*(x_\tau,\tau)=X-\epsilon,
+\qquad u_\tau(X,\epsilon)=X-\epsilon.
 ```
 
-学习 $v_\theta\approx u^*$，再积分 $\mathrm d x/\mathrm d\tau=v_\theta(x,\tau)$。Flow Matching 提供了通用连续归一化流训练框架 [[24]](#ref-24)；它减少到多少步、是否仍需首帧，必须由具体视频系统证明。
+不同端点对的路径可能在同一个 $(x,\tau)$ 相交，因此 $X-\epsilon$ 不能直接写成只由该位置确定的单值函数。用平方误差回归时，理想的边缘速度场是条件平均 $v^*(x,\tau)=\mathbb E[X-\epsilon\mid x_\tau=x]$；模型学习其近似，再积分 $\mathrm d x/\mathrm d\tau=v_\theta(x,\tau)$。Flow Matching 提供了通用连续归一化流训练框架 [[24]](#ref-24)；它减少到多少步、是否仍需首帧，必须由具体视频系统证明。
 
-![图 067：无条件视频生成的训练采样与证据闭环](../../assets/imagegen-diagrams/067/diagram.png)
-**顺序化文字替代：**
-
-1. 原始视频先按 source ID 去重和划分，再按固定 $T,H,W,$ FPS 与 crop 生成 clip。
-2. 同一数据规格分别训练 GAN、AR/masked token、diffusion/DiT 或 flow 模型。
-3. 冻结 checkpoint 后，只用预先登记的独立 seeds 和采样规则生成全部样本。
-4. 生成视频与固定 held-out real set 一起计算分布指标和置信区间。
-5. 生成视频还要对训练集做时空近邻与复制审计；两条证据都通过，才形成有边界的结论。
+可复核的比较应先按来源划分并去重，再固定 clip 规格、checkpoint、采样规则与 seed 列表；生成样本既与封存真实集比较分布指标，也应单独对训练集做时空近邻和复制审计。近邻审计能发现可疑复制，但不能证明训练集中绝无记忆化；两类结果都要报告各自覆盖范围和局限。
 
 ## 3. 代表方法
 
@@ -205,10 +189,12 @@ FVD 在视频 feature 空间拟合真实/生成高斯分布并计算 Fréchet �
 ```math
 \mathrm{FVD}=\|\mu_r-\mu_g\|_2^2+
 \mathrm{Tr}\left(\Sigma_r+\Sigma_g-
-2(\Sigma_r\Sigma_g)^{1/2}\right).
+2(\Sigma_r^{1/2}\Sigma_g\Sigma_r^{1/2})^{1/2}\right).
 ```
 
-它至少要绑定：I3D/其他 encoder 的实现和 checkpoint、输入值域、clip 长度、FPS、分辨率/crop、生成/真实样本数、真实 split、是否有 source 重复，以及 seeds/置信区间。同一模型仅改变这些字段，就可能得到不同数字。CVPR 2024 的系统研究还表明，常用 FVD 对单帧内容质量可能比对某些时间扰动更敏感；因此应配合 temporal corruption stress test 和更适合动作的自监督视频 feature，而不是直接弃用 FVD [[32]](#ref-32)。
+这里矩阵平方根是主平方根，所写的对称形式便于说明协方差为半正定矩阵的情形；实现仍需处理有限样本造成的秩亏与数值误差，并记录正则化或截断规则。相同特征均值和协方差并不意味着两个原始视频分布相同，因此低 FVD 不是分布完全一致的证明。
+
+FVD 至少要绑定：I3D/其他 encoder 的实现和 checkpoint、输入值域、clip 长度、FPS、分辨率/crop、生成/真实样本数、真实 split、是否有 source 重复，以及 seeds/置信区间。同一模型仅改变这些字段，就可能得到不同数字。CVPR 2024 的系统研究还表明，常用 FVD 对单帧内容质量可能比对某些时间扰动更敏感；因此应配合 temporal corruption stress test 和更适合动作的自监督视频 feature，而不是直接弃用 FVD [[32]](#ref-32)。
 
 ### 4.2 IS：可分类且多类，不代表像真实分布
 
@@ -223,9 +209,11 @@ Inception Score 为
 
 奖励单样本分类器置信度与样本集类别分散度 [[28]](#ref-28)。它不直接读取真实视频分布，依赖分类器标签空间；生成器复制清晰训练视频也可能得高分。DVD-GAN 对 UCF-101 的记忆化观察正是反例 [[6]](#ref-6)。
 
+例如假设分类器有 10 类，生成器只各自重复一段视频，十段视频数量相等，且分类器对每段都以概率 1 判为对应类别。此时边际类别分布均匀，IS 达到 10，但每一类内部只有一个重复样本。这个理想化例子说明 IS 无法检验类内运动与外观覆盖，也不能识别复制；实际分类器不一定如此确定，分数上限与所用标签空间有关。应记录分类器、样本数和分割/汇总方式，并结合真实集覆盖和训练集近邻审计。
+
 ### 4.3 Fidelity 与 coverage 要拆开
 
-生成分布的 precision/recall 把“生成样本多像真实流形”和“真实流形有多少被覆盖”分开 [[29]](#ref-29), [[30]](#ref-30)。Density/Coverage 用近邻计数缓解某些离群点与 support 估计问题 [[31]](#ref-31)。这些方法最初主要在图像 feature 上提出；移到视频时必须声明 video encoder、距离、$k$、clip contract，并用合成 temporal corruption 检查 feature 是否真的感知运动。
+生成分布的 precision/recall 试图区分生成样本的保真程度与真实数据的覆盖程度；它们通过有限样本和特征空间中的近邻规则估计，不能直接测得真实流形的完整范围 [[29]](#ref-29), [[30]](#ref-30)。Density/Coverage 用近邻计数缓解某些离群点与 support 估计问题 [[31]](#ref-31)。这些方法最初主要在图像 feature 上提出；移到视频时必须声明 video encoder、距离、$k$、clip contract，并用合成 temporal corruption 检查 feature 是否真的感知运动。
 
 建议最小指标面板如下：
 
@@ -259,6 +247,8 @@ Inception Score 为
 | guidance/temperature 后调 | 质量—多样性点被选择性报告 | 预注册 sweep，报告 Pareto curve 而非单点 |
 | 长视频只评短窗口 | 周期循环和后段崩坏不可见 | 同时报完整长度、前/中/后段与跨段一致性 |
 | 只用一种 feature | feature 盲区被当真实改进 | 至少一项时间敏感 feature + corruption sanity check |
+
+**source ID 不足以识别所有重复。** 同一内容可能被重新编码、裁切、改速或重新上传，因而拥有不同文件名和 hash；精确 hash 只能检出字节相同的文件。应在划分前结合来源元数据、时间片段匹配和视觉/运动近邻检索构造候选重复关系，并对阈值附近及跨集合候选做人工抽查。相似场景或同一人物也不一定是同一片段，不应把 embedding 相近一律当作复制。记录检索覆盖、阈值和簇构造方式，检查传递合并是否产生过大的混合簇；冻结规则后再划分训练、验证和测试。未检出的重复仍可能存在，不能仅凭自动去重宣称完全无污染。
 
 ## 6. 故障诊断
 

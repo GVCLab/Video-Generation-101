@@ -32,10 +32,7 @@
 
 ![视频生成五轴结构图：Representation、Factorization、Objective、Backbone 和 Deployment 五个交叉分类维度汇入 Configured Video Generator，再由系统的具体能力主张决定应报告画质、NFE、首帧延迟、deadline、漂移或控制证据；下方以 NOVA、Pyramidal Flow、CausVid 和 StreamDiffusionV2 说明受兼容约束的多轴组合。](../assets/diagrams/video-generation-five-axis-map.png)
 
-**图 1：系统不是单标签，claim 也不能脱离证据。** 图中示例只说明组合关系，不代表性能排序。生成图中的虚线用于提示代表系统；下面的 流程图及文字说明 给出确定性连接和可搜索文字。
-
-![图 008：视频生成系统的五个交叉分类轴](../assets/imagegen-diagrams/008/diagram.png)
-顺序化文字替代：先确定生成变量是像素、连续 latent 还是离散 token；再确定联合分布按全片、逐帧、逐 token、mask 块、尺度或因果 chunk 怎样分解；再选择 ELBO、adversarial、denoising/score、flow、consistency/DMD 或偏好目标；由 U-Net、DiT、decoder-only Transformer 或 recurrent/SSM 实现；最后才讨论离线、少步、流式或交互部署。系统声称什么，就必须提供对应的质量、NFE、TTFF、deadline、长期漂移或闭环控制证据。
+**图 1：系统不是单标签，主张也不能脱离证据。** 图中示例只说明组合关系，不代表性能排序。五轴分别描述生成变量、数据分解、学习目标、网络实现与部署规格；它们不是必须依次执行的处理步骤。系统声称什么，就需要提供对应的质量、NFE、首帧延迟、deadline、长期漂移或闭环控制证据。
 
 ## 2. 五个分类维度
 
@@ -49,7 +46,7 @@
 | **骨干（Backbone）** | 用什么网络实现条件映射、score 或速度场？ | 2D/3D U-Net、DiT、decoder Transformer、RNN/recurrent-state/SSM、dense/sparse/linear mixer、FFN/MoE | 负责具体计算，可承载多种表示、分解方式和训练目标 |
 | **部署（Deployment）** | 输出何时可见，系统受什么运行约束？ | offline multistep、few-step、preview、streaming、interactive、quantized/cached/pipelined | 描述运行规格，需要结合因果范围、采样步数和系统实测理解 |
 
-VAE 在这套框架中常承担两种不同角色：一是用 ELBO 学习整个生成分布的潜变量模型；二是在现代视频系统中作为负责紧凑编码与解码的 tokenizer。后一种系统的上层 generator 可以使用 diffusion、flow、AR 或 DMD。若没有量化、概率模型、熵编码器与 bitstream，仅凭 latent shape 只能说明表示预算，不能说明实际码率压缩。因此，“使用 VAE”通常描述表示轴的一部分；完整系统还需要结合其余四轴理解 [[1]](#ref-1)。两种角色分别见[变分生成](generative-models/variational-generation.md)与[视频 Tokenizer](generative-models/video-tokenizers.md)。
+VAE 在这套框架中常承担两种不同角色：一是用 ELBO 学习整个生成分布的潜变量模型；二是在现代视频系统中作为负责紧凑编码与解码的 tokenizer。后一种系统的上层 generator 可以使用 diffusion、flow、AR 或 DMD。若没有定义有限精度并生成可解码的实际 bitstream，仅凭 latent shape 只能说明表示预算，不能说明实际码率压缩；概率模型和熵编码是可选的压缩路径。因此，“使用 VAE”通常描述表示轴的一部分；完整系统还需要结合其余四轴理解 [[1]](#ref-1)。两种角色分别见[变分生成](generative-models/variational-generation.md)与[视频 Tokenizer](generative-models/video-tokenizers.md)。
 
 ### 2.1 三种常见系统配置
 
@@ -94,7 +91,7 @@ r_s=\frac{HW}{H'W'},\qquad
 r_{\mathrm{elem}}=\frac{THWC}{T'H'W'C_z}.
 ```
 
-只写“$8\times$ VAE”可能把空间网格比、总元素比和 bitrate 混为一谈。没有量化、熵模型和实际 bitstream 时，只能报告 shape、dtype、网格或元素预算，不能报告 bpp/bitrate。tokenizer 验收至少要包含文字、小物体、快速运动、闪烁、首尾 causal 边界和长段落漂移；完整四本账与生成式 decoder 的幻觉边界见[视频 Tokenizer 专章](generative-models/video-tokenizers.md)。生成器分数再高，也不能可靠恢复 tokenizer 已系统性删除的信息。
+只写“$8\times$ VAE”可能把空间网格比、总元素比和 bitrate 混为一谈。没有可解码的实际 bitstream 时，只能报告 shape、dtype、网格或元素预算，不能报告实测 bpp/bitrate；固定精度位流也可以测量码率，并不一定需要熵模型。tokenizer 验收至少要包含文字、小物体、快速运动、闪烁、首尾 causal 边界和长段落漂移；完整四本账与生成式 decoder 的幻觉边界见[视频 Tokenizer 专章](generative-models/video-tokenizers.md)。生成器分数再高，也不能可靠恢复 tokenizer 已系统性删除的信息。
 
 ### 3.3 Discrete token
 
@@ -214,7 +211,7 @@ Flow Matching 回归选定概率路径的速度场；Rectified Flow 采用更具
 
 Consistency 让同一 PF-ODE 轨迹上的点映射到共同端点，可蒸馏，也可 standalone training；Shortcut 让网络额外条件于目标步长，支持不同推理预算 [[13]](#ref-13) [[28]](#ref-28)。
 
-DMD 的核心是 distribution matching：用 target score 与 fake/student score 的差推动 student 分布靠近教师或目标，不要求样本沿同一轨迹一一对应。DMD2 又加入 two-time-scale 更新、GAN loss，以及训练时模拟推理输入的 on-policy multi-step 机制 [[14]](#ref-14) [[15]](#ref-15)。所以 DMD 不是 consistency loss 的别名；这两篇的通用目标定义来自图像实验，视频运动、长时身份和速度收益必须由视频系统另证。
+DMD 的核心是 distribution matching：用 target score 与 fake/student score 的差推动 student 分布靠近教师；该匹配项不要求逐步复制教师轨迹，但原始 DMD 还包含教师生成配对的回归项。DMD2 又加入 two-time-scale 更新、GAN loss，以及训练时模拟推理输入的 on-policy multi-step 机制 [[14]](#ref-14) [[15]](#ref-15)。所以 DMD 不是 consistency loss 的别名；这两篇的通用目标定义来自图像实验，视频运动、长时身份和速度收益必须由视频系统另证。
 
 2025 的 sCM 继续解决连续时间 consistency 的稳定与扩展，正式摘要报告两步生成；2026 的 rCM 面向大规模图像/视频教师蒸馏，报告 1–4 步。两者的作者协议结果都不等于所有内容、时长和硬件下无损 [[29]](#ref-29) [[25]](#ref-25)。
 
@@ -247,7 +244,7 @@ DMD 的核心是 distribution matching：用 target score 与 fake/student score
 |---|---|---|---|
 | Few-step | 单个输出所需 NFE 明显减少 | NFE、solver、guidance、时长、分辨率、质量/覆盖曲线 | streaming 或长期稳定 |
 | Causal | 新输出不读取声明范围外的未来数据 token；若有 finite lookahead 必须单列 | receptive field、块内访问、codec/generator 边界、训练/推理历史、未来扰动测试 | 结构因果理解或 streaming commit |
-| Streaming | 完整序列结束前持续提交输出并增量维护状态；输出通常不可撤回，或只允许协议明确规定的有界修订 | commit 单元/hash、lookahead、revision、overlap/crop、条件生效点、backpressure、cache reset | “能生成长视频”或 real-time |
+| Streaming | 完整序列结束前持续提交可播放输出；输出通常不可撤回，或只允许协议明确规定的有界修订 | commit 单元/hash、lookahead、revision、overlap/crop、条件生效点，以及适用的 backpressure、状态或 cache 策略 | “能生成长视频”或 real-time |
 | Interactive | 生成期间可接收新 prompt/action 并在声明预算内生效 | 输入到可见响应延迟、状态保持、反事实控制 | 预先给定整条轨迹 |
 | Real-time | 在指定硬件、精度、到达负载和播放时钟下持续满足端到端 deadline | cold/warm TTFF、condition-to-display、p50/p95/p99、miss、jitter、steady-state FPS、并发、soak 与恢复 | 单次平均 FPS |
 
@@ -257,10 +254,14 @@ StreamDiffusionV2 把 TTFF、逐帧 deadline、jitter、SLO-aware batching 和�
 
 ## 8. 视频时间与生成迭代
 
-最常见的概念错误，是把视频帧时间 $k$ 与去噪/运输时间 $\tau$ 混成一个 $t$。下图右侧的 $\tau$ 链只适用于采用 diffusion、flow 或 consistency 条件头的分支；纯分类式 CE 或其他条件头不会进入这条噪声时间链。
+最常见的概念错误，是把视频帧时间 $k$ 与去噪/运输时间 $\tau$ 混成一个 $t$。二者回答不同问题：
 
-![图 009：视频时间与噪声时间的双时钟](../assets/imagegen-diagrams/009/diagram.png)
-顺序化文字替代：factorization 先决定当前要生成第 $k$ 帧、一个 token、一个 chunk 或一个 mask 块；若条件分布采用 diffusion/flow，内部再沿 $\tau$ 从 base noise 走到样本；样本被 commit 后才进入下一个数据时间。因而“autoregressive diffusion”通常是 data-time AR 与 noise-time denoising 的组合，不是一个神秘的第三时钟。
+| 时钟 | 描述什么 | 例子 |
+|---|---|---|
+| 视频时间 $k$ | 内容中的帧、latent slice 或时间块 | 画面从第 1 帧推进到第 2 帧 |
+| 噪声或运输时间 $\tau$ | 生成状态在扰动或运输路径上的位置 | 对同一帧、块或整段视频执行多次采样更新 |
+
+整段联合 diffusion 可以在一次更新中处理所有视频位置，不需要先完成第 $k$ 帧再处理第 $k+1$ 帧；帧或块自回归模型则可能在每个外层单元内部运行一条去噪链，再按其提交规则推进。纯分类式条件头不需要这条噪声时间链。无论采用哪种结构，采样步数、实际网络调用次数和已交付帧数都应分别报告。
 
 <a id="9-20232026"></a>
 

@@ -14,7 +14,7 @@
 
 ## 1. 阅读方法与资料类型
 
-先读共同主干，再选择一条主修分支和一条交叉分支。建议主干用 4 个半天，每条分支用 3–5 个半天；每次只交付一张 claim card、一份最小实验记录和一个“当前仍不知道什么”的列表。
+可以先读共同主干，再选择一条主修分支和一条交叉分支；已有基础的读者也可从目标任务进入，并按需补读。建议主干用 4 个半天，每条分支用 3–5 个半天；每次整理一张 claim card、一份最小实验记录和一个“当前仍不知道什么”的列表。
 
 本页对论文状态使用固定标签：
 
@@ -48,8 +48,7 @@
 
 ## 3. 阅读路线
 
-![图 042：视频生成论文课程的依赖路线](../assets/imagegen-diagrams/042/diagram.png)
-文字替代：先通过先修诊断，再完成 tokenizer/目标/评测共同主干；随后补齐随机未来的 posterior/prior、collapse 与 calibration，并完成 Video DiT 的 token、attention、fusion、scaling 加深单元。表示、随机未来概率规格与 backbone 都是八条任务分支共享的技术先修，不另算应用分支；之后才选一条主修分支。少步蒸馏又是流式生成的常见前提，因此分支 B 连接分支 A。八条分支都必须经过同一套“复现、反证、证据边界”验收，最后再做跨分支项目。颜色只辅助分组，节点标签和箭头已经给出全部语义。
+共同基础包括表示、训练目标和评测；随机未来的 posterior/prior 与 calibration、Video DiT 的 token 和 attention 等专题可按研究目标补充。流式生成与少步蒸馏经常结合，但流式输出不要求一定经过蒸馏：是否满足期限需要测量具体系统。下面的分支是选题导航，不是固定的课程门槛。
 
 ### 怎样选主修分支
 
@@ -90,7 +89,7 @@
 | 表示问题 | 论文 | 阅读时必须核对 | 来源类型 |
 |---|---|---|---|
 | 连续 video latent 怎样接入既有生成器 | [CV-VAE](https://proceedings.neurips.cc/paper_files/paper/2024/hash/1787533e171dcc8549cc2eb5a4840eec-Abstract-Conference.html) | “兼容”是训练约束与特定 checkpoint 协议，不是任意 VAE 可无损互换 | **正式发表，NeurIPS 2024** |
-| 离散 token 何时成为实际码流 | [Image and Video Tokenization with Binary Spherical Quantization](https://proceedings.iclr.cc/paper_files/paper/2025/hash/e25198b6a75f74277ee3a2bd4165d9ef-Abstract-Conference.html) | 只有接上先验、概率模型与算术编码后，bpp 才是 bitstream 证据 | **正式发表，ICLR 2025** |
+| 离散 token 何时成为实际码流 | [Image and Video Tokenization with Binary Spherical Quantization](https://proceedings.iclr.cc/paper_files/paper/2025/hash/e25198b6a75f74277ee3a2bd4165d9ef-Abstract-Conference.html) | 该论文通过先验、概率模型与算术编码生成实际码流；其他可解码的固定长度位流也可报告实测 bpp | **正式发表，ICLR 2025** |
 | 固定网格怎样变成内容自适应预算 | [InfoTok](https://proceedings.iclr.cc/paper_files/paper/2026/hash/432f048a844654ba981953491e6dc80e-Abstract-Conference.html) | token 节省要连同 router、变长 batching、最坏长度和下游质量报告 | **正式发表，ICLR 2026** |
 
 ### 随机未来与部署分布专题
@@ -439,7 +438,7 @@
 冻结同一组干净视频、帧率、裁切和 seed，生成 matched synthetic、未见算子组合、codec/camera shift 与真实无 GT 四层测试：
 
 1. 至少比较逐帧、传播/对齐、Transformer/hybrid 与生成先验四类路线；同时固定输出分辨率、输入帧数和计时边界。
-2. paired 层分开报告 PSNR/SSIM、LPIPS 与时间误差；真实层加入盲人评、OCR/ID、一致性、失败率和人工复核。
+2. paired 层分开报告 PSNR/SSIM、LPIPS 与时间误差；真实层加入盲测人工评价、OCR/ID、一致性、失败率和人工复核。
 3. 对生成式方法做 re-degradation consistency 与多 seed 审计；输出新增可辨文字、面孔或部件时记录为事实性失败，而不是“更多细节”。
 4. 将平移、遮挡、scene cut、周期纹理、滚动快门和 bitstream corruption 分桶，画第一处失败位置与长时 drift。
 5. 若声称 streaming，禁止读取未来帧，报告 cold/warm TTFF、端到端 p50/p95、deadline miss、显存随时长曲线与断流恢复。
@@ -534,8 +533,7 @@
 
 ## 13. 实验验证
 
-![图 043：从论文声明到保留或降级结论的验证回路](../assets/imagegen-diagrams/043/diagram.png)
-文字替代：先从论文中只取一条声明，把它改写为可测命题；根据声明属于画质、退化恢复、延迟、音视频同步、主体身份/绑定/泄漏、相机/轨迹/姿态控制还是动作闭环，选择相应协议。冻结模型版本、输入条件、预算和硬件后做最小复现，再加入最可能推翻结论的干预。证据仍成立时保留带适用边界的结论；不成立时降级结论并保存失败，两者都进入下一条声明。
+先从论文中选一条声明，改写为可测命题，再根据画质、延迟、同步、身份或动作等具体主张选择协议。冻结模型版本、输入条件、预算和硬件后做最小复现，并设计可能推翻结论的对照。结果支持声明时保留适用边界；明确失败时记录失败与偏差；缺少权重、数据或统计把握时标为证据不足，不能将其等同于已证伪。
 
 ## 14. 综合练习
 

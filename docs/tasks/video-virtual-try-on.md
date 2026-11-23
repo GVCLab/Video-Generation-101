@@ -82,8 +82,7 @@ Y\sim p_\theta(Y\mid x_{person},G,P_{1:T}),
 | **source-video VVT** | 源人物视频 + 目标服装 | **目标服装** | **人物、体型、动作、场景、时间** | **是** |
 | **pose-driven VVT** | 人物图 + 服装 + pose 序列 | **目标服装** | **人物身份、驱动、服装时序** | **是** |
 
-![图 076：视频虚拟试衣任务边界决策树](../../assets/imagegen-diagrams/076/diagram.png)
-**顺序化文字替代：** 先检查是否给出目标服装；没有目标服装时，通常是人物动画、个性化或通用编辑。有完整人物源视频并要求同一时间轴换装时，进入 source-video VVT；只有人物图和姿态/驱动序列时，进入 pose-driven VVT；只有单帧输出则是 image VTON。任何关于真实尺码、舒适度或物理布料的主张，还必须增加测量、规格、物理模拟或实穿证据。
+判断时需区分目标服装、人物输入与输出时间轴：完整人物视频上的换装属于 source-video VVT；人物图加姿态或其他驱动序列可构成 pose-driven VVT；只有单帧输出则是 image VTON。对真实尺码、舒适度或布料物理的主张，还需与主张相匹配的测量、模拟验证或实穿证据，不能仅凭画面判断。
 
 ### 1.4 最小 tensor 与时钟规格
 
@@ -99,7 +98,7 @@ Y\sim p_\theta(Y\mid x_{person},G,P_{1:T}),
 | Output | $Y:B\times T\times3\times H\times W$ | 必须映射回源时间戳；不能悄悄丢帧、改速或裁切 |
 | Stream state | $H_k,A,W_k$ | active window、短期 cache、长期外观锚和清空/更新规则 |
 
-如果方法在内部使用时间压缩率 $r_t$ 的 VAE，RGB 第 $t$ 帧与 latent 第 $\lfloor t/r_t\rfloor$ 个 token 的对齐、窗口边界和重复/平均规则都必须公开。否则“64 帧”可能是 RGB 帧、latent 帧或重复解码后的显示帧，系统比较会失真。
+如果方法在内部使用时间压缩率 $r_t$ 的 VAE，必须说明 RGB 帧与 latent 时间位置的实际对齐、感受野、首帧处理、padding、窗口边界和解码规则。不能仅凭名义压缩率套用 $\lfloor t/r_t\rfloor$：首帧锚定、因果卷积或跨块缓存都可能改变对应关系。否则“64 帧”可能是 RGB 帧、latent 时间位置或重复解码后的显示帧，系统比较会失真。
 
 ## 2. 内容保持要求
 
@@ -182,10 +181,12 @@ TTFF=t_{decode\ input}+t_{parse/pose/mask}+t_{lookahead}
 3. **随机采样抖动：** 独立 noise、scheduler 与 cross-attention 产生细微颜色/纹理漂移；
 4. **非刚性形变：** flow 能传播可见像素，却不能解释新露出的布料表面；
 5. **mask 抖动：** parsing/DensePose 的单帧误差被模型放大成轮廓闪烁；
-6. **大背景占比：** SSIM/LPIPS 可能很高，因为模型复制了大部分源图，即使衣服错了；
+6. **大背景占比：** 在配对参考与源视频的背景对齐且保持不变时，大面积复制背景可能让全图 SSIM 偏高、LPIPS 偏低，即使衣服错了；两者方向相反，均可能掩盖局部错误；
 7. **长视频分段：** 每个 clip 局部合理，但没有序列级外观锚时会跨窗口换色、换纹理。
 
 WildVidFit 说明图像网络可以借助 VideoMAE、相邻 latent 对齐和 co-denoising 获得时序改善，但它在 VVT 上并未全面超过 ClothFormer；这个结果正好说明“图像质量强 + 视频先验”是一条路线，不是对 video-native 建模的普遍替代 [[7]](#ref-7)。
+
+因此，配对评测应在全图指标之外单独检查服装区域，并报告区域的定义、遮挡和可见面积；身份与背景保留也要分别测量。LPIPS 的区域结果需说明采用裁剪还是特征空间 mask，以及对边界和输入尺寸的处理，因为它不是简单的逐像素误差。没有目标服装穿在该人物上的配对真值时，不能把源视频当作服装区域的正确参考，应改用服装细节、条件遵循和人工检查等证据。
 
 ## 5. 对应、可见性与记忆
 
@@ -402,7 +403,7 @@ CatV2TON 的 ViViD-S 主动保留正面连续帧；DPIDM 也删除 ViViD 背身�
 
 ### 10.1 先分 paired 与 unpaired
 
-Paired reconstruction 有像素对齐 ground truth，可报 SSIM/LPIPS；unpaired transfer 没有“这个人穿另一件衣服但动作完全相同”的真实像素视频，不能伪造 SSIM/LPIPS。两条 track 必须分表，不能把 paired 高分写成跨衣服成功。
+Paired reconstruction 以真实目标视频为参考；只有输出与该参考在时间、尺寸和空间上充分对齐时，SSIM/LPIPS 等逐对指标才有明确解释。若采集或预处理造成错帧、裁剪、光照差异或人物位置偏移，应先核对对齐并报告有效区域，不能把配准误差全部归因于试穿模型。Unpaired transfer 通常没有“这个人穿另一件衣服但动作完全相同”的真实目标视频，因此不能把源服装画面冒充目标真值来计算换装区的 SSIM/LPIPS。两条 track 必须分表，不能把 paired 高分写成跨衣服成功。
 
 ### 10.2 五本账的最小指标组
 
@@ -422,14 +423,13 @@ CLIP 更适合粗语义，不足以验证小字/logo；DINOv2 对局部结构更
 - MagicTryOn Turbo 的作者实测是单张 H20、624x832、64 帧用 6.69 秒，即约 9.57 generated FPS；这不能改写成 24/30 FPS 实时，也未说明是否计入预处理与 I/O。
 - MagicTryOn 报 624x832、64 帧；UniVVT 明说定量在 512x384，却复用相近 baseline 数字；InstructVVT 又在其表述的 180x61 帧、832x624 协议下复用部分 VFID。若没有冻结输出、预处理和 evaluator，不能解释为严格 matched rerun。
 - TripVVT 与 InstructVVT 对同一 TripVVT-Bench 的 CLIP-I、CLIP-F 和 LPIPS 数值明显漂移。
-- `CLIP-F` 的相邻帧相似会奖励静止或过平滑；必须同时测 source motion/flow agreement。
+- `CLIP-F` 的相邻帧相似会奖励静止或过平滑；应同时检查源与输出的主体运动和动作时序。光流也可能被相机运动、遮挡或换装区域的外观变化影响，不能把单个 flow agreement 当作动作正确的充分证据；需报告可见区域与估计器设置，并结合 pose/关键事件或人工检查。
 - `BG-L1`/`BG-DINO` 取决于 garment mask、full-human mask 还是 stable-background mask，支持域不一致。
 - Gemini/MLLM judge 的模型版本、prompt、抽帧与自身训练数据都会改变分数。
 
 因此正文只在**同一论文、同一表、同一协议**内讨论相对变化，并把跨论文数字当作协议案例，不做总榜。
 
-![图 077：视频虚拟试衣的多账本评测流程](../../assets/imagegen-diagrams/077/diagram.png)
-**顺序化文字替代：** 首先冻结源视频、服装、指令、seed、分辨率、帧率与预处理版本；再把 paired reconstruction 与 unpaired transfer 分开，后者不使用像素 ground truth 指标。两条 track 都并行检查目标服装、人物/体型、背景/非目标内容、时序交互和系统性能。任何身份错误、非自愿暴露、目标服装错误或严重泄漏都直接拒绝；全部硬门通过后，才进行盲化人工比较、置信区间与失败样本报告。
+评测前应冻结源视频、服装、指令、seed、分辨率、帧率和预处理版本，并区分 paired reconstruction 与 unpaired transfer。后者通常没有目标服装穿在该人物和动作上的配对真值，不能把源视频作为换装区域的目标真值；但仍可在声明的保留区比较输出与源视频，并单独检查目标服装、人物/体型、时序交互与系统性能。硬约束、盲化人工比较、置信区间和失败样例都应按实际应用协议预先说明。
 
 ### 10.4 人工评测也要可审计
 
@@ -444,7 +444,7 @@ CLIP 更适合粗语义，不足以验证小字/logo；DINOv2 对局部结构更
 ### 11.1 两条 track
 
 - **P-track：paired reconstruction。** 目标服装与源服装相同，测像素/细节重建和时序；必须增加 source-copy counterfactual。
-- **U-track：unpaired transfer。** 目标服装在类别、颜色、logo、领口或长度上与源服装冲突；不报 SSIM/LPIPS，测分账与盲评。
+- **U-track：unpaired transfer。** 目标服装在类别、颜色、logo、领口或长度上与源服装冲突；没有配对目标时，不把全帧或换装区域对源视频的 SSIM/LPIPS 当作目标服装质量。可在适用的保留区域报告源一致性，并另测目标服装、时序和盲评。
 
 ### 11.2 数据分层
 

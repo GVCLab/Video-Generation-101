@@ -50,7 +50,7 @@ x_\tau;\alpha_\tau x_0,\sigma_\tau^2 I
 \right).
 ```
 
-若网络预测噪声 $\epsilon_\theta$，则它与条件 score 的典型关系为
+对给定干净样本 $x_0$ 的扰动核，条件 score 与实际加噪样本 $\epsilon$ 的关系为
 
 ```math
 \nabla_{x_\tau}\log q_\tau(x_\tau\mid x_0)
@@ -58,7 +58,7 @@ x_\tau;\alpha_\tau x_0,\sigma_\tau^2 I
 -\frac{\epsilon}{\sigma_\tau}.
 ```
 
-边缘 score 是 $s_\tau(x)=\nabla_x\log p_\tau(x)$。Score-SDE 把加噪过程写成 [[2]](#ref-2)
+这条公式使用的是训练样本的真实噪声，不是直接把网络输出当作已知 $x_0$ 的条件 score。若噪声网络用均方误差训练，其理想预测为给定 $x_\tau$ 的噪声条件均值；除以 $-\sigma_\tau$ 后得到边缘 score 的估计。详细推导及有条件生成的记号见[视频扩散模型](diffusion-models.md#22-score)。边缘 score 是 $s_\tau(x)=\nabla_x\log p_\tau(x)$。Score-SDE 把加噪过程写成 [[2]](#ref-2)
 
 ```math
 \mathrm d x
@@ -92,16 +92,18 @@ f(x,\tau)-\frac{1}{2}g(\tau)^2s_\tau(x).
 
 ### 2.2 得分模型与流模型的联系
 
-![图 020：Diffusion 到连续运输的桥梁](../../assets/imagegen-diagrams/020/diagram.png)
-**图的顺序化文字替代：**
+```mermaid
+flowchart LR
+    D[数据与前向扰动] --> P[噪声边缘族]
+    P --> S[学习 score]
+    S --> R[随机反向 SDE]
+    S --> O[确定性 PF-ODE]
+    C[条件概率路径与速度] --> M[边缘速度场]
+    M --> F[回归学习速度场]
+    F --> L[数值积分 learned ODE]
+```
 
-1. 数据经离散加噪或前向 SDE 形成噪声边缘族。
-2. 网络从噪声样本学习边缘 score。
-3. 学得的 score 可驱动随机反向 SDE，也可驱动确定性的 PF-ODE。
-4. FM 先按端点或条件变量构造条件概率路径。
-5. 条件路径给出容易计算的条件速度。
-6. 对条件变量取后验期望得到边缘速度场，再用回归学习它。
-7. 对学习场做数值积分才得到模型轨迹；PF-ODE 与该轨迹都是 ODE，但训练来源不同。
+两条路径都能得到连续时间的生成过程，但它们的训练来源不同。FM 中的边缘速度是对条件速度的后验平均；实际网络和数值积分只是对这一理想场及其轨迹的近似。
 
 ### 2.3 目标、动力学与求解器
 
@@ -140,14 +142,13 @@ v_\theta(\hat X_s,s),
 
 ### 2.4 训练目标、动力学、求解器、学生模型与服务
 
-最容易误读的地方不是某个公式，而是同一篇论文可能同时改动多个层次。一个方法至少要回答五个互相独立的问题：网络在训练时拟合什么统计量；该统计量定义或参数化什么连续过程；推理时是否只换数值求解器；是否另训练少步 student；视频数据时间上是否因果、分块并持续交付。下面的 PNG 用五行矩阵帮助记忆，随后 流程图及文字说明 才给出方法之间的关系。
+最容易误读的地方不是某个公式，而是同一篇论文可能同时改动多个层次。一个方法至少要回答五个可分别检查的问题：网络在训练时拟合什么统计量；该统计量定义或参数化什么连续过程；推理时是否只换数值求解器；是否另训练少步 student；视频数据时间上是否因果、分块并持续交付。下面的矩阵与表格分别提供概览和复现时需要检查的字段。
 
 ![Diffusion、Flow 与少步生成的五层分类矩阵：训练统计量、连续过程、不重训求解器、需训练的少步学生和部署轴分别列出，并强调 v-prediction 不等于 flow velocity、PF-ODE 不等于 Flow Matching、few-step 不等于 streaming。](../../assets/diagrams/diffusion-flow-few-step-five-layers.png)
 
 **图：五层不能压成一个方法名。** 第一、二层描述模型学到的场与对应连续过程；第三层只替换已有模型的积分方法或时间网格；第四层会优化新的参数或 student；第五层处理视频时间 $k$ 上的因果性和系统交付。图中 `CM / PD` 是紧凑记忆标签，不表示二者损失相同；`Shortcut / MeanFlow` 也只表示两者都学习跨区间运输信息。
 
-![图 021：DDPM、SDE、PF-ODE、Flow Matching、Rectified Flow、Consistency 与 DMD 的五层关系](../../assets/imagegen-diagrams/021/diagram.png)
-**顺序化文字替代：** 第一，DDPM/score 训练学习可换算的 denoiser 或 score，既能驱动随机 reverse SDE，也能驱动确定 PF-ODE；第二，FM/RF 回归的是由所选概率路径和耦合诱导的边缘速度，生成时积分 learned ODE；第三，DDIM、DPM-Solver 或新时间网格通常复用已有场，不产生新 student；第四，PD/CD/CM 对齐轨迹或 flow map，DMD/DMD2 对齐教师与学生分布，Shortcut/MeanFlow/$\alpha$-Flow 学习跨步长或区间运输；第五，以上任一路线都还需独立选择 causal attention、chunking、KV cache 和服务流水线，少 NFE 本身不提供 streaming。
+DDPM/score 训练得到的 denoiser 或 score 可驱动反向 SDE 或 PF-ODE；FM/RF 回归由所选路径和耦合诱导的边缘速度，再积分 learned ODE。RF 本身属于场与路径设计，不能仅凭其名称断言模型已经少步蒸馏。PD/CD/CM、DMD/DMD2 和 Shortcut/MeanFlow/$\alpha$-Flow 则分别采用不同的轨迹、分布或跨区间运输训练；它们还需要单独选择视频时间上的访问和交付方式。
 
 | 看到的词 | 它真正改变什么 | 不能据此推出什么 | 最低复现字段 |
 |---|---|---|---|
@@ -193,6 +194,8 @@ u_s(X_s\mid A,B)=B-A.
 ```
 
 网络仍学的是在给定 $X_s$ 后对许多端点速度的条件平均。RF 的优势是目标简单、可与常规回归结合，并倾向于形成更易积分的运输；它不保证真实数据语义沿像素或 latent 直线变化。
+
+**训练损失不一定能降到零。** 即使边缘速度场已被精确学到，同一个 $X_s$ 仍可能对应多个不同的端点对及条件速度，平方损失因此保留条件方差。例如一维 $A,B$ 独立服从标准正态分布，在 $s=1/2$ 时，$X_s=(A+B)/2$ 与目标速度 $B-A$ 独立；最优预测为 0，但该时刻的最小期望平方误差仍为 2。这是特定时间切片的例子，并非整个训练目标恒等于 2。比较 loss 曲线时应注明路径、端点耦合和时间采样，不能把非零 CFM loss 直接解释成网络没有学会边缘速度，也不能单凭低 loss 证明生成分布或少步采样质量优秀。
 
 ### 3.3 Reflow：用模型诱导耦合再“拉直”
 
@@ -277,17 +280,19 @@ x+d\,s_\theta(x,t,d),
 
 ### 4.5 MeanFlow：直接预测区间平均速度
 
-MeanFlow 不把瞬时速度近似为一次大 Euler 步，而是学习区间 $[r,t]$ 的平均速度 [[12]](#ref-12)：
+MeanFlow 不把瞬时速度近似为一次大 Euler 步，而是学习区间 $[r,t]$ 的平均速度 [[12]](#ref-12)。以下沿用原论文的时间约定：$t=0$ 是数据、$t=1$ 是噪声，生成时从大时间走向小时间；这与本章前面的运输时间 $s$ 方向相反。平均速度为：
 
 ```math
 u(z_t,r,t)=\frac{1}{t-r}\int_r^t v(z_\tau,\tau)\,\mathrm d\tau.
 ```
 
-沿轨迹对时间求全导数可得到连接平均速度与瞬时速度的恒等式，论文据此构造训练目标：
+这里积分中的 $z_\tau$ 是连接 $z_r$ 与 $z_t$ 的同一条轨迹上的状态，而不是固定 $z_t$ 后仅改变时间标签。固定区间起点 $r$，沿该轨迹对终点时间 $t$ 求全导数，可得到连接平均速度与瞬时速度的恒等式，论文据此构造训练目标：
 
 ```math
 u=v-(t-r)\frac{\mathrm d u}{\mathrm dt}.
 ```
+
+其中 $\mathrm d u/\mathrm dt=\partial_t u+\nabla_z u\cdot v(z_t,t)$，导数同时包含时间与状态变化；当网络显式接收 $r,t$ 时，这里保持 $r$ 固定。这个恒等式要求相应轨迹和速度满足可微等条件，并不意味着用近似网络就能精确完成一步积分。
 
 一次区间更新为
 
@@ -311,24 +316,24 @@ AlphaFlow 则分析 MeanFlow 训练中轨迹 FM 与轨迹 consistency 两部分�
 
 ### 5.1 DMD 的学生分布优化
 
-DMD 令一步生成器 $G_\theta(z)$ 的分布 $p_\theta$ 逼近预训练 diffusion 教师的分布 $p_{\mathrm T}$ [[8]](#ref-8)。其分布匹配梯度可概念化为
+DMD 令一步生成器 $G_\theta(z)$ 的分布 $p_\theta$ 逼近预训练 diffusion 教师的分布 $p_{\mathrm T}$ [[8]](#ref-8)。下面用扰动后的边缘分布写出分布匹配梯度的理想化形式：令 $x_\tau=\alpha_\tau G_\theta(z)+\sigma_\tau\epsilon$，$p_{\theta,\tau}$ 和 $p_{\mathrm T,\tau}$ 分别是学生与教师分布经过相同噪声核后的分布，则
 
 ```math
-\nabla_\theta D_{\mathrm{KL}}
-\!\left(p_\theta\|p_{\mathrm T}\right)
-\propto
-\mathbb E
+\nabla_\theta\mathbb E_\tau\!\left[
+w(\tau)D_{\mathrm{KL}}\!\left(p_{\theta,\tau}\|p_{\mathrm T,\tau}\right)\right]
+=
+\mathbb E_{\tau,z,\epsilon}
 \left[
 w(\tau)
 \left(
-s_\theta(x_\tau,\tau)
+s_{\theta,\tau}(x_\tau)
 -s_{\mathrm T}(x_\tau,\tau)
 \right)
-\frac{\partial G_\theta(z)}{\partial\theta}
+\frac{\partial x_\tau}{\partial\theta}
 \right],
 ```
 
-其中 $s_{\mathrm T}$ 是教师 score，$s_\theta$ 是在线估计学生当前假样本分布的 fake score。原始 DMD 还使用真实数据与教师确定性采样得到的回归配对，以稳定训练。
+其中 $s_{\mathrm T}$ 是教师扰动分布的 score，$s_{\theta,\tau}$ 是学生扰动分布的真实 score；实际算法分别用教师网络和在线训练的 fake-score 网络近似，使用的权重与实现细节也需按论文配置确定。该式在可交换求导与积分等条件下表述一个加权的**加噪分布** KL 梯度，不应直接当作未加噪 $D_{\mathrm{KL}}(p_\theta\|p_{\mathrm T})$ 的精确梯度。原始 DMD 另用相同初始噪声和多步教师生成结果构造回归配对，以稳定训练。
 
 这个目标是分布层的 reverse KL。它能容忍教师不同轨迹，只要求学生输出分布匹配；代价是 reverse KL 对“学生遗漏而教师仍有概率质量”的惩罚较弱，存在 mode-seeking / mode-dropping 风险。该风险是目标倾向，不代表每个 DMD 模型都必然坍缩。
 
@@ -403,19 +408,17 @@ CausVid 把 50-step 双向视频 diffusion 教师蒸馏为 4-step 因果自回�
 “少步”“因果”“流式”“实时”回答四个不同问题：
 
 - **Few-step**：一个样本或 chunk 在噪声/运输时间上需要多少次网络评估？
-- **Causal**：第 $k$ 帧能否只依赖过去帧 $x_{\lt k}$，而不访问未来？
-- **Streaming**：系统能否边接收条件、边生成、边交付，并维持跨 chunk 状态？
+- **Causal**：生成某帧或块时，允许访问哪些历史、当前块和已生效条件，是否屏蔽不可见未来？
+- **Streaming**：完整视频结束前能否持续交付可播放结果？是否能在线接收新条件，以及跨 chunk 怎样管理状态，需要另外声明。
 - **Real-time**：在明确硬件与服务级目标（SLO）下，首帧、截止期与抖动是否达标？
 
-![图 022：Few-Step 与流式生成的正交关系](../../assets/imagegen-diagrams/022/diagram.png)
-**图的顺序化文字替代：**
+| 分别检查的维度 | 例子 | 需要单独验证 |
+|---|---|---|
+| 噪声或运输时间 | 多步积分、少步 student | 实际 NFE、质量和计算成本 |
+| 视频时间的信息访问 | 整段双向、帧级或块级因果 | 可见历史、块内访问和未来泄漏 |
+| 输出与服务 | 离线交付、流式交付、实时服务 | 提交规则、首帧、缓冲和 deadline |
 
-1. 先在噪声/运输时间轴上选择场学习、映射学习或分布蒸馏。
-2. 再在视频数据时间轴上选择整段双向、金字塔或因果分解。
-3. 最后选择离线批处理、状态化流式执行或带实时 SLO 的服务方式。
-4. 三个选择共同构成具体生成系统，任何一轴都不能替代另外两轴。
-5. Pyramidal Flow、rCM 与 CausVid 分别展示 FM 金字塔、少步一致性视频和少步因果学生的不同组合。
-6. StreamDiffusionV2 说明即使不改变模型训练，也可从服务管线优化流式延迟，但这不改变模型本身的统计分解。
+这些维度可以组合，也彼此制约，但任何一项都不能单独证明另一项。例如，Pyramidal Flow 的时空金字塔、rCM 的少步一致性视频和 CausVid 的少步因果学生采用了不同组合；服务流水线还能在不改变统计分解的情况下影响延迟。
 
 几个直接反例能阻止概念混淆：
 

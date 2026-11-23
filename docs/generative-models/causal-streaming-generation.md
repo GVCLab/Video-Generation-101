@@ -8,12 +8,12 @@
 
 **使用步骤：** 定义可见历史与输出提交时刻 → 检查训练历史和推理历史的一致性 → 测量首帧延迟、稳态速度及长期质量。
 
-离线视频扩散通常先确定一整段 clip，在所有时间位置之间反复交换信息，全部去噪完成后才解码。它适合追求整段一致性，却不适合“画面一边播放，用户一边改变指令”的场景。因果流式生成把视频拆成帧或时间块，只依赖已经生成的历史与当前待生成块，因而可以逐步输出、复用 KV cache，并在未知终止时间下继续生成。
+离线视频扩散通常先确定一整段 clip，在所有时间位置之间反复交换信息，全部去噪完成后才解码。它适合追求整段一致性，却不适合“画面一边播放，用户一边改变指令”的场景。因果流式生成把视频拆成帧或时间块，依赖可见历史、当前待生成块与已生效的条件，从而为逐步输出提供基础。是否能复用 KV cache、持续生成未知长度的视频，还取决于模型、状态管理和服务实现。
 
 这不是把 attention mask 改成三角形就结束了。真正可用的实时系统必须同时解决四个耦合问题：
 
 1. **分布偏移**：训练时看到真实历史，推理时只能看到自己带误差的历史；
-2. **少步生成**：每一帧或每一块若仍需几十次网络调用，因果模型也不会实时；
+2. **计算预算**：每帧或每块的网络调用、分辨率和硬件共同决定计算成本；少步蒸馏常用于降低延迟，但多步模型能否实时仍要按实际设备和流水线测量；
 3. **长期记忆**：全历史 KV cache 会持续增长，短窗口又会忘记身份、布局和早期事件；
 4. **系统期限**：平均 FPS 足够不等于流畅；首帧时间、尾延迟、抖动和 deadline miss 同样重要。
 
@@ -21,7 +21,7 @@
 
 ![离线双向视频扩散与因果流式视频扩散的对比。左侧整段联合去噪并在完成后解码；右侧按块生成，复用有界滚动记忆，逐块解码并接受新条件。](../../assets/diagrams/causal-streaming-video-generation.png)
 
-> 图中右侧是抽象机制，不代表所有模型都严格逐帧。很多方法在块与块之间保持因果性，却在当前块内部联合去噪多帧；这通常称为 **chunk-causal** 或 rolling-window generation。
+> 图中右侧是抽象机制，不代表所有模型都严格逐帧。很多方法在块与块之间保持因果性，却在当前块内部联合去噪多帧，这称为 **chunk-causal**。滚动窗口描述活动上下文如何移动；它可以与块级因果结合，但窗口本身不规定信息访问是否因果。
 
 **章节接口：** 本章负责因果依赖、输出提交、在线条件与响应时限；长度外推与长期退化见[长视频](long-video-generation.md)，逐轮动作驱动的环境协议见[交互式世界生成](../tasks/interactive-world-generation.md)。流式输出和持续交互分别验收。
 
@@ -42,10 +42,13 @@
 把视频分成 $K$ 个时间块 $b_1,\ldots,b_K$ 后，块级自回归写成：
 
 ```math
-p(b_{1:K}\mid c)=\prod_{k=1}^{K}p(b_k\mid b_{<k},c_k).
+p_\theta(b_{1:K}\Vert c_{1:K})
+=\prod_{k=1}^{K}p_\theta(b_k\mid b_{<k},c_{\le k}).
 ```
 
-$c_k$ 可以是固定文本，也可以是在生成过程中更新的 prompt、相机控制或智能体动作。若模型在块 $k$ 的 attention 中只能读取 $b_{\le k}$，它在块级是 causal；但 $b_k$ 内的多帧仍可互相注意和联合去噪。
+$c_k$ 可以是固定文本，也可以是在生成过程中更新的 prompt、相机控制或智能体动作；$c_{\le k}$ 表示该块生成前已被系统接受的条件历史，上式中的 $\Vert$ 用来标记这种**因果条件化**，不把未来输入当成已知信息。若未来动作由先前输出自适应产生，上式描述的是逐步生成核；一般不能直接把它当成“事后给定整条动作序列”的普通条件分布，分析完整联合过程时还要计入动作策略。
+
+若模型在块 $k$ 的 attention 中只能读取 $b_{\le k}$ 和已生效的条件，它在块级是 causal；但 $b_k$ 内的多帧仍可互相注意和联合去噪。实际允许的条件更新频率、接收时刻与块边界必须另行定义。
 
 这里的“因果”首先是 **信息访问约束**，不是“模型已经学会因果规律”。一个只能看过去的模型仍可能让物体穿墙；一个动作条件模型也仍需反事实和闭环测试，才能证明其 world-model 能力。
 
@@ -95,8 +98,20 @@ M_{KV}\propto L\,N_{history}\,d,
 
 ## 3. 流式生成系统架构
 
-![图 014：因果流式视频生成的五层技术栈](../../assets/imagegen-diagrams/014/diagram.png)
-这五层可独立变化。评测发现的暴露偏移、漂移、冻结、遗忘或 deadline miss，应分别反馈到 on-policy 训练、memory policy 或 serving 层。一个论文可能只改训练范式，一个只压缩 KV cache，另一个只做 serving scheduler；比较时必须指出增益来自哪一层，否则容易把多卡系统吞吐误写成生成模型本身的质量进步。
+```mermaid
+flowchart LR
+    C[已生效条件] --> G[因果生成骨干]
+    M[历史状态与记忆策略] <--> G
+    T[训练与可选少步蒸馏] -.优化.-> G
+    G --> D[解码与提交]
+    D --> S[传输与播放]
+    V[质量与端到端时延评测] -.反馈.-> T
+    V -.反馈.-> M
+    V -.反馈.-> D
+    V -.反馈.-> S
+```
+
+图中实线是生成时的信息或输出路径，虚线表示训练和评测的作用关系；蒸馏是可选的训练方法，记忆策略则参与运行时生成，二者并非输出依次经过的处理步骤。流式提交也不自动达到实时播放要求。评测发现的暴露偏移、漂移、冻结、遗忘或 deadline miss，应分别反馈到 on-policy 训练、memory policy 或 serving 层。一个论文可能只改训练范式，一个只压缩 KV cache，另一个只做 serving scheduler；比较时必须指出增益来自哪一层，否则容易把多卡系统吞吐误写成生成模型本身的质量进步。
 
 ## 4. Diffusion Forcing
 
@@ -111,10 +126,16 @@ z_i(\tau_i)=\alpha(\tau_i)z_i^0+\sigma(\tau_i)\epsilon_i,
 
 ### 4.1 逐位置噪声怎样变成滚动提交
 
-![图 015：逐位置噪声与滚动提交](../../assets/imagegen-diagrams/015/diagram.png)
-顺序文字替代：A 只把一个噪声目标去噪到 $\tau=0$ 后提交，更远未来尚不存在；B 让整段共享同一噪声阶段，所有位置一起下降，最后一次提交全片；C 保留 $\tau=0$ 的不可变前缀，让活动窗口中的位置处于不同噪声等级，最左单元完成后才提交、右移并追加一个 $\tau=1$ 的新位置。图中实线表示去噪或提交，虚线表示四个仍需独立证明的 gate。$[0,0,.25,.5,.75,1]$ 只是单调 rolling schedule 的例子，不是所有 Diffusion Forcing 训练样本的必要形式。
+下面用归一化噪声等级示意一种滚动安排，$0$ 表示干净端，$1$ 表示噪声端。数值是示例，不是某个模型的真实 scheduler：
 
-两个反例尤其重要：即使 $\tau_i$ 不同，只要 attention 仍读取未来且系统等待全片才交付，它就不是 causal streaming；“4 denoising steps”描述一次输出单元的网络调用预算，不是“生成或提交 4 帧”。
+| 时刻 / 数据位置 | $k=1$ | $k=2$ | $k=3$ | $k=4$ | $k=5$ | $k=6$ |
+|---|---:|---:|---:|---:|---:|---:|
+| 当前窗口 | 0，已提交 | 0.25 | 0.50 | 0.75 | 1.00 | 尚未加入 |
+| 一次示例更新后 | 0，已提交 | 0，完成并提交 | 0.25 | 0.50 | 0.75 | 1.00，新加入 |
+
+在这个例子中，最早的活动单元到达干净端后由系统提交，窗口再向前移动。$\tau_i=0$ 本身不保证输出已经交付或不可回改；commit 规则、块内可见性、状态缓存和期限仍需单独声明。训练时独立采样不同位置的噪声等级也不要求它们构成表中的单调顺序。
+
+两个反例尤其重要：即使 $\tau_i$ 不同，只要 attention 读取超出声明范围的未来信息，或系统等待全片才交付，就不能仅凭噪声安排声称 causal streaming；“4 denoising steps”描述采样更新次数，不是“生成或提交 4 帧”，也不必然等于 4 次网络调用。高阶求解器、guidance 或额外模型调用可能改变实际 NFE。
 
 这带来三个关键能力：
 
@@ -235,8 +256,24 @@ M_{recent}+M_{anchor}+M_{persistent}+M_{compressed}
 
 而 $M_{ext}(k)$ 可以随已提交时长 $k$ 增长。把检索索引放到 CPU 或磁盘，只证明 resident GPU memory 有界，不能写成总系统成本恒定。
 
-![图 016：长时生成的有界记忆规格](../../assets/imagegen-diagrams/016/diagram.png)
-顺序文字替代：已提交块先进入 recent window；过期后可以固定为锚点、选择为持久块、经过有损压缩、汇总进递归状态、写入外部索引或彻底丢弃。下一块只读取 GPU 预算内的 working set，并可按 query 从外存取回 top-$r$ 块；生成、提交后再写回窗口。对象离场回归、场景切换、小快物体和错误块四个 probe 分别检查遗忘、锚点污染、压缩损失和 cache poisoning。窗口恒定但回归身份失败，只能证明 fixed resident memory，不能证明长期记忆。
+```mermaid
+flowchart LR
+    B[已提交块] --> W[近期窗口]
+    W --> P{过期后的策略}
+    P --> A[保留锚点或持久块]
+    P --> C[压缩或汇总进递归状态]
+    P --> E[写入外部索引]
+    P --> X[丢弃]
+    A --> G[GPU 预算内的工作集]
+    C --> G
+    W --> G
+    E --> R[按需检索]
+    R --> G
+    G --> N[生成并提交下一块]
+    N --> W
+```
+
+图中是可组合的策略选项，并非所有系统都会使用外存。对象离场回归、场景切换、小快物体和错误块四个 probe 分别检查遗忘、锚点污染、压缩损失和 cache poisoning。窗口恒定但回归身份失败，只能证明 fixed resident memory，不能证明长期记忆；外存与检索成本仍须单独计量。
 
 几条 2026 年路线说明“压 cache”也不是单一问题：
 
@@ -258,7 +295,7 @@ M_{recent}+M_{anchor}+M_{persistent}+M_{compressed}
 
 ### 8.1 流式输出提交规则
 
-令 $h$ 为最高已提交索引，$s_{h+1:h+w}$ 为活动的 speculative window。一个实现至少要声明：
+令 $h$ 为最高已发布索引，$s_{h+1:h+w}$ 为活动的 speculative window。若允许回改，最近 $R$ 个已发布单元是可修订的，索引 $j\le h-R$ 的前缀才是不可变的；严格不可撤回的提交对应 $R=0$。一个实现至少要声明：
 
 - commit 单元是 frame、latent frame、chunk 还是 tile；
 - lookahead $\ell$、overlap/crop 与允许回改的 revision window $R$；
@@ -266,7 +303,7 @@ M_{recent}+M_{anchor}+M_{persistent}+M_{compressed}
 - deadline miss 时是降 NFE、降分辨率、跳过未提交单元、回压还是拒绝请求；
 - cache poisoning、场景切换与用户 reset 何时触发 re-anchor 或清空状态。
 
-若 $H_j$ 是第 $j$ 个已提交单元的内容 hash，严格不可变前缀要求：
+若 $H_j$ 是第 $j$ 个已发布单元的内容 hash，不可变前缀要求：
 
 ```math
 H_j^{\text{before future perturbation}}
@@ -274,8 +311,22 @@ H_j^{\text{before future perturbation}}
 \qquad j\le h-R.
 ```
 
-![图 017：流式提交、回压与恢复状态机](../../assets/imagegen-diagrams/017/diagram.png)
-顺序文字替代：条件只能进入未提交未来；speculative 输出经过 decode、边界裁切以及质量/期限 gate 后才 commit、写 hash、更新记忆并显示。失败可以在预算内重做 speculative 单元；逼近期限则按预注册策略降级，仍不足时回压或拒绝。新条件不能静默改写已提交前缀，future-leak probe 通过 hash 直接检查这一点。
+```mermaid
+flowchart LR
+    C[接收条件] --> G[生成未发布单元]
+    G --> D[解码与边界裁切]
+    D --> Q{质量与期限检查}
+    Q -->|通过| P[发布、记录 hash 并更新状态]
+    P --> V[播放]
+    Q -->|有重试预算| G
+    Q -->|逼近期限| F[按策略降级或跳过]
+    F -->|可继续| G
+    F -->|暂时无资源| B[回压]
+    B -->|资源恢复后重新调度| G
+    F -->|无法接纳| X[拒绝或终止请求]
+```
+
+图示是一种可审计的服务策略，并非所有实现都有在线质量门或重试。新条件只能作用于合同允许修改的范围，不能静默改写不可变前缀；future-leak probe 可通过 hash 检查这一点。若实现支持回改已发布内容，还需向播放器和用户明确版本、修订窗口与生效规则。
 
 ### 8.2 Real-time 是带负载与恢复条件的端到端 SLO
 
@@ -287,7 +338,7 @@ H_j^{\text{before future perturbation}}
 \text{jitter},\quad \text{deadline-miss rate},\quad \text{peak memory}.
 ```
 
-原始 trace 至少记录 `arrival → queue → model → decode → commit → display` 六个时间点，并分开冷启动/热启动、单流/并发、batch 与请求到达过程。若目标播放率为 $f$，逐帧 deadline 间隔是 $\Delta=1/f$；平均吞吐超过 $f$ 但 p99 反复超过 $\Delta$，用户仍会看到卡顿。断流后恢复时间、60 秒以上 soak、GPU/CPU/外存斜率和条件到可见响应也必须进入同一报告。
+原始 trace 至少记录 `arrival → queue → model → decode → commit → display` 六个时间点，并分开冷启动/热启动、单流/并发、batch 与请求到达过程。若目标播放率为 $f$，相邻帧的播放间隔是 $\Delta=1/f$。生成时间偶尔超过 $\Delta$ 并不必然造成可见卡顿：预缓冲可以吸收短暂抖动；但连续或过大的迟到会耗尽缓冲，平均吞吐达标也不保证实际 deadline miss 合格。必须根据帧或块的**实际到达时间、计划播放时间和缓冲占用**计算迟到与卡顿，而不是只把一次 kernel 时长或 p99 与 $\Delta$ 比较。例如四帧一块、24 fps 时，每块覆盖约 167 ms 播放时长；如果某次生成耗时 263 ms，但之前已积累足够可播放内容，播放器仍可能平稳。Runway 的[系统报告](https://runway.com/news/research/real-time-video-at-batch-size-one)给出了缓冲吸收周期性慢步的实际案例。缓冲越深通常能容忍更大抖动，也可能增加首帧或交互响应等待，因此应同时报告其容量、预填充、排空和恢复策略。断流后恢复时间、60 秒以上 soak、GPU/CPU/外存斜率和条件到可见响应也必须进入同一报告。
 
 StreamDiffusionV2 将问题明确写成 serving SLO：使用 SLO-aware batching、block scheduler、sink-guided rolling cache、motion-aware noise controller，并把 diffusion steps 与网络层跨多卡 pipeline 化 [[6]](#ref-6)。它的重要性在于把“生成算法能跑”提升为“在线系统按期限持续发帧”。
 
@@ -456,7 +507,7 @@ load_profile: "batch=1 plus declared concurrent arrival process"
 | prompt 实时切换 | LongLive | recache vs 不 recache，响应延迟与旧状态保持 |
 | serving 系统 | StreamDiffusionV2 | TTFF、p99、deadline miss、多卡 scaling efficiency |
 | 在线轨迹/相机控制 | MotionStream | 条件生效索引、轨迹误差、视觉跳变、p99 deadline；不得直接升级为 world model |
-| action-conditioned streaming | Causal-rCM / Causal Forcing++ 的动作条件扩展 | 动作反事实、环境一致性；若声称 world model 再做闭环控制收益 |
+| action-conditioned streaming | Causal-rCM / Causal Forcing++ 的动作条件扩展 | 动作反事实与环境一致性；若声称规划或控制收益，再在独立环境验证闭环效用 |
 | 流式编辑 | JoyAI-Video-Edit | 源视频保持、编辑成功、长时漂移、端到端 720p 延迟 |
 | 几何与动态一致 | Stream4D / MV-Forcing | 4D reconstruction、motion collapse、多视角/长时联合测试 |
 

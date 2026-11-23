@@ -1,0 +1,52 @@
+{% extends "main.html" %}
+{% block content %}
+<div class="vg-home">
+  <section class="vg-hero" aria-labelledby="hero-title">
+    <div class="vg-hero-copy">
+      <div class="vg-eyebrow"><span class="vg-dot"></span> GVC LAB · OPEN KNOWLEDGE</div>
+      <p class="vg-kicker">A FIELD GUIDE TO GENERATIVE VIDEO</p>
+      <h1 id="hero-title">理解视频生成，<br><em>看见动态世界。</em></h1>
+      <p class="vg-intro">从第一帧到连续世界，从生成原理到真实系统。一本面向学习者、研究者与创造者的视频生成技术手册。</p>
+      <div class="vg-actions">
+        <a class="vg-button vg-button-primary" href="{{ base_url }}/docs/getting-started.html">开始阅读</a>
+        <a class="vg-button vg-button-secondary" href="{{ base_url }}/docs/reader-guides.html">选择阅读路线</a>
+      </div>
+      <div class="vg-hero-meta"><span>由 GVC Lab 发起</span><span>中文技术手册</span><span>持续整理</span></div>
+    </div>
+    <div class="vg-visual" aria-hidden="true">
+      <div class="vg-visual-top"><span>VIDEO GENERATION</span><span>01 / 04</span></div>
+      <div class="vg-visual-stage">
+        <div class="vg-orbit orbit-one"></div><div class="vg-orbit orbit-two"></div>
+        <div class="vg-core"><span class="vg-core-inner"></span></div>
+        <div class="vg-frame frame-back"></div><div class="vg-frame frame-mid"></div><div class="vg-frame frame-front"><div class="vg-frame-grid"></div><span class="vg-frame-caption">FROM PIXELS<br>TO WORLDS</span></div>
+        <span class="vg-coordinate coord-a">t = 0</span><span class="vg-coordinate coord-b">t + 1</span><span class="vg-cross cross-a">✳</span><span class="vg-cross cross-b">✳</span>
+      </div>
+      <div class="vg-visual-bottom"><span><i></i> REPRESENTATION</span><span><i></i> MOTION</span><span><i></i> WORLD</span></div>
+    </div>
+  </section>
+
+  <section class="vg-start" aria-labelledby="start-title">
+    <div class="vg-section-heading"><div><p class="vg-label">START HERE</p><h2 id="start-title">找到你的起点</h2></div><p>从一个具体问题出发，沿着适合自己的路径深入。</p></div>
+    <div class="vg-paths">
+      <a class="vg-path" href="{{ base_url }}/docs/getting-started.html"><span class="vg-path-index">01 / 入门</span><h3>第一次接触视频生成</h3><p>理解输入、生成过程和一段视频背后的基本组件。</p><span class="vg-link">阅读入门</span></a>
+      <a class="vg-path" href="{{ base_url }}/docs/generative-models.html"><span class="vg-path-index">02 / 原理</span><h3>想弄清模型如何工作</h3><p>从表示、骨干、生成目标与时间建模建立方法地图。</p><span class="vg-link">探索生成原理</span></a>
+      <a class="vg-path" href="{{ base_url }}/docs/world-models.html"><span class="vg-path-index">03 / 前沿</span><h3>从视频走向世界模型</h3><p>追踪状态、预测、交互与行动之间的联系。</p><span class="vg-link">进入世界模型</span></a>
+    </div>
+  </section>
+
+  <section class="vg-library" aria-labelledby="library-title">
+    <div class="vg-section-heading"><div><p class="vg-label">THE KNOWLEDGE MAP</p><h2 id="library-title">按问题探索手册</h2></div><p>概念、机制与实践相互连接，每个入口都可以独立开始。</p></div>
+    <div class="vg-library-grid">
+      <a class="vg-topic vg-topic-feature" href="{{ base_url }}/docs/generative-models.html"><div><span class="vg-topic-tag">FOUNDATIONS</span><h3>生成原理</h3><p>从扩散与自回归，到视频表示与模型骨干。</p></div><span class="vg-topic-mark">01</span></a>
+      <a class="vg-topic" href="{{ base_url }}/docs/foundation-models.html"><span class="vg-topic-tag">SYSTEMS</span><h3>训练与推理</h3><p>理解系统组成、流式生成与推理优化。</p></a>
+      <a class="vg-topic" href="{{ base_url }}/docs/taxonomy.html"><span class="vg-topic-tag">TASKS</span><h3>任务与应用</h3><p>从文本、图像、控制和编辑进入具体任务。</p></a>
+      <a class="vg-topic" href="{{ base_url }}/docs/world-action-model.html"><span class="vg-topic-tag">WORLD & ACTION</span><h3>世界与行动</h3><p>探索视频预测、交互和行动决策。</p></a>
+      <a class="vg-topic" href="{{ base_url }}/docs/evaluation.html"><span class="vg-topic-tag">EVIDENCE</span><h3>评测与验证</h3><p>区分画面质量、可控性与真实任务效用。</p></a>
+    </div>
+  </section>
+
+  <section class="vg-discover" aria-labelledby="discover-title"><div><p class="vg-label">KEEP EXPLORING</p><h2 id="discover-title">把知识连接起来。</h2><p>沿技术发展的时间线回看脉络，或者找到支持下一次实验的资料。</p></div><div class="vg-discover-links"><a href="{{ base_url }}/docs/timeline.html"><span>发展时间线<small>从早期视频预测到世界模型</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/docs/reading-list.html"><span>论文阅读与练习<small>按主题追踪代表性工作</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/resources/open-models.html"><span>开放模型<small>查找模型与复现入口</small></span><b aria-hidden="true">+</b></a></div></section>
+  <div class="vg-note"><span>ABOUT THIS GUIDE</span><p>本手册区分作者报告、方法解释与实际复现。各章资料覆盖时间和动态资源状态，以条目说明为准。<a href="{{ base_url }}/docs/manual-guide.html">了解手册使用方式</a></p></div>
+  <details class="vg-readme"><summary>查看完整项目说明、引用与许可</summary><div>{{ page.content }}</div></details>
+</div>
+{% endblock %}

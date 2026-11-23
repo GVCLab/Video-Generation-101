@@ -24,10 +24,10 @@ z=E(x),\qquad \hat x=D(z),
 | 名称 | 最小组成 | 可以报告 | 不能自动报告 |
 |---|---|---|---|
 | **representation tokenizer** | encoder、latent/token 接口、decoder | shape、token 数、重建、encode/decode 成本 | bpp、bitrate、可交换文件 |
-| **learned codec** | tokenizer + 量化 + 概率模型 + entropy coder + bitstream syntax | 实际文件大小、bpp/bitrate、rate–distortion | 随机访问、标准兼容或生成质量，除非另测 |
+| **learned codec** | tokenizer + 有限精度表示 + 可解码位流格式；常见实现另含概率模型与熵编码器 | 实际文件大小、bpp/bitrate、rate–distortion | 随机访问、标准兼容或生成质量，除非另测 |
 | **generative codec / compression** | learned codec + 感知、对抗或生成式先验补偿被丢信息 | rate–distortion–perception、时间稳定、幻觉率 | “补出的细节就是原始事实” |
 
-因此：continuous VAE 没有量化与熵编码时只是 latent 压缩接口；VQGAN 有离散代码和感知/对抗 decoder，也不自动成为可传输 codec [[2]](#ref-2)；Divot 的 diffusion de-tokenizer 是生成式反解码机制，但没有位流规格就仍不是 learned codec [[11]](#ref-11)。
+因此：continuous VAE 若只输出 latent 张量而没有可解码位流，仍只是表示压缩接口；VQGAN 有离散代码和感知/对抗 decoder，也不自动成为可传输 codec [[2]](#ref-2)；Divot 的 diffusion de-tokenizer 是生成式反解码机制，但没有位流规格就仍不是 learned codec [[11]](#ref-11)。
 
 若任务是“同一历史之后采样多个合理未来”，latent 表达的是未来不确定性，应转到[变分视频生成](variational-generation.md)。两者都可能有 Gaussian latent 和 KL，却不是同一个问题。
 
@@ -55,7 +55,7 @@ z=E(x),\qquad \hat x=D(z),
 z\in\mathbb R^{B\times C_z\times T'\times H'\times W'}.
 ```
 
-Gaussian diffusion 或 flow 通常直接在该欧氏空间建模。优点是无最近邻量化误差、梯度路径直接；代价是 latent 尺度、通道数、dtype 和分布几何都会影响上层学习。没有量化精度与 entropy coder，就不能从 shape 推出 bitrate。
+Gaussian diffusion 或 flow 通常直接在该欧氏空间建模。优点是无最近邻量化误差、梯度路径直接；代价是 latent 尺度、通道数、dtype 和分布几何都会影响上层学习。没有编码精度和位流格式，就不能从 shape 推出实际 bitrate；固定精度序列化也可形成位流，不一定使用熵编码。
 
 CV-VAE 以连续 3D VAE 对齐已有 image-VAE latent，核心是兼容现有 latent generator [[6]](#ref-6)。OmniTokenizer 用 spatial window attention 与 temporal causal attention 联合处理图像和视频，并分别发布 VAE 与 VQVAE 模式 [[7]](#ref-7)。“一个项目有两类 checkpoint”不等于一个样本同时使用 hybrid latent。
 
@@ -77,7 +77,7 @@ j^*=\arg\min_j\lVert z_e(x)-e_j\rVert_2^2,
 +\beta\lVert z_e-\mathrm{sg}[e_{j^*}]\rVert_2^2,
 ```
 
-其中 stop-gradient 与 straight-through estimator 让 decoder 梯度回到 encoder。VQ 的主要风险是量化误差、dead codes、usage 不均和序列过长。TATS 把 3D-VQGAN 与 time-sensitive Transformer 结合 [[3]](#ref-3)，MAGVIT 则把 3D tokenizer 接到 masked parallel generator [[4]](#ref-4)；两者都说明 tokenizer 与 generator 应拆开归因。
+其中 $\mathrm{sg}$ 表示前向不变、反向梯度为零；codebook 项更新选中的码字，commitment 项约束 encoder 输出。由于最近邻选择本身不可微，重建损失通常通过 straight-through estimator 把 decoder 的梯度近似传回 encoder；这不是最近邻操作的精确梯度。码本也可用 EMA 更新替代上式中的梯度更新。VQ 的主要风险是量化误差、dead codes、usage 不均和序列过长。TATS 把 3D-VQGAN 与 time-sensitive Transformer 结合 [[3]](#ref-3)，MAGVIT 则把 3D tokenizer 接到 masked parallel generator [[4]](#ref-4)；两者都说明 tokenizer 与 generator 应拆开归因。
 
 ### 2.3 Lookup-free：LFQ、FSQ 与 BSQ 不是同一个算法
 
@@ -123,8 +123,23 @@ r_{elem}=\frac{CTHW}{C_zT'H'W'},\qquad
 N_{token}=T'H'W'.
 ```
 
-![图 034：视频 tokenizer 的张量与码率四本账](../../assets/imagegen-diagrams/034/diagram.png)
-顺序化文字替代：输入 `[B,C,T,H,W]` 经 encoder 形成 continuous `[B,Cz,T',H',W']` 或 discrete `[B,T',H',W']`。第一本账只计算时间、空间和时空网格比；第二本账加入输入/latent 通道与 dtype；第三本账用 $N_{token}$ 与 $\log_2K_c$ 计算离散代码的名义容量；第四本账必须再经过概率模型、熵或算术编码，并计入 header、chunk、index 与 side information，才得到 actual bits、bpp 和带 duration/FPS 的 bitrate。Cosmos 官方示例把 `[1,3,9,512,512]` 变成 continuous `[1,16,3,64,64]` 或 discrete `[1,3,64,64]` [[20]](#ref-20)：精确 $r_t=3$、$r_{hw}=64$、$r_{grid}=192$、continuous $r_{elem}=36$；名义 $t4s8s8$ 的长片渐近值才是 $r_{grid}=256$、$r_{elem}=48$。配置名不能替代有限 clip 的实际 shape。
+上面的 $N_{token}$ 是**每个样本**的网格位置数；形状相同且没有 padding 的 batch 共含 $B\,T'H'W'$ 个位置。若一个位置包含多个 codebook 或多个符号，实际符号数还要乘对应数量，不能把位置数直接当作总符号数。
+
+```mermaid
+flowchart LR
+    X[输入视频网格] --> E[编码器]
+    E --> Z[连续 latent]
+    E --> Q[离散代码]
+    Z --> G[网格账：时间与空间位置]
+    Z --> B[张量账：元素数与 dtype]
+    Q --> G
+    Q --> N[名义容量：token 数与词表]
+    Z --> F[有限精度与位流编码]
+    Q --> F
+    F --> S[实测位流账：文件大小、bpp、码率]
+```
+
+四本账分别回答：网格位置减少多少、张量元素和字节是多少、离散代码的名义容量是多少，以及可解码文件实际占多少位。位流编码可采用固定长度或熵编码；实测文件还要计入 header、chunk、index 与 side information，bitrate 需要时长或 FPS。Cosmos 官方示例把 `[1,3,9,512,512]` 变成 continuous `[1,16,3,64,64]` 或 discrete `[1,3,64,64]` [[20]](#ref-20)：精确 $r_t=3$、$r_{hw}=64$、$r_{grid}=192$、continuous $r_{elem}=36$；名义 $t4s8s8$ 的长片渐近值才是 $r_{grid}=256$、$r_{elem}=48$。配置名不能替代有限 clip 的实际 shape。
 
 ### 3.1 四本账各自回答什么
 
@@ -132,10 +147,27 @@ N_{token}=T'H'W'.
 - $r_{hw}$：每帧空间位置数降幅；
 - $r_{grid}$：时空位置总数降幅，常被粗写成 $f_t f_h f_w$；
 - $r_{elem}$：再计输入通道 $C$ 与 latent 通道 $C_z$，仍未计 dtype；
-- $N_{token}$ 与 $\log_2K_c$：只给固定长度代码的名义容量；
+- $N_{token}$ 与 $\log_2K_c$：描述单码本理论容量；若每个符号独立用固定整数位存储，需要 $\lceil\log_2K_c\rceil$ bit，再计多个码本、padding 和辅助数据；
 - actual bpp / bitrate：必须来自真实 bitstream 文件；bitrate 还要给 FPS 或 duration。
 
-若 continuous latent 是 FP16、输入是 8-bit RGB，存储字节账与 $r_{elem}$ 仍不同。若离散符号分布偏斜，熵编码后的平均码长可低于 $\log_2K_c$；但 header、mask、长度和随机访问索引又会增加真实文件大小。
+若 continuous latent 是 FP16、输入是 8-bit RGB，存储字节账与 $r_{elem}$ 不同。沿用上面的 Cosmos shape，输入有 $3\times9\times512\times512=7{,}077{,}888$ 个 8-bit 元素，latent 有 $16\times3\times64\times64=196{,}608$ 个 FP16 元素；忽略布局与元数据时分别占 7,077,888 和 393,216 字节，张量字节比是 18:1，而非网格的 192:1 或元素的 36:1。这是内存或原始张量序列化的理论账，尚未比较实际视频编码文件或验证可解码位流。
+
+若离散符号分布偏斜，熵编码后的平均码长可低于 $\log_2K_c$；但 header、mask、长度和随机访问索引又会增加真实文件大小。比较 codec 时还应声明 RGB/YUV、原始尺寸和时长、容器与 side information 是否计入，以及共享 decoder 权重的摊销方式；单条短视频与大量视频复用同一 decoder 的总成本可能不同。
+
+对单个视频，设按声明口径计入的实际文件或位流大小为 $L$ bit、原始帧总数为 $T$、分辨率固定为 $H\times W$、有效时长为 $D$ 秒，一种常用口径是
+
+```math
+\mathrm{bpp}=\frac{L}{THW},\qquad
+\mathrm{bitrate}=\frac{L}{D}\ \text{bit/s}.
+```
+
+这里 bpp 是每**帧像素位置**的位数，不再按 RGB 的三个通道除一次。若视频为恒定帧率 $f$ 且每帧显示 $1/f$ 秒，$D=T/f$，则 $\mathrm{bitrate}=\mathrm{bpp}\times H W f$。变帧率、丢帧、非标准末帧时长或音视频复用时，应使用实际时间戳与声明的计费范围；若文件包含音频或容器数据，不能把总大小直接称作视频编码载荷。不同分辨率的帧还需要以实际像素位置总数替代 $THW$。
+
+**多视频汇总也要声明分母。** 全集 bpp 可用总位数除以所有视频的像素位置总数；逐视频 bpp 的算术平均则让每段视频权重相同，二者通常不同。例如两段同分辨率视频分别为 100 帧和 10 帧，bpp 为 0.1 和 0.5：逐视频平均为 0.3，而按像素位置加权的全集 bpp 约为 0.136。类似地，全数据集码率是总位数除以总时长，不一定等于逐视频码率的简单平均。比较方法时应固定汇总方式，并明确失败或无法解码的视频如何计入，避免只在成功子集上报告漂亮的平均值。
+
+**算例：** 假设单段输入为 9 帧、512×512，每秒 24 帧，离散网格为 $3\times64\times64=12{,}288$ 个位置，每位置一个、词表为 1,000 的符号。逐符号固定位宽需要 10 bit，纯符号载荷为 122,880 bit。以每帧像素为分母，载荷约为 $122{,}880/(9\times512\times512)=0.0521$ bit/pixel/frame；按时长 $9/24$ 秒计算，载荷约 327,680 bit/s。实际文件还需计入标头、对齐、边信息等；不同论文对 bpp 的分母、模型权重和容器开销口径可能不同，应明确记录。
+
+多符号打包也可使平均固定位数接近 $\log_2 K_c$，无需限制每个符号独占整数位。即使不使用熵编码，只要位流与解码规则足够完整、能实际解码，也可测量其码率；例如近期已有不使用熵编码的[学习式图像压缩研究](https://arxiv.org/abs/2605.23323)，但这并非对视频方法性能的推断。
 
 ### 3.2 位流成熟度 BS0–BS3
 
@@ -144,11 +176,11 @@ N_{token}=T'H'W'.
 | 等级 | 规格 | 能否叫实际 codec |
 |---|---|---|
 | BS0 | 只缩小 continuous tensor | 否；只能报 shape、elements、dtype/storage |
-| BS1 | 产生 discrete symbols/bits，只报 token 数、词表位数或 nominal bpp | 否；还没有真实 entropy-coded 文件 |
-| BS2 | 有概率模型、entropy/arithmetic coder 和实际 bpp–RD 实验 | 可称实验性 learned codec，但仍需核开放 artifact |
+| BS1 | 产生 discrete symbols/bits，只报 token 数、词表位数或 nominal bpp | 尚不能报告实测位流码率；缺少实际文件与解码验证 |
+| BS2 | 有可解码位流和实际 bpp–RD 实验；可使用固定长度或熵编码 | 可称实验性 learned codec，但仍需核开放 artifact |
 | BS3 | 可交换 bitstream、header、随机访问、版本语法与独立 decoder | 可审计部署规格；本章目标列表中无完整 BS3 证据 |
 
-InfoTok 的 $\mathrm{BPP}_{16}$ 是 token 数乘 nominal bits 并加 mask cost，不是 entropy-coded bitstream；其 FSQ levels 为 $8^3 5^3=64{,}000$，也不严格等于 $2^{16}=65{,}536$ [[17]](#ref-17)。MAGVIT-v2 的 entropy penalty 是正则项，不是 coder。只有把 `.bin` 交给另一个进程，后者仅凭位流与公开 decoder 恢复视频，才闭合真实 codec 验收。
+InfoTok 的 $\mathrm{BPP}_{16}$ 是 token 数乘 nominal bits 并加 mask cost，不是 entropy-coded bitstream；其 FSQ levels 为 $8^3 5^3=64{,}000$，也不严格等于 $2^{16}=65{,}536$ [[17]](#ref-17)。MAGVIT-v2 的 entropy penalty 是正则项，不是 coder。跨进程使用位流与明确版本的 decoder 恢复视频，是可复现 codec 验收的强证据；文件扩展名不决定能否测码率，公开 decoder 则决定外部人员能否独立验证。
 
 <a id="4-causal-codec-streaming"></a>
 
@@ -172,19 +204,24 @@ T'=1+\left\lfloor\frac{T-1}{f_t}\right\rfloor
 
 但不同实现有不同 padding、stride、chunk 和 crop，**实际 API 输出 shape 优先于公式或型号名**。Cosmos 明确第一个 temporal token 锚定第一帧 [[20]](#ref-20)；HunyuanVideo 公开 CausalConv3D、名义 $t4s8s8$ 与 16 latent channels，这足以核 shape，不足以推 bitrate [[21]](#ref-21)。
 
-![图 035：因果视频 tokenizer 的首帧与分块边界](../../assets/imagegen-diagrams/035/diagram.png)
-顺序化文字替代：输入 $x_1\ldots x_9$ 经过只读当前与过去的 codec，形成 $z_0,z_1,z_2$；第一个 temporal token 锚定第一帧，后续 receptive field 可以重叠，不能画成永远独占的四帧桶。实现可从 cold start/reset 进入 chunk $k$，也可携带 chunk $k-1$ 的 cache；随后可能有 warm-up、overlap 和 crop，只有 committed frames 可见，并须比较 cache carry 与 reset 的接缝。causal codec 不推出 causal upper generator，后者也不推出 streaming commit 或 real-time SLO；TTFF、稳态 FPS/deadline、峰值显存和质量漂移都要测量。
+例如，若某实现采用上述首帧锚定规则且 $f_t=4$，输入 9 帧得到 3 个时间位置：$z_0,z_1,z_2$。这只说明输出长度；后两个位置各自能读取哪些帧，仍需由实际卷积、padding 与缓存实现确定，其感受野可以重叠。分块执行还需声明 cold start/reset 或携带上一块 cache，以及 warm-up、overlap、crop 和可提交输出的规则，并比较不同策略的接缝。
+
+causal codec 不推出上层生成器也因果，因果生成器也不自动提供流式提交或实时期限；首帧延迟、稳态速度、deadline、峰值显存和质量漂移都需按完整系统测量。
 
 ### 4.2 Prefix-invariance 是最小因果证据
 
-构造 $x,x'$，让二者在时间块 $b$ 之前完全相同、未来任意不同。frame-causal 规格要求
+构造长度相同的 $x,x'$，让二者到输入帧 $b$ 为止完全相同、之后任意不同。frame-causal 规格要求
 
 ```math
-E(x)_{\le b}=E(x')_{\le b},\qquad
+E(x)_{\le m(b)}=E(x')_{\le m(b)},\qquad
 D(E(x))_{\le b}=D(E(x'))_{\le b}.
 ```
 
-block-causal 只在块边界验收。还要比较 full-clip 与不同 chunk size/cache 策略的输出；任何前缀变化或 full/chunk 不一致，都否定对应 causal/streaming 规格。
+其中 $b$ 是输入帧边界，$m(b)$ 是按实际时间压缩和感受野可在该边界提交的 latent 位置；二者一般不相等。须固定输入长度、padding、预处理、模型状态与随机数，并只比较已提交的对应输出；若 encoder 或 decoder 随机，也应固定随机数或比较相应条件分布。block-causal 只在允许的块边界验收。
+
+上述第二式只检验 **encoder–decoder 组合**对视频前缀的依赖，不能单独证明 decoder 对任意 latent 输入因果：encoder 的输出可能没有触发 decoder 中潜在的未来依赖。若要声明 decoder 本身满足因果规格，还应单独构造长度相同、已提交 latent 前缀相同而后续 latent 不同的 $z,z'$，检查对应已提交像素前缀是否不变；边界映射应以 decoder 的实际依赖和提交规则为准，而不是默认每个 latent 只影响一帧。测试应覆盖多个边界、输入与扰动，并区分数值容差内的差异；有限测试通过只提供所测条件下的证据，不能代替对架构和实现的完整审计。
+
+还应比较 full-clip 与不同 chunk size/cache 策略的输出：未来变化影响已提交前缀会反驳对应的因果声明；full/chunk 不一致则反驳该设置下的**分块等价性**声明，但单凭它不能断定模型非因果，差异也可能来自 cache reset、padding、边界或数值实现。仅有 prefix-invariance 也不能证明已经达到实时吞吐或端到端 streaming。
 
 VidTwin 的 backbone temporal attention 有 causal mask，但 structure Q-Former 查询整段时间序列，不能据此声称端到端 prefix-causal [[15]](#ref-15)。KVAE 的 attention-free causal Conv3D 和公开 cache/chunk 接口是较强实现证据，但并发 cache、chunk 等价性、reset seam 与延迟仍需实测 [[22]](#ref-22)。
 
@@ -203,7 +240,7 @@ VidTwin 的 backbone temporal attention 有 causal mask，但 structure Q-Former
 - boundary robustness：短片、首末帧、非整除尺寸、chunk/reset seam；
 - encode/decode system cost：wall-clock、峰值显存、设备、batch、dtype、分辨率。
 
-更高 reconstruction 分数也不保证更好 generation：latent 可能尺度不稳、几何不规则、序列过长或含上层难以预测的局部细节。正确归因必须固定 generator 架构、训练数据、训练 FLOPs、sampling protocol 与 latent budget，只替换 tokenizer，并同时报告 reconstruction 与 downstream generation。
+更高 reconstruction 分数也不保证更好 generation：latent 可能尺度不稳、几何不规则、序列过长或含上层难以预测的局部细节。归因时应尽可能固定训练数据、生成器、采样协议与训练预算，并同时报告 reconstruction 和 downstream generation。但不同 tokenizer 的序列长度、通道或离散/连续接口可能不同，无法总是同时固定架构、latent 预算和 FLOPs；此时应分别做可行的对照，例如固定生成器规模比较实际成本，再固定总训练计算预算比较质量，并明确必要的输入头或输出头适配。还应报告各自的 token 数、训练与推理成本，以及 tokenizer 自身的训练成本；这些控制只能缩小混杂因素，不能把所有变化都完全归因于表示本身。
 
 <a id="6-20232026"></a>
 
@@ -270,6 +307,7 @@ VidTwin 的 backbone temporal attention 有 causal mask，但 structure Q-Former
 | HunyuanVideo [![GitHub: Tencent-Hunyuan/HunyuanVideo](https://img.shields.io/github/stars/Tencent-Hunyuan/HunyuanVideo?style=social)](https://github.com/Tencent-Hunyuan/HunyuanVideo) | 作者报告；官方代码与权重 | CausalConv3D VAE、$t4s8s8$、16 channels | 256× 元素压缩或实际 bitrate |
 | [VidTok](https://huggingface.co/microsoft/VidTok) | arXiv 2412.13061；项目与模型公开 | continuous-KL 与 discrete-FSQ 型号、causal/noncausal 配置 [[23]](#ref-23) | 截止日已有正式 venue；VCR 就是 bpp |
 | KVAE [![GitHub: kandinskylab/kvae](https://img.shields.io/github/stars/kandinskylab/kvae?style=social)](https://github.com/kandinskylab/kvae) | arXiv 2608.05798；代码与权重 | video 2.0 的 $t4s8$、$t4s16$、causal cache/chunk 接口 | 已同行评审；公开 cache 即端到端实时 |
+| [VideoRAE](https://github.com/zhxie0117/VideoRAE) | 2026-11-23 核验：仓库提供训练/评测脚本，并链接[预训练权重文件](https://huggingface.co/siuuuuuuxzh/videorae/tree/main) | continuous、discrete 及 V-JEPA 2.1 相关文件；具体接口须按配置核查 [[25]](#ref-25) | 作者项目页仍称模型和代码将发布；仅凭仓库或权重存在不能证明论文中全部生成配置已复现 |
 
 有推理代码不等于有训练代码；有权重不等于训练数据与配方公开；代码许可证、模型许可证和依赖许可证也可能不同。
 
@@ -290,18 +328,20 @@ VidTwin 的 backbone temporal attention 有 causal mask，但 structure Q-Former
 
 | 分叉 | 只改变什么 | 必须报告 | 证伪条件 |
 |---|---|---|---|
-| **量化器替换** | VQ / LFQ / FSQ / BSQ | 匹配 nominal bits 与经验 symbol entropy；重建、usage、吞吐、生成 | 优势在同码长同算力下消失，就不能归因量化机制 |
-| **因果规格** | full、frame/block causal、chunk/cache | prefix-invariance、full/chunk 等价、reset seam | 未来扰动改变前缀，或 chunk 输出不等价 |
+| **量化器替换** | VQ / LFQ / FSQ / BSQ，连同必要的接口适配 | 尽可能匹配 nominal bits 与预算；另报经验 symbol entropy、usage、重建、吞吐、生成和实际码长（如有位流） | 在预先指定的匹配预算下优势消失，不能声称该预算下量化机制带来收益 |
+| **因果规格** | full、frame/block causal、chunk/cache | prefix-invariance、full/chunk 等价、reset seam | 未来扰动改变前缀则不满足因果声明；chunk 不等价则不满足相应分块等价声明 |
 | **adaptive 成本** | fixed、adaptive、oracle，在同平均/最坏预算下 | router/search/ILP、packing、p95、VRAM、质量尾部 | token 少但 wall-clock/VRAM 不降，或尾部质量崩坏 |
 | **生成/语义对齐** | 只换 tokenizer | reconstruction、semantic probe、gFVD/VBench、收敛 AUC | 匹配 generator/FLOPs 后收益消失 |
 | **structured 干预** | plane/branch 删除、置换、跨视频 swap | 身份/运动 probe、选择性迁移、重建与生成 | 各分支同样携带全部属性，强解耦主张失败 |
+
+量化器的 nominal bits 可通过配置词表或量化级数尽量对齐，但经验 symbol entropy 是训练后的结果，通常无法同时保证自然匹配；强行增加约束也会改变训练目标。应先按声明的名义容量和计算预算比较，再报告各自的经验熵，必要时在多个可达到的码率点画质量—码率曲线。单符号边际熵也不能直接当作实际码率：符号间依赖、条件概率模型、有限长度及位流开销都会影响最终码长。若接口维度、参数量或训练成本无法完全匹配，应分别列出差异并重复多个训练 seed；这些结果支持的是所测配置下的比较，而非孤立出量化器的全部因果作用。
 
 ### 9.3 真实 codec 验收
 
 codec 分支必须额外交付：
 
-1. 编码器实际写出的独立 `.bin`；
-2. 另一进程只凭 `.bin`、公开 decoder 与版本 manifest 重建；
+1. 编码器实际写出的可解码位流文件（扩展名不限）；
+2. 另一进程只凭位流、decoder 与版本 manifest 重建；公开 decoder 才能支持外部独立复现；
 3. 文件大小包含 symbols、adaptive mask、长度、header、index 与 side information；
 4. 报实际 bpp、rate–distortion、encode/decode FPS、峰值显存和随机访问；
 5. 损坏或版本不匹配时给出确定性错误，而非静默解码。
@@ -317,7 +357,7 @@ codec 分支必须额外交付：
 | latent 更短但训练不快 | router、ragged batch、kernel 利用率 | 端到端 wall-clock、p95、padding 浪费 | “token 少等于同比加速” |
 | reconstruction 更好，generation 更差 | latent 几何或尺度难学 | 固定 generator 的收敛 AUC 与分布统计 | “decoder 还不够大” |
 | branch 名称清晰但 swap 无选择性 | 未真正解耦 | probe、交换、干预 | “结构/动态标签就是因果因素” |
-| nominal bpp 很低但无文件 | 缺概率模型/coder/side-info | 导出 `.bin` 并独立解码 | “已达到 codec 码率” |
+| nominal bpp 很低但无文件 | 缺实际位流、解码规则或 side-info | 导出 `.bin` 并独立解码 | “已达到 codec 码率” |
 | causal full-clip 好，chunk 接缝坏 | cache、pad/crop、warm-up 不一致 | 多 chunk size、reset/carry、prefix test | “causal 就能无缝 streaming” |
 
 停止继续堆 tokenizer 容量的条件：若在相同 latent budget 与 generator 下，连续两轮只提高感知锐度，却不改善 OCR/身份/运动忠实、下游生成或端到端成本，应先定位 encoder 信息损失、decoder 幻觉、latent 几何和系统 packing，而不是继续扩大 decoder。

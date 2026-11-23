@@ -22,12 +22,17 @@
 X_0=\left(x_0^{(1)},x_0^{(2)},\ldots,x_0^{(K)}\right).
 ```
 
-上标 $k\in\lbrace1,\ldots,K\rbrace$ 表示第几帧，即现实画面怎样随时间演化；下标 $\tau\in[0,T]$ 表示这整段视频处在多强的噪声下。于是 $x_\tau^{(k)}$ 是“第 $k$ 帧在噪声等级 $\tau$ 的状态”，$X_0$ 是整段干净视频而不是第一帧，$X_T$ 则接近先验噪声。条件 $c$ 可以是文本、首帧、参考视频、深度、姿态、相机轨迹或动作。
+上标 $k\in\lbrace1,\ldots,K\rbrace$ 表示第几帧，即现实画面怎样随时间演化；下标 $\tau\in[0,T]$ 表示这整段视频处在多强的噪声下。于是 $x_\tau^{(k)}$ 是“第 $k$ 帧在噪声等级 $\tau$ 的状态”，$X_0$ 是整段干净视频而不是第一帧。$X_T$ 是否接近采样时使用的先验噪声，取决于前向 schedule 和终点条件。条件 $c$ 可以是文本、首帧、参考视频、深度、姿态、相机轨迹或动作。
 
-![图 018：视频与噪声双时间轴](../../assets/imagegen-diagrams/018/diagram.png)
-顺序化文字替代：第一，固定一个噪声等级 $\tau$，按 $k=1,\ldots,K$ 排列视频帧；第二，固定整段视频的帧索引结构，增加 $\tau$，把 $X_0$ 逐渐扰动为 $X_T$；第三，从 $X_T$ 出发降低 $\tau$；第四，可沿带随机项的 reverse SDE 或不带随机项的 PF-ODE 生成 $\hat X_0$；第五，在精确 score 与精确积分的理想条件下，两条反向过程共享各噪声时刻的边缘分布，但不共享逐样本轨迹。
+| 噪声等级 ↓ / 视频帧 → | $k=1$ | $k=2$ | … | $k=K$ |
+|---|---|---|---|---|
+| $\tau=0$：干净视频 | $x_0^{(1)}$ | $x_0^{(2)}$ | … | $x_0^{(K)}$ |
+| 中间噪声等级 $\tau$ | $x_\tau^{(1)}$ | $x_\tau^{(2)}$ | … | $x_\tau^{(K)}$ |
+| $\tau=T$：终点状态 | $x_T^{(1)}$ | $x_T^{(2)}$ | … | $x_T^{(K)}$ |
 
-这一区分也澄清了三个常见说法。其一，“一次生成 16 帧”描述的是 $K$；“采样 20 步”描述的是噪声轴离散点数。其二，frame-wise causal attention 限制的是 $k$ 方向的信息访问，并不规定 $\tau$ 方向采用 DDPM、ODE 还是少步蒸馏。其三，网络调用次数（number of function evaluations，NFE）减少，只说明噪声轴计算可能变少，不自动说明系统能在视频结束前持续发帧。
+沿表格横向移动是在同一噪声等级下查看不同视频帧；沿纵向改变的是整段视频的噪声等级。前向扰动从上往下，生成采样从下往上；两者都不意味着必须按帧顺序生成。这里为便于推导，使用整段共享的标量 $\tau$；逐位置噪声模型可令不同帧或 token 使用不同等级，见[因果与流式生成](causal-streaming-generation.md#4-diffusion-forcing)。反向采样可采用带随机项的 reverse SDE 或不带随机项的 PF-ODE；在精确 score、匹配的起始分布与精确积分等理想条件下，两者共享各噪声时刻的边缘分布，但不必共享逐样本轨迹。
+
+这一区分也澄清了三个常见说法。其一，“一次生成 16 帧”描述的是 $K$；“采样 20 步”通常描述噪声轴上的 20 次更新，端点是否计入时间网格及每步调用几次网络应另行说明。其二，frame-wise causal attention 限制的是 $k$ 方向的信息访问，并不规定 $\tau$ 方向采用 DDPM、ODE 还是少步蒸馏。其三，网络调用次数（number of function evaluations，NFE）减少，只说明噪声轴计算可能变少，不自动说明系统能在视频结束前持续发帧。
 
 <a id="2-ddpm-score-sde-pf-ode"></a>
 
@@ -42,7 +47,7 @@ q(X_\tau\mid X_{\tau-1})=
 \mathcal N\!\left(\sqrt{1-\beta_\tau}X_{\tau-1},\beta_\tau I\right).
 ```
 
-记 $\alpha_\tau=1-\beta_\tau$、$\bar\alpha_\tau=\prod_{s=1}^{\tau}\alpha_s$，则无需逐步执行前向链，就能直接构造任意噪声等级的训练样本：
+记单步系数 $a_\tau=1-\beta_\tau$、累计系数 $\bar\alpha_\tau=\prod_{s=1}^{\tau}a_s$，则无需逐步执行前向链，就能直接构造任意噪声等级的训练样本：
 
 ```math
 X_\tau=\sqrt{\bar\alpha_\tau}X_0+
@@ -50,7 +55,11 @@ X_\tau=\sqrt{\bar\alpha_\tau}X_0+
 \qquad \epsilon\sim\mathcal N(0,I).
 ```
 
-原始 DDPM 学习的反向转移不是一个确定函数，而是高斯条件分布：
+这个公式指定的是每个固定 $\tau$ 的条件边缘分布 $q(X_\tau\mid X_0)$，并未单独规定不同噪声时刻之间的联合轨迹。训练时独立抽一个时刻和噪声即可得到该时刻的样本；若要模拟上面的 DDPM 前向马尔可夫链，须按逐步转移生成，使各时刻具有该链规定的相关性。反之，把同一个 $\epsilon$ 代入所有时刻可以得到正确的单时刻边缘，却通常产生不同的跨时刻耦合，不能把它当作同一条 DDPM 前向轨迹。不同耦合可以共享训练边缘分布，这也是理解非马尔可夫采样构造时需要保留的区别。
+
+终点分布需要与推理初始化一起检查：当 $\bar\alpha_T=0$ 时，上式的 $X_T$ 恰为标准高斯噪声；若终点仍保留信号，而推理直接从纯高斯噪声开始，就可能出现训练与推理的分布不匹配。还应确认实际 sampler 从哪个时间点开始。已有研究在图像扩散中分析过这种不匹配及其对亮度范围的影响 [[25]](#ref-25)；不能据此假设所有视频模型都存在相同程度的问题，也不应在未验证 checkpoint 与参数化兼容性的情况下直接替换已有 schedule。
+
+一般的 DDPM 式反向转移不是一个确定函数，而是高斯条件分布。这里额外写入条件 $c$，以覆盖文本或图像条件生成；原始论文的基础例子是无条件模型：
 
 ```math
 p_\theta(X_{\tau-1}\mid X_\tau,c)=
@@ -58,7 +67,7 @@ p_\theta(X_{\tau-1}\mid X_\tau,c)=
 \Sigma_\theta(X_\tau,\tau,c)\right).
 ```
 
-因此，ancestral DDPM 的一次反向更新通常还要采样随机项。把反向过程写成 $X_{\tau-1}=g_\theta(X_\tau)$ 会漏掉这一点；只有在明确采用确定性 DDIM、PF-ODE 或其他确定性 sampler 时，这种简写才不误导。DDPM 原论文从变分界出发，并展示了它与 denoising score matching 的联系 [[1]](#ref-1)。
+上式是一般参数化，并不表示方差一定由网络学习：原始 DDPM 的主要实现将反向方差设为随时间变化的固定值，学习均值（或等价的噪声预测）[[1]](#ref-1)。对于中间反向步，ancestral DDPM 通常还要采样随机项；最后一步的处理取决于解码和采样约定，原论文的简化采样算法在最后一步不再加入噪声。把反向过程写成 $X_{\tau-1}=g_\theta(X_\tau)$ 会漏掉这一点；只有在明确采用确定性 DDIM、PF-ODE 或其他确定性 sampler 时，这种简写才不误导。DDPM 原论文从变分界出发，并展示了它与 denoising score matching 的联系 [[1]](#ref-1)。
 
 ### 2.2 从噪声预测得到 score
 
@@ -66,8 +75,11 @@ p_\theta(X_{\tau-1}\mid X_\tau,c)=
 
 ```math
 X_\tau=\alpha(\tau)X_0+\sigma(\tau)\epsilon,
-\qquad \epsilon\sim\mathcal N(0,I).
+\qquad \epsilon\sim\mathcal N(0,I),\quad
+\epsilon\perp(X_0,c).
 ```
+
+注意这里的 $\alpha(\tau)$ 是**累计信号幅度**，并非上一节离散链的单步系数 $a_\tau$。对应 DDPM 时，$\alpha(\tau)=\sqrt{\bar\alpha_\tau}$，$\sigma(\tau)=\sqrt{1-\bar\alpha_\tau}$；本章后文用下标 $\alpha_\tau,\sigma_\tau$ 简写这两个幅度。其他文献也常用 $\alpha_\tau$ 表示单步系数，代入前须检查定义。以下涉及除以 $\sigma$ 的换算均针对 $\sigma(\tau)>0$ 的噪声时刻。
 
 给定干净样本时，扰动核的 score 是
 
@@ -77,7 +89,17 @@ X_\tau=\alpha(\tau)X_0+\sigma(\tau)\epsilon,
 =-\frac{\epsilon}{\sigma(\tau)}.
 ```
 
-若网络以均方误差预测噪声，其最优输出是条件均值 $\mathbb E[\epsilon\mid X_\tau,c]$。因此可将网络换算为扰动后条件分布 $p_\tau(X_\tau\mid c)$ 的边缘 score 估计：
+若网络以均方误差预测噪声，其最优输出是条件均值 $\mathbb E[\epsilon\mid X_\tau,c]$。将扰动核对可能的干净样本取后验平均，在可交换求导与积分等常规条件下有：
+
+```math
+\nabla_{X_\tau}\log p_\tau(X_\tau\mid c)
+=\mathbb E\!\left[
+\nabla_{X_\tau}\log q(X_\tau\mid X_0)
+\mid X_\tau,c\right]
+=-\frac{\mathbb E[\epsilon\mid X_\tau,c]}{\sigma(\tau)}.
+```
+
+因此可将网络换算为扰动后条件分布 $p_\tau(X_\tau\mid c)$ 的边缘 score 估计：
 
 ```math
 s_\theta(X_\tau,\tau,c)
@@ -130,12 +152,14 @@ $X_\tau=\alpha_\tau X_0+\sigma_\tau\epsilon$，并暂时省略条件 $c$。
 
 | 参数化 | 网络目标 | 从输出恢复其他量 | 需要注意 |
 |---|---|---|---|
-| $\epsilon$ prediction | 预测加入的 $\epsilon$ | $\hat X_0=(X_\tau-\sigma_\tau\hat\epsilon)/\alpha_\tau$；$\hat s=-\hat\epsilon/\sigma_\tau$ | 接近 $\sigma=0$ 时换算需处理数值稳定性 |
+| $\epsilon$ prediction | 预测加入的 $\epsilon$ | $\hat X_0=(X_\tau-\sigma_\tau\hat\epsilon)/\alpha_\tau$；$\hat s=-\hat\epsilon/\sigma_\tau$ | 恢复 $\hat X_0$ 时接近 $\alpha=0$ 不稳定；换算 score 时接近 $\sigma=0$ 不稳定 |
 | $X_0$ prediction | 预测干净样本 | $\hat\epsilon=(X_\tau-\alpha_\tau\hat X_0)/\sigma_\tau$ | 高噪声区直接恢复细节更难 |
 | score prediction | 预测 $\nabla_X\log p_\tau(X)$ | $\hat\epsilon=-\sigma_\tau\hat s$ | score 的尺度随 $\sigma_\tau$ 显著变化 |
 | $v$ prediction | $v=\alpha_\tau\epsilon-\sigma_\tau X_0$ | VP 归一化下，$\hat X_0=\alpha_\tau X_\tau-\sigma_\tau\hat v$，$\hat\epsilon=\sigma_\tau X_\tau+\alpha_\tau\hat v$ | 必须声明 $v$ 的符号与 schedule 约定 |
 
 最后一行使用 variance-preserving（VP）约定 $\alpha_\tau^2+\sigma_\tau^2=1$。若不满足这一归一化，逆变换要除以 $\alpha_\tau^2+\sigma_\tau^2$。Progressive Distillation 系统讨论了有利于少步训练稳定性的参数化，Imagen Video 随后在视频级联系统中使用 $v$ prediction [[4]](#ref-4) [[10]](#ref-10)。因此，看到论文写“velocity prediction”不能据此判定它采用 rectified flow；diffusion 的 $v$、flow matching 的 vector field 与 rectified-flow velocity 是三个需要由 objective 和路径定义区分的概念。
+
+**端点不能只靠代数消除信息缺失。** 在 VP 约定下若终点 $\alpha_T=0,\sigma_T=1$，则 $X_T=\epsilon$ 与原始样本独立，$\epsilon$ 预测式无法除以 $\alpha_T$ 恢复 $X_0$。此时 $v=-X_0$，$v$ 参数化的代数逆式虽然没有除零，但网络仅凭纯噪声和条件无法确定训练样本对应的真实 $X_0$；均方误差下，它预测的是给定输入与条件的最优条件均值。参数化可以改善端点的数值表达，不会凭空恢复被加噪过程抹去的样本信息。实际采样还需使用与训练兼容的端点和更新规则。
 
 ### 3.2 Schedule、采样分布和 loss weighting 是三件事
 
@@ -151,7 +175,7 @@ y_\theta(X_\tau,\tau,c)\right\|_2^2\right],
 其中 $y_\tau$ 可以是 $\epsilon$、$X_0$、$v$ 或经过预条件的等价目标。训练时至少有三个独立选择：
 
 1. **Noise schedule** $\alpha(\tau),\sigma(\tau)$ 决定每个噪声时刻的信噪比
-   $\mathrm{SNR}(\tau)=\alpha(\tau)^2/\sigma(\tau)^2$，也决定数据怎样被扰动。
+   $\mathrm{SNR}(\tau)=\alpha(\tau)^2/\sigma(\tau)^2$，也决定数据怎样被扰动。这里的 SNR 是以单位方差数据为参考的 schedule 比值；实际数据或 latent 的方差并非 1 时，实际信号功率还取决于数据尺度，跨模型比较需记录归一化。
 2. **Noise-time sampling** $p_{\mathrm{train}}(\tau)$ 决定优化器多频繁看到各噪声区间。
 3. **Loss weighting** $w(\tau)$ 决定相同出现频率下，各区间的误差对参数更新贡献多大。
 
@@ -164,7 +188,7 @@ y_\theta(X_\tau,\tau,c)\right\|_2^2\right],
 =\mathrm{SNR}(\tau)\|X_0-\hat X_0\|_2^2.
 ```
 
-所以“不加权的 $\epsilon$ MSE”在 $X_0$ 误差坐标中已经隐含 SNR 权重。EDM 将噪声尺度、网络预条件、训练权重、采样 schedule 与数值求解器拆成模块，说明高质量系统不能只报告“用了哪一种预测头” [[5]](#ref-5)。实践复现至少要记录 $\alpha/\sigma$ 定义、$\tau$ 的采样分布、loss weight、数据归一化和推理噪声网格。
+该等式假定 $\hat X_0$ 由同一个 $\hat\epsilon$ 依上式换算，且所用的 $\alpha_\tau,\sigma_\tau$ 非零；不能直接用于两个独立训练、彼此没有该关系的预测头。因此，“不加权的 $\epsilon$ MSE”在对应的 $X_0$ 误差坐标中隐含 SNR 权重。EDM 将噪声尺度、网络预条件、训练权重、采样 schedule 与数值求解器拆成模块，说明高质量系统不能只报告“用了哪一种预测头” [[5]](#ref-5)。实践复现至少要记录 $\alpha/\sigma$ 定义、$\tau$ 的采样分布、loss weight、数据归一化和推理噪声网格。
 
 <a id="4-sampler"></a>
 
@@ -208,7 +232,7 @@ Z_0=E(X_0),\qquad X_{\mathrm{rec}}=D(Z_0),
 
 再在低维连续表示 $Z_\tau$ 上执行扩散。Latent Diffusion Models 将这一思路系统化，Video LDM 则把预训练图像 LDM 加入时间层并用于高分辨率视频 [[8]](#ref-8) [[12]](#ref-12)。压缩降低了 denoiser 的时空成本，却把最终误差拆成两部分：生成器能否拟合 latent 分布，以及 decoder 能否把 latent 恢复成连续视频。
 
-所谓“tokenizer 上限”应精确理解为**忠实可恢复信息的上限**。所有输出都落在 decoder 可表达的范围内；若 $E$ 已经丢掉小文字、细物体、快速运动或高频纹理，latent denoiser 无法从同一个编码中可靠恢复这些被丢弃的信息。它不是主观美学分数的数学上界，因为 decoder 仍可能生成看似锐利的新纹理；它约束的是输入信息能否被保真保留。因此，在比较 latent generator 之前，应先在目标分辨率、帧率和时长上报告 $D(E(X))$ 的重建质量与时间一致性，并冻结 latent 的 shape、dtype、时空网格及元素/token 预算。没有概率模型、熵编码器和可解码 bitstream 时，不报告 bpp 或 bitrate。
+所谓“tokenizer 上限”应精确理解为**忠实可恢复信息的上限**。所有输出都落在 decoder 可表达的范围内；若 $E$ 已经丢掉小文字、细物体、快速运动或高频纹理，latent denoiser 无法从同一个编码中可靠恢复这些被丢弃的信息。它不是主观美学分数的数学上界，因为 decoder 仍可能生成看似锐利的新纹理；它约束的是输入信息能否被保真保留。因此，在比较 latent generator 之前，应先在目标分辨率、帧率和时长上报告 $D(E(X))$ 的重建质量与时间一致性，并冻结 latent 的 shape、dtype、时空网格及元素/token 预算。没有可解码的实际 bitstream 时，不报告实测 bpp 或 bitrate；概率模型和熵编码并非必要条件。
 
 ### 5.3 Representation 不等于 objective、factorization 或 backbone
 
@@ -251,6 +275,8 @@ Classifier-free guidance（CFG）在训练时随机丢弃条件，使一个网�
 
 这里 $s=1$ 恢复 conditional 预测，$s\gt1$ 是向条件方向外推。另一种常见写法 $(1+w)\epsilon_c-w\epsilon_u$ 与本式对应 $s=1+w$；比较配置时不能混用两个 scale。CFG 提供质量/条件强度与覆盖度之间的可调折中，不会免费提升所有维度。对视频还要检查条件是否贯穿整个 $k=1\ldots K$，而不是只在首帧或少量关键帧上成立。
 
+“无条件”必须说明是相对于哪些输入而言。例如图生视频中，若两条分支都保留参考图 $R$，只在其中一条丢弃文本，那么比较的是 $\epsilon_\theta(X_\tau,\tau,R,c)$ 与 $\epsilon_\theta(X_\tau,\tau,R,\varnothing)$；后一条仍以图片为条件，并非完全无条件。它们的差主要用于放大文本相对于该图片条件的作用，而不是单独控制图片强度。多模态系统可能采用不同的条件丢弃和多分支引导规则，需记录每个分支保留了什么、各自的权重以及实际调用成本；把训练时未覆盖的条件组合直接用于推理也需要另行验证。
+
 ## 7. 训练与推理成本
 
 ### 7.1 视频训练不只是把图像 batch 增加一维
@@ -263,12 +289,21 @@ Classifier-free guidance（CFG）在训练时随机丢弃条件，使一个网�
 
 这里先按“是否训练新参数、主要对齐轨迹还是分布”做最小分叉；若要同时判断 DDPM/score、reverse SDE、PF-ODE、FM/RF、CM/DMD 与 causal streaming 分别处在哪一层，请对照 [Flow 专章的五层机制地图](flow-consistency-models.md#five-layer-map)。核心原则是：输出参数化不等于训练 objective，确定性动力学不等于 FM，不重训的 solver 不等于少步 student，少 NFE 也不等于视频能持续发帧。少步方法的演进、分类与证据争议见[蒸馏综述](inference-acceleration/distillation.md)；与量化、剪枝、稀疏、cache、kernel/多卡的组合关系见[推理加速综述导航](inference-acceleration.md)。
 
-![图 019：扩散生成三类加速路线](../../assets/imagegen-diagrams/019/diagram.png)
-顺序化文字替代：第一，从已经训练好的 diffusion 或 score 场出发；第二，若不能重训，使用兼容的 DDIM、PF-ODE 或 DPM-Solver 等 sampler/solver；第三，若允许训练新模型，再判断监督主要对齐同一生成轨迹上的端点，还是对齐 student 与目标的生成分布；第四，前者进入 consistency/trajectory 路线，后者进入 DMD 或带对抗项的 DMD2 路线；第五，三条路线都必须在相同分辨率、时长、条件、NFE、硬件和精度下重新验收质量、覆盖与延迟。
+```mermaid
+flowchart LR
+    A[已有生成模型或目标分布] --> S[免重训采样器与求解器]
+    A --> T[训练轨迹一致性模型或 student]
+    A --> M[训练分布匹配 student]
+    S --> V[比较质量、覆盖、NFE 与端到端延迟]
+    T --> V
+    M --> V
+```
+
+三条路线按主要机制区分，不是互斥的产品分类：一致性模型既可从教师蒸馏，也可独立训练；分布匹配也可与其他训练信号组合。比较时应固定分辨率、时长、条件、硬件和精度，并报告实际 NFE 与时间，而不是只比较名义采样步数。
 
 #### Training-free sampler 与 solver
 
-DDIM、PF-ODE solver 和 DPM-Solver 复用已经学到的场，不训练新 student。它们消除的是冗余或低阶的数值积分步骤，主要风险是低 NFE 下的离散误差。DPM-Solver 是明确面向 diffusion ODE 结构的高阶方法 [[6]](#ref-6)。这一路线最适合先建立“同一 checkpoint、不同 solver”的质量—NFE—延迟曲线。
+DDIM、PF-ODE solver 和 DPM-Solver 复用已有模型，不训练新 student。它们通过改变采样轨迹或数值积分方法，尝试用更少的更新获得可接受的结果；低 NFE 下的离散误差和模型误差都可能影响质量。DPM-Solver 是明确面向 diffusion ODE 结构的高阶方法 [[6]](#ref-6)。这一路线适合先建立“同一 checkpoint、不同 solver”的质量—NFE—延迟曲线。
 
 #### Consistency trajectory
 
@@ -381,3 +416,5 @@ CausVid 把 DMD 扩展到视频，用双向 diffusion teacher 监督 4-step caus
 <a id="ref-23"></a>[23] [Causality in Video Diffusers is Separable from Denoising](https://openaccess.thecvf.com/content/CVPR2026/html/Bai_Causality_in_Video_Diffusers_is_Separable_from_Denoising_CVPR_2026_paper.html). Xingjian Bai, Guande He, Zhengqi Li, et al. CVPR. 2026.
 
 <a id="ref-24"></a>[24] [StreamDiffusionV2: A Streaming System for Dynamic and Interactive Video Generation](https://proceedings.mlsys.org/paper_files/paper/2026/hash/698cfaf72a208aef2e78bcac55b74328-Abstract-Conference.html). Tianrui Feng, Zhi Li, Shuo Yang, et al. MLSys. 2026.
+
+<a id="ref-25"></a>[25] [Common Diffusion Noise Schedules and Sample Steps Are Flawed](https://openaccess.thecvf.com/content/WACV2024/html/Lin_Common_Diffusion_Noise_Schedules_and_Sample_Steps_Are_Flawed_WACV_2024_paper.html). Shanchuan Lin, Bingchen Liu, Jiashi Li, Xiao Yang. WACV. 2024.

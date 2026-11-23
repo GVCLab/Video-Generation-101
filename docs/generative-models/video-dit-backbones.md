@@ -41,7 +41,7 @@ f_\theta(z_\tau,\tau,c;m)
 
 | 相邻层 | 它负责什么 | 本章只接收什么接口 | 不能从 backbone 推出的结论 |
 |---|---|---|---|
-| [视频 Tokenizer](video-tokenizers.md) | pixel 与连续/离散表示、压缩、重建和 causal codec | latent shape、通道、时间/空间压缩与边界约定 | patch 数少不等于真实 bitrate 低；骨干也不能恢复 tokenizer 已删除的信息 |
+| [视频 Tokenizer](video-tokenizers.md) | pixel 与连续/离散表示、压缩、重建和 causal codec | latent shape、通道、时间/空间压缩与边界约定 | patch 数少不等于真实 bitrate 低；骨干不能保证忠实恢复 tokenizer 已删除的原始信息 |
 | [Diffusion](diffusion-models.md) / [Flow 与 Consistency](flow-consistency-models.md) | 概率路径、训练 target、solver/sampler、NFE | $z_\tau$、$\tau$、target type 与 loss weighting | DiT 不等于 diffusion；flow Transformer 也不是一种新 attention |
 | Factorization | full-sequence、AR、masked、hierarchy 或 causal chunk | 数据时间 $k$ 上谁能读取谁 | causal attention 不自动证明可持续 commit |
 | 本章：Backbone | patch、位置、mixer、条件融合、FFN/MoE、路由与执行图 | 给定输入和目标后的网络实现 | 参数更多、attention FLOPs 更少或 GPU 更多都不自动等于更好/更快 |
@@ -55,7 +55,7 @@ f_\theta(z_\tau,\tau,c;m)
 
 ### 2.1 Token 预算
 
-若在 latent 网格上使用 patch size $(p_t,p_h,p_w)$，序列长度是：
+若在 latent 网格上使用 patch size $(p_t,p_h,p_w)$，且不足整块时按维度补齐，单个样本的视频 token 数为：
 
 ```math
 N=
@@ -63,6 +63,8 @@ N=
 \left\lceil\frac{H'}{p_h}\right\rceil
 \left\lceil\frac{W'}{p_w}\right\rceil.
 ```
+
+如果实现要求整除、裁掉边界或使用可变大小 patch，则需按实际输出形状计算，不能直接套用向上取整。batch、条件 token 和无效 padding token 的计算也要单列。
 
 这条式子把三个常被混用的词拆开：
 
@@ -74,17 +76,19 @@ N=
 
 ### 2.2 不能只报 attention 的 $O(N^2)$
 
-对单层 dense self-attention，若 hidden width 为 $d$，head 数为 $h$，粗略主项包括：
+对单样本、单层 dense self-attention，若 hidden width 为 $d$、head 数为 $h$，忽略常数时，计算主项可粗略写为：
 
 ```math
 \underbrace{O(Nd^2)}_{QKV\text{ 与输出投影}}
 +
-\underbrace{O(N^2d)}_{QK^\top\text{ 与 }AV}
-+
-\underbrace{O(N^2)}_{\text{score/probability storage}}.
+\underbrace{O(N^2d)}_{QK^\top\text{ 与 }AV}.
 ```
 
-因此“attention 是二次复杂度”只描述 global dense attention 的一部分。在较短序列或很宽的模型上，$Nd^2$ 投影与 FFN 仍可能占主要时间；在多卡长序列上，all-to-all、all-gather 和 kernel launch 可能主导 wall time。一个可信的效率结论必须同时报告：
+FFN 的 $O(Ndd_{ff})$ 不包含在上式中。为了直观看到两项何时接近，可假设标准多头 attention 的 Q、K、V、输出均为 $d\times d$ 投影，FFN 是两层 $d\rightarrow4d\rightarrow d$，只数单样本前向的矩阵乘加（MAC），则投影约 $4Nd^2$、FFN 约 $8Nd^2$、$QK^\top$ 与 $AV$ 合计约 $2N^2d$。在这个简化模型里，当 $N\approx6d$ 时，注意力交互 MAC 与投影加 FFN MAC 相当；例如 $d=2048$ 对应 $N\approx12{,}288$。这不是实际时延的分界：实现中的 softmax、归一化、条件流、门控 FFN、内存带宽与 kernel 效率都被省略；若将一次乘加计为两次 FLOP，整组矩阵运算的数字还要乘二。
+
+若朴素实现为每个 head 显式保存完整 score 或 probability 矩阵，其存储量约为 $O(BhN^2)$ 个元素；这是一笔**内存**，不是可直接与 FLOPs 相加的计算项。例如 batch 1、16 个 head、$N=16{,}384$，仅一个 BF16 矩阵约占 8 GiB，尚未计其他激活。
+
+显式矩阵并非 dense attention 的必要实现。[FlashAttention](https://arxiv.org/abs/2205.14135) 用分块与在线归一化避免在高带宽显存中物化完整矩阵；它仍计算精确 dense attention，主要算术项仍随 $N^2$ 增长，实际峰值显存还受 QKV、训练反向、其他层与实现影响。因此“attention 是二次复杂度”只描述 global dense attention 的一部分，不能直接推断所有实现的峰值显存都是 $O(N^2)$。在较短序列或很宽的模型上，$Nd^2$ 投影与 FFN 仍可能占主要时间；在多卡长序列上，all-to-all、all-gather 和 kernel launch 可能主导 wall time。一个可信的效率结论必须同时报告：
 
 ```math
 (N,\ d,\ L,\ P_{total},\ P_{active},\ \text{FLOPs/forward},\ \text{NFE},\
@@ -95,8 +99,19 @@ N=
 
 ## 3. Video DiT 模块
 
-![图 031：Video DiT 的接口、位置与条件融合](../../assets/imagegen-diagrams/031/diagram.png)
-**图 2：同一个 block 可以承载不同 objective。** 顺序化文字替代：pixel video 先由 codec 变成 latent grid；patch embedding 加入时空、FPS 和 modality 位置后成为 $N$ 个视频 token。噪声时间可以经 AdaLN/FiLM 调制 block，文本、图像、音频或控制可经 cross-attention 或 joint/dual stream 融合。时空 mixer 与 FFN/experts 重复 $L$ 层，输出再 unpatchify；最终预测 $\epsilon$、$x_0$、score、$v$ 还是 flow velocity 由 objective 决定，solver/NFE 属于采样层。
+```mermaid
+flowchart LR
+    Z[当前噪声 latent] --> P[Patch embedding]
+    P --> B[时空 mixer 与 FFN 或 experts]
+    C[文本、图像或其他条件] --> B
+    T[噪声或运输时间] --> B
+    B --> H[输出预测头与 unpatchify]
+    H --> S[采样器更新 latent]
+    S -->|仍需采样| Z
+    S -->|完成| D[视频 decoder]
+```
+
+同一个骨干可以承载不同目标：输出头可能预测 $\epsilon$、$x_0$、score、$v$ 或 flow velocity，采样器根据对应参数化更新状态。时空位置可通过加法、RoPE 等机制注入；噪声时间和外部条件可通过调制、cross-attention 或联合序列等方式进入网络，具体位置和接口依模型而定。训练时视频通常先经过 codec 编码；图中展示的是一种 latent 模型的采样过程，不表示每次骨干前向都会直接解码出成片。
 
 ### 3.1 Mixer、FFN 与 residual 是三笔不同计算
 
@@ -115,7 +130,7 @@ x_{\ell+1}=u_{\ell}+F_\ell(\mathrm{Norm}(u_{\ell});c,\tau),
 ### 3.2 两个时间坐标不能混
 
 - $k$：视频数据时间，对应第几帧/latent slice；causal、bidirectional、window 和 temporal RoPE 都约束这一轴。
-- $\tau$：diffusion/flow 的噪声或运输时间，对应第几次 denoiser 调用；AdaLN 的 timestep conditioning、noise-time MoE 和 inter-step cache 约束这一轴。
+- $\tau$：diffusion/flow 的噪声或运输时间，是每次 denoiser 调用的条件值；一次采样器步可能有多次调用，且时间值不必等同调用序号；AdaLN 的 timestep conditioning、noise-time MoE 和 inter-step cache 约束这一轴。
 
 Wan2.2 的高噪声/低噪声 expert 是沿 $\tau$ 路由，不是把视频前半段交给一个 expert、后半段交给另一个。相反，causal temporal attention 限制的是 $k$ 上能否读取未来帧。把两者都叫“temporal routing”会产生根本性误读。
 
@@ -133,7 +148,7 @@ Wan2.2 的高噪声/低噪声 expert 是沿 $\tau$ 路由，不是把视频前�
 O(N^2d)=O(T_p^2S^2d).
 ```
 
-优点是单层 receptive field 全局，便于远距离身份、场景与事件通信；缺点是 score matrix 随时长和分辨率平方增长。Step-Video-T2V 的技术报告明确采用 3D full attention，HunyuanVideo 的双流到单流 block 也在统一 token 序列上做全注意力；这些设计证明“大模型可以采用 full attention”，却不能证明 full attention 在固定预算下总是最佳 [[8]](#ref-8) [[9]](#ref-9)。
+优点是单层 receptive field 全局，便于远距离身份、场景与事件通信；缺点是 query–key 交互数随 token 数平方增长；是否物化完整 score matrix 取决于 kernel 实现。Step-Video-T2V 的技术报告明确采用 3D full attention，HunyuanVideo 的双流到单流 block 也在统一 token 序列上做全注意力；这些设计证明“大模型可以采用 full attention”，却不能证明 full attention 在固定预算下总是最佳 [[8]](#ref-8) [[9]](#ref-9)。
 
 ### 4.2 Factorized / axial space–time attention
 
@@ -143,7 +158,7 @@ O(N^2d)=O(T_p^2S^2d).
 O(T_pS^2d)+O(ST_p^2d).
 ```
 
-相对 full attention，它删除了一层内任意时空位置的直接连边；多层交替后仍可传播到全局。Latte 系统比较了四种时空分解变体；早期 video diffusion 与大量图像模型视频化方法也常把 spatial 与 temporal block 分开 [[2]](#ref-2) [[5]](#ref-5)。公平比较必须匹配层数、宽度和计算，否则“分解更好”可能只是更深网络或更强图像初始化的收益。
+相对 full attention，每个空间或时间子层都只连接对应轴上的位置，但顺序组合可以间接传播全局信息：例如先在时刻 $t_1$ 的空间子层从位置 $s_1$ 汇聚到 $s_2$，再经 $s_2$ 的时间子层到达 $(t_2,s_2)$。因此，一组完整的空间—时间子层已可能具有全局感受野；它仍不等于一次 full attention 的任意两点直接权重，其信息路径、权重约束与中间表示不同。Latte 系统比较了四种时空分解变体；早期 video diffusion 与大量图像模型视频化方法也常把 spatial 与 temporal block 分开 [[2]](#ref-2) [[5]](#ref-5)。公平比较应明确一个“层”是否包含两个子层，并尽可能控制宽度、参数和计算；这些条件无法同时配平时需分别报告，避免把额外网络深度或图像初始化的收益归因于分解本身。
 
 ### 4.3 Window / local / shifted attention
 
@@ -199,7 +214,7 @@ m_{ij}=
 \end{cases}
 ```
 
-其中 $\ell=0$ 是严格 causal，$\ell\gt0$ 是有限 lookahead。这个 mask 只定义信息可见性；要声称 streaming，还必须给出 chunk 输入、state/cache 更新、revision window、commit frontier、backpressure 和真实 SLO。
+其中 $\ell=0$ 表示对视频时间严格因果，$\ell\gt0$ 是有限 lookahead。该式仍允许同一 $k$ 内的所有空间 token 相互读取，因此是帧级因果，不等于对所有展平 token 按序严格自回归；若 $k$ 表示一个块，则同块内也可双向读取。这个 mask 只定义信息可见性；要声称 streaming，还必须给出 chunk 输入、state/cache 更新、revision window、commit frontier、backpressure 和真实 SLO。
 
 <a id="5-packing"></a>
 
@@ -268,10 +283,18 @@ ScaleFusion 针对视频 DiT 的时空 attention 做分布式切分与通信重�
 
 - PAB 按不同 block 的差异曲线广播旧 attention 输出，并结合 broadcast sequence parallel [[13]](#ref-13)；
 - AdaCache 根据内容与运动变化自适应决定 cache schedule [[14]](#ref-14)；
-- FasterCache 复用条件/无条件等特征，属于作者预印本路线 [[28]](#ref-28)；
+- FasterCache 复用条件/无条件等特征，正式发表于 ICLR 2025 [[28]](#ref-28)；
 - RAPID 复用的是 attention sparsity/importance，并随 step 自适应改变密度 [[20]](#ref-20)。
 
 它们与 causal AR 的 **data-time KV cache** 不同：后者复用历史 frame/token 的 $K,V$；inter-step cache 复用同一个 noisy sample 在相邻 $\tau$ 的中间量。若声称“精确 cache”，应在相同 seed 下与 full recompute 做数值容差比较；若是近似 cache，则必须按高/低噪声、运动速度、scene cut、prompt/control 改变和多样性分层报告误差。
+
+对于每层都保存完整历史、K 与 V 维度相同的示例，KV 张量的原始字节数可估算为
+
+```math
+M_{KV}=2\,L\,B\,N_{hist}\,h_{KV}\,d_{head}\,b,
+```
+
+其中 $L$ 是缓存层数、$B$ 是 batch、$N_{hist}$ 是每个样本保留的历史 token 数、$h_{KV}$ 是实际 KV 头数、$d_{head}$ 是每头维度，$b$ 是每元素字节数。比如 $L=32$、$B=1$、$N_{hist}=8192$、$h_{KV}=8$、$d_{head}=128$、BF16 时 $b=2$，原始 KV 约为 1 GiB。这个数字不含 allocator、索引、量化 scale、工作区或其他缓存；若不同噪声阶段保存多份状态，也要按实际实现计入。滑窗、GQA/MQA、分片和量化会改变这笔账，不能只用总 query 头数或视频秒数推断显存。
 
 ### 6.6 量化与减少 NFE：另两条执行轴
 
@@ -337,7 +360,7 @@ C_{backbone}(N_i,d,L,\rho_i,q_i,\text{hardware})
 
 ### 8.2 线性与混合结构的实际计算成本
 
-**问题。** 当 $N$ 足够大，dense attention score matrix 成为显存与通信瓶颈；但纯线性状态可能丢失选择性回忆。
+**问题。** 当 $N$ 足够大，dense attention 的二次交互及相关数据搬运可能成为瓶颈；朴素实现还会显式存储大 score matrix，但分块精确 attention 可避免该矩阵落入显存。纯线性状态则可能丢失选择性回忆。
 
 **代表回答。** LinGen 与 SANA-Video 探索线性复杂度主干；SANA-Video 2.0、Attention Surgery 与 ReHyAt 保留部分 dense anchor 或 recurrent local interaction；LinVideo 则从已有 checkpoint 出发做选择性 post-training linearization [[12]](#ref-12) [[15]](#ref-15)–[[17]](#ref-17) [[21]](#ref-21) [[26]](#ref-26) [[27]](#ref-27)。
 
@@ -485,7 +508,7 @@ flowchart LR
 | 误读 | 为什么错 | 快速追问 |
 |---|---|---|
 | “DiT 比 diffusion 更新” | DiT 是网络；diffusion 是 objective/概率路径 | 这个 DiT 预测什么 target，用什么 sampler？ |
-| “所有 DiT 都是 $O(N^2)$” | 只对 global dense attention 主项成立 | mixer 是 full、window、sparse、linear 还是 hybrid？ |
+| “所有 DiT 都是 $O(N^2)$” | 含固定比例 global dense attention 的 full 或 hybrid 架构仍有二次项；纯局部或线性 mixer 的增长方式不同 | mixer 是 full、window、sparse、linear 还是 hybrid？ |
 | “linear attention 所以一定更快” | kernel 常数、width、state、FFN 和通信可能主导 | 实际 $N$ 范围的 latency/VRAM 斜率是什么？ |
 | “MoE 27B，但每步只算 14B，所以只占 14B 内存” | active compute 与 resident parameters 不同 | 两 expert 是否同时常驻？有无 offload/switch cost？ |
 | “多卡把复杂度降低了” | 多卡通常分摊工作，并增加通信 | total FLOPs、通信时间和 strong-scaling efficiency 呢？ |
@@ -558,7 +581,7 @@ flowchart LR
 
 <a id="ref-27"></a>[27] [ReHyAt: Recurrent Hybrid Attention for Video Diffusion Transformers](https://openaccess.thecvf.com/content/CVPR2026/html/Ghafoorian_ReHyAt_Recurrent_Hybrid_Attention_for_Video_Diffusion_Transformers_CVPR_2026_paper.html). CVPR. 2026.
 
-<a id="ref-28"></a>[28] [FasterCache: Training-Free Video Diffusion Model Acceleration with High Quality](https://arxiv.org/abs/2410.19355). Author preprint. 2024.
+<a id="ref-28"></a>[28] [FasterCache: Training-Free Video Diffusion Model Acceleration with High Quality](https://proceedings.iclr.cc/paper_files/paper/2025/hash/518046d86bbc41a0707727c38301ad8e-Abstract-Conference.html). Zhengyao Lyu et al. ICLR. 2025. [作者预印本](https://arxiv.org/abs/2410.19355)。
 
 <a id="ref-29"></a>[29] [ScaleFusion: Fusing Model and Parallelism for Efficient Video Diffusion Transformers](https://openreview.net/pdf?id=anZWBeWnWh). MLSys. 2025.
 

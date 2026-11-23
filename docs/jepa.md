@@ -51,8 +51,20 @@ z_T=\mathrm{sg}\!\left(f_{\bar\theta}(x)_{T}\right),
 
 I-JEPA 通过“大目标块 + 空间分散的 context”把任务推向对象级语义；V-JEPA 将 mask 扩展到时空 tube，并在论文配置中遮住约 90% token。target encoder 看完整视频，context encoder 丢弃 masked token，损失只在 target 位置计算。[[3]](#ref-3), [[4]](#ref-4)
 
-![图 036：典型 teacher student JEPA 的信息流与梯度边界](../assets/imagegen-diagrams/036/diagram.png)
-**文字替代：** 完整样本分成可见 context 与被遮挡 target；在线 encoder 只看 context，predictor 再接收 target 位置。完整样本由 EMA target encoder 编码，target 输出被 stop-gradient 截断。两路表征在 target 位置比较，梯度只回到在线 encoder 和 predictor，在线权重再以 EMA 更新 target encoder。
+```mermaid
+flowchart LR
+    X[完整样本] --> C[可见 context]
+    X --> T[目标 encoder]
+    C --> E[在线 encoder]
+    E --> P[predictor]
+    Q[目标位置与可选动作] --> P
+    T --> S[选取目标位置并停止梯度]
+    P --> L[表征预测损失]
+    S --> L
+    E -.EMA 更新参数.-> T
+```
+
+这是典型 EMA teacher–student JEPA 的信息流，不是所有变体的统一实现。预测损失沿在线分支更新 encoder 和 predictor；目标分支不接收该损失的反向梯度，其 encoder 参数通过 EMA 更新。目标位置是查询，不应携带被遮挡内容。
 
 ### 2.1 能量函数
 
@@ -134,8 +146,7 @@ E(a_{1:H};z_t,s_t,z_g)
 
 ## 6. 代表方法
 
-![图 037：JEPA 路线按可检验能力而不是模型年份分层](../assets/imagegen-diagrams/037/diagram.png)
-**文字替代：** 主线从图像 masked embedding、视频时空表征、大规模 action-free encoder、动作条件 rollout，依次进入目标能量、CEM 和 MPC 闭环。V-JEPA 2.1 解决 dense feature；LeJEPA / LeWorldModel 解决另一类稳定训练与端到端控制；TD-JEPA 研究长期策略动力学；Branch-JEPA / Var-JEPA 研究多未来。横向分支没有闭环证据时不能自动升到控制层。
+下表按各工作提供的可检验证据组织，并非要求研究必须从表征学习逐级走向规划。dense feature、训练稳定性、长期动力学和多未来是不同问题；缺少动作干预或闭环实验时，不能仅凭表征结果推断控制能力。
 
 | 可检验能力 | 代表里程碑 | 当时新增证据 | 仍不能声称 |
 |---|---|---|---|
@@ -159,8 +170,25 @@ DINO-WM 是重要邻近基线：它冻结 DINOv2 patch feature，学习动作条
 
 V-JEPA 2-AC 冻结 V-JEPA 2 ViT-g frame encoder，在少于 62 小时 DROID 轨迹上训练 block-causal predictor。输入含视觉 feature、7D 末端执行器动作与 proprioceptive state；训练包含 teacher-forced 单步预测和两步 rollout loss。部署时，视觉目标编码成 `z_g`，CEM 在固定候选预算内最小化终点 latent 与目标的 L1 energy，只执行首个动作，再用新观测重规划。[[6]](#ref-6)
 
-![图 038：动作条件 latent 训练与闭环 MPC 是两个独立验收环](../assets/imagegen-diagrams/038/diagram.png)
-**文字替代：** 训练环用真实动作序列预测未来 target latent；部署环从当前 latent 和机器人状态出发，用 CEM 反复采样动作序列、latent rollout、按目标 energy 排序，只执行最佳序列第一步。环境的新观测回到 encoder，形成 receding-horizon MPC。
+```mermaid
+flowchart LR
+    D[历史观测与动作序列] --> P[动作条件 predictor]
+    F[未来观测，仅用于监督] --> T[目标表征]
+    P --> L[预测损失]
+    T --> L
+```
+
+```mermaid
+flowchart LR
+    O[当前观测与机器人状态] --> C[CEM 候选动作序列]
+    G[目标表征] --> V[预测并比较目标能量]
+    C --> V
+    V --> A[执行选定序列第一步]
+    A --> N[获取新观测]
+    N --> O
+```
+
+训练环检查预测器能否从历史与动作预测未来表征；部署环才引入搜索、执行和环境反馈。两者都需独立验证：较低 latent 预测误差不保证规划目标、动作可行性或闭环任务成功。
 
 “zero-shot”在这项机器人实验里有严格限定：部署实验室、具体对象和任务没有提供任务奖励或环境特定训练轨迹，但动作模型见过 DROID 的同类 Franka embodiment，且长任务需要人工提供视觉子目标。论文在两个实验室、每项 10 次试验下报告 reach 100%、cup / box grasp 65% / 25%、cup / box pick-place 80% / 65%；这些是小样本协议结果，不是跨机器人通用成功率。[[6]](#ref-6), [[7]](#ref-7)
 
@@ -214,7 +242,7 @@ probe 分数只说明某个有限容量读出器能恢复标签。它既可能�
 - **坍塌门：** held-out embedding 的 effective rank 至少为 `max(8, 0.1d)`，且每维标准差中位数不得接近数值精度；ablation 应能暴露 loss 低而谱坍塌的反例。失败则不得报告 probe。
 - **动作门：** 在配对干预中，预测的状态变化方向准确率至少 80%，并比 no-action / shuffled-action 高至少 15 个百分点，bootstrap 95% CI 不跨 0。失败则只能声称 action correlation。
 - **状态门：** frozen linear readout 对位置 / 速度的归一化误差和接触 AUC 必须预先达标；小 MLP 成功而线性失败要单独标注，不能合并。
-- **rollout 门：** 同时报 horizon 1 / 4 / 8 的 median、P90 与失败率；若长程改善只来自 teacher forcing，或 closed-loop rollout 显著崩溃，则否定“可滚动动力学”。
+- **rollout 门：** 同时报 horizon 1 / 4 / 8 的 median、P90 与失败率，区分使用真实历史的 teacher forcing 和使用预测 latent 的自由 rollout；若长程改善只存在于前者，或自由 rollout 超出预注册误差界，则不能支持所测范围内的“可滚动动力学”。真实环境中的闭环控制另由规划门检验，不能把 latent 自反馈直接称为环境闭环。
 - **规划门：** 固定 CEM 预算后，MPC 成功率相对 reactive 与 random-shooting 基线至少提高 15 个百分点，且 95% CI 不跨 0；同时报告真实交互数、墙钟延迟与碰撞。
 - **OOD 门：** 每种单因素 shift 都报告相对跌幅；若 feature probe 保持而动作或规划跌幅超过预注册阈值，只保留“表征迁移”声明。
 

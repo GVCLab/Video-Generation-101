@@ -1,3 +1,7 @@
+---
+template: home.html
+---
+
 # Video Generation 101：视频生成技术手册
 
 _Created by Codex and <a href="https://vinthony.github.io/">Xiaodong Cun (Corresponding Author)</a>, from <a href="https://gvclab.github.io/">GVC Lab, Great Bay University</a>_

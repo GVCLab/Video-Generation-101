@@ -13,7 +13,7 @@
 2. **代码许可证不自动覆盖权重，权重许可证也不自动覆盖训练数据或输出。** 所有依赖模型的条款还会形成许可交集。
 3. **能下载不等于能复现。** 没有精确 revision、环境、采样配置、输入预处理和硬件记录，同名模型也可能产生完全不同的结果。
 4. **作者给出的 VBench、速度和显存是入口证据，不是跨项目的公平排名。** 分辨率、帧数、步数、精度、offload 和计时边界必须一致后才可比较。
-5. **项目页上的 “coming soon” 不是 artifact。** 本页只把冻结日实际可定位的代码、权重和文档标为已发布。
+5. **项目页上的 “coming soon” 不是 artifact。** 本页只把相应核验日期实际可定位的代码、权重和文档标为已发布；后续逐项更新不代表其他条目已同步刷新。
 
 本页回答六个问题：
 
@@ -90,23 +90,25 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 
 **LTX-2.5 是当前推荐版本，LTX-2.3 已是兼容旧版。** 官方仓库的 quick start 已切到 LTX-2.5，提供按组件下载、distilled 与 DFR 路线、视频/音频生成和 `ltx-trainer`；2.3 仍可运行，但不应继续作为“最新 LTX-2” [[2]](#ref-2)。LTX-2.5 使用自定义社区许可证，达到收入门槛的商业实体需要另行许可，不能只看仓库公开就写成无条件商用 [[3]](#ref-3)。
 
+**运行准备（2026-11-23 核验）：** 官方 2.5 distilled quick start 所列组件约占 66 GiB 磁盘空间；若权重访问返回 401/403，仓库说明需先在 Hugging Face 接受模型条款并登录。2.5 的示例使用专门适配的 Gemma 4 文本编码器，2.3 则使用单文件模型和另行下载的 Gemma 3；两版组件和 LoRA 不能默认互换。磁盘下载大小不是 GPU 显存需求，具体运行还需按所选 pipeline、精度和 offload 设置核对 [[2]](#ref-2)。
+
 **Cosmos-Predict2.5 已迁移到 Cosmos 3。** 旧仓库明确提示有限维护并要求迁移；当前入口是 `NVIDIA/cosmos` 的模型与 cookbook 加 `NVIDIA/cosmos-framework` 的训练/推理运行面。Cosmos 3 统一 Reasoner 与 Generator，可处理文本、图像、视频、声音和动作；但当前 README 仍把部分 post-training recipes 和低精度变体列为 coming soon，不能提前标为已发布 [[4]](#ref-4), [[5]](#ref-5)。
 
 ### 3.2 当前基础模型与统一模型
 
-表中的“已发布”仅指冻结日能从官方入口定位；性能数字均为作者口径，除非另有独立复现。
+表格以 2026-08-30 为基础快照；单独注明较新核验日期的条目按该日期理解。“已发布”仅指当时能从官方入口定位，性能数字均为作者口径，除非另有独立复现。
 
-同一“DiT”标签不能用来推断 full/factorized/sparse/linear attention、条件融合、3D 位置、MoE 路由或多卡执行。选型前应先按[Video DiT 与骨干扩展](../docs/generative-models/video-dit-backbones.md)填写 patch/token、mixer/mask、position/fusion、total/active parameters 与 execution manifest；本页只回答冻结日哪些具体 artifact 可得。
+同一“DiT”标签不能用来推断 full/factorized/sparse/linear attention、条件融合、3D 位置、MoE 路由或多卡执行。选型前应先按[Video DiT 与骨干扩展](../docs/generative-models/video-dit-backbones.md)填写 patch/token、mixer/mask、position/fusion、total/active parameters 与 execution manifest；本页按各条目核验日期记录具体 artifact。
 
-| 项目 / 当前版本 | 任务与机制 | 冻结日已发布 | 明确缺口或边界 | 官方硬件入口 | 适合的研究问题 |
+| 项目 / 版本 | 任务与机制 | 核验时可定位的发布内容 | 明确缺口或边界 | 官方硬件入口 | 适合的研究问题 |
 |---|---|---|---|---|---|
 | MiniMax H3 [[1]](#ref-1) | 33B dense omni Transformer；T2V、首尾帧、multi-reference、native AV | H3-Base FL2VA / Ref2VA 权重、推理和多框架入口 | Context-IR、2K regenerate、稀疏注意力未开放；自定义权重许可 | 官方示例以 4 GPU serving 为主 | 原生 AV、复杂参考条件、开放模块与产品模块差异 |
 | LTX-2.5 [[2]](#ref-2) | joint audio-video；distilled 与 DFR 两条质量/成本路线 | 模块化权重、pipeline、LoRA/full/IC-LoRA trainer | 自定义许可证；不同 pipeline 不能混报速度和质量 | FP8/offload 可降显存，DFR 更慢且更占显存 | 统一 AV、少步生成、细节重渲染、训练工具链 |
 | Cosmos 3 [[4]](#ref-4), [[5]](#ref-5) | AR reasoner + diffusion generator 的 MoT；vision/sound/action | Super/Nano/Edge 系列、framework、cookbook、部分评测 | 部分训练配方和低精度变体仍在计划；模型许可独立 | 从 Edge 单卡到 Super 多卡，模式差异很大 | world generation、forward/inverse dynamics、WAM、音视频与动作 |
-| MAGI-1.1 [[6]](#ref-6) | causal autoregressive diffusion，长视频分块生成 | 24B、distilled/quantized 与 4.5B 系列权重、推理 | 论文/作者 benchmark 不是独立速度复现 | 4.5B 约 24 GB；量化窗口可到约 12 GB；24B 多卡 | causal AR、chunk cache、量化与长时漂移 |
+| MAGI-1 / MAGI-1.1 [[6]](#ref-6) | causal autoregressive diffusion，长视频分块生成 | MAGI-1 的 4.5B/24B 及蒸馏、量化变体；MAGI-1.1 的 24B 及蒸馏量化变体 | 4.5B 是 MAGI-1 系列，不能称为 MAGI-1.1 4.5B；论文/作者 benchmark 不是独立速度复现 | MAGI-1 4.5B 官方建议至少 24 GB；蒸馏 FP8 且 `window_size=1` 时称可用至少 12 GB；1.1 24B 多卡 | causal AR、chunk cache、量化与长时漂移 |
 | Bernini / Bernini-R [[7]](#ref-7) | MLLM semantic planner + Wan-based renderer；生成与编辑 | full pipeline 与 14B/1.3B renderer 权重、推理；Renderer 训练代码 | prompt enhancer 可依赖外部 VLM；full planner 与 renderer 训练面不同 | 官方主要在 H100 环境验证 | semantic planning、统一生成编辑、planner ablation |
 | Lance [[8]](#ref-8) | 3B active unified understanding / generation / editing | 权重、推理、I2V、fine-tuning 和评测入口 | 研究 artifact；公开视频仅到 480p/12 FPS 训练口径 | 官方要求至少 40 GB VRAM | 小型统一模型、多任务正负迁移、训练预算研究 |
-| HunyuanVideo-1.5 [[9]](#ref-9) | 8.3B DiT；T2V/I2V、SSTA、超分和蒸馏 | 权重、推理、training/LoRA、部分 step-distilled I2V | SSTA 是 block-selective sparse attention；open-source plan 中仍有 sparse/distill/SR 权重未完成 | offload 最低约 14 GB；该显存协议不能和 8×H800 SSTA 速度协议混写 | 消费级基线、训练代码、稀疏/蒸馏和 bilingual prompt |
+| HunyuanVideo-1.5 [[9]](#ref-9) | 8.3B DiT；T2V/I2V、SSTA、超分和蒸馏 | 2026-11-23 核验：基础权重、推理、training/LoRA，以及 720p I2V 稀疏蒸馏和 720p/1080p SR 的权重文件可定位 | 官方总述仍称稀疏/蒸馏将发布，但模型表已链接部分权重；720p T2V 的部分配置仍标 coming soon。文件存在不等于完整流程已复现 | offload 最低约 14 GB；该显存协议不能和 8×H800 SSTA 速度协议混写 | 消费级基线、训练代码、稀疏/蒸馏和 bilingual prompt |
 | Wan2.2 [[10]](#ref-10) | A14B noise-time two-expert + 5B dense TI2V；T2V/I2V/S2V/Animate | 多系列权重和一方推理代码 | A14B 约 27B total、每 step active 约 14B，不是 token-routed MoE；社区 training 不能冒充官方预训练配方 | 5B 官方称约 24 GB；A14B 单卡路线约 80 GB | noise-time specialization、统一 TI2V、语音驱动与角色动画 |
 | SANA-Video / LongSANA [[11]](#ref-11) | block-linear video DiT；短视频与常量状态的长视频 | 2B 权重、推理、LongSANA train/test/weights、RL 入口；SANA-Video 2.0 官方页可核验 5B 720p checkpoint | 2.0 的 14B config/weights 截止日仍 coming soon；25% dense anchor 使严格渐近仍含二次项 | 作者在 H100/5090 等不同协议报告速度，不可横排 | 线性/混合注意力、长上下文、固定状态与部署预算 |
 | SkyReels-V3 [[12]](#ref-12) | multi-reference、video extension、talking avatar | 任务权重与推理脚本 | 作者内评不能当独立质量排名；许可须逐模型卡复核 | 按 task 和 checkpoint 分开核对 | 多参考组合、多镜头续写、长音频数字人 |
@@ -129,6 +131,12 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 | Lumos-1 [[24]](#ref-24) | LLM-style AR + discrete diffusion，图像/视频统一 token | ICLR 2026 代码、checkpoint、SFT 和 fine-tuning | 统一 token 方便研究，不等于当前最高开放画质 |
 | V-JEPA 2.1 / 2-AC [[25]](#ref-25) | masked latent prediction + action-conditioned latent world model | encoder、configs、checkpoints 和 AC 研究入口 | 输出主要是 latent 表征/规划，不是像素视频生成器 |
 
+### 3.3.1 近期补充：Hy-Nomas（2026-11-23 核验）
+
+[Hy-Nomas 技术报告](https://arxiv.org/abs/2610.36729)以多轮文本和相机输入驱动交互式世界生成。[官方代码仓库](https://github.com/Tencent-Hunyuan/Hy-Nomas)列出推理、LoRA 微调及交互演示入口，并指向[模型权重](https://huggingface.co/tencent/Hy-Nomas)和[评测数据](https://huggingface.co/datasets/tencent/Hy-Nomas-Bench)。作者称低显存模式可在单张 RTX 4090 上运行；这是官方配置说明，本仓库尚未下载权重、运行或实测延迟。使用前需分别核对代码、权重、数据及依赖的具体条款和版本，不能由仓库存在推断全部许可或复现性。
+
+本项的入口核验日期独立于本页其他条目的历史冻结日期，不能据此认为其余模型的状态也已刷新。机制与长期交互局限见[交互式世界生成](../docs/tasks/interactive-world-generation.md)。
+
 ### 3.4 研究框架与模型本体
 
 | 工具 | 它解决什么 | 它不替你解决什么 |
@@ -148,8 +156,8 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 
 | 官方入口级别 | 可先考虑的路线 | 关键限定 |
 |---|---|---|
-| 约 6–12 GB | FramePack 低显存路径；MAGI-1 4.5B 量化窗口；CogVideoX 小模型/offload | 往往大量依赖 CPU offload、量化或分块；速度和质量不能与 full precision 直接比较 |
-| 约 14–24 GB | HunyuanVideo-1.5 offload；Wan2.2 TI2V-5B；MAGI-1 4.5B；部分 LTX pipeline | 分辨率、帧数、decoder 和 prompt encoder 会改变峰值；预留 host RAM 和磁盘 |
+| 约 6–12 GB | FramePack 低显存路径；CogVideoX 小模型/offload；**达到 12 GB** 时可考虑 MAGI-1 4.5B 蒸馏 FP8 且 `window_size=1` | 各模型门槛不同；MAGI 的 12 GB 不是 6 GB 配置。offload、量化或分块可能影响速度和质量 |
+| 约 14–24 GB | HunyuanVideo-1.5 offload；部分 LTX pipeline；**达到 24 GB** 时可参考 Wan2.2 TI2V-5B 与 MAGI-1 4.5B 官方配置 | 后两者的官方显存门槛不是 14 GB；分辨率、帧数、decoder 和 text encoder 也会改变峰值，需预留 host RAM 和磁盘 |
 | 约 40–80 GB | Lance、Mochi、Step-Video、Wan A14B、DreamX-World、Matrix 3.5 | 40/80 GB 只是某个官方配置；多任务或长片段可能超过表面数字 |
 | 多张 80 GB | H3 serving、Cosmos Nano/Super、MAGI 24B、Open-Sora 训练 | 同时记录张数、并行策略、互联、dtype 和每卡峰值，不能只写“8 GPU” |
 
@@ -332,21 +340,21 @@ known_gaps: []
 
 <a id="ref-1"></a>[1] MiniMax AI. [MiniMax-H3 official repository](https://github.com/MiniMax-AI/MiniMax-H3); [MiniMax-H3 model collection](https://huggingface.co/MiniMaxAI/MiniMax-H3). Accessed 2026-08-30.
 
-<a id="ref-2"></a>[2] Lightricks. [LTX-2 official repository](https://github.com/Lightricks/LTX-2). Accessed 2026-08-30.
+<a id="ref-2"></a>[2] Lightricks. [LTX-2 official repository](https://github.com/Lightricks/LTX-2). Quick-start and model list checked 2026-11-23.
 
-<a id="ref-3"></a>[3] Lightricks. [LTX-2.5 Community License Agreement](https://github.com/Lightricks/LTX-2/blob/main/LICENSE). Effective 2026-08-11; accessed 2026-08-30.
+<a id="ref-3"></a>[3] Lightricks. [LTX-2.x Community License Agreement](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x), applicable to LTX-2.5 versions released on or after 2026-08-11; checked 2026-11-23. The repository's separate [Apache 2.0 code license](https://github.com/Lightricks/LTX-2/blob/main/LICENSE) does not license the model weights.
 
 <a id="ref-4"></a>[4] NVIDIA. [Cosmos official repository](https://github.com/NVIDIA/cosmos). Accessed 2026-08-30.
 
 <a id="ref-5"></a>[5] NVIDIA. [Cosmos Framework](https://github.com/NVIDIA/cosmos-framework); [Cosmos Hugging Face organization](https://huggingface.co/nvidia). Accessed 2026-08-30.
 
-<a id="ref-6"></a>[6] SandAI. [MAGI-1 official repository](https://github.com/SandAI-org/MAGI-1). Accessed 2026-08-30.
+<a id="ref-6"></a>[6] SandAI. [MAGI-1 official repository](https://github.com/SandAI-org/MAGI-1). Model variants and hardware notes checked 2026-11-23.
 
 <a id="ref-7"></a>[7] ByteDance. [Bernini official repository](https://github.com/bytedance/Bernini). Accessed 2026-08-30.
 
 <a id="ref-8"></a>[8] ByteDance. [Lance official repository](https://github.com/bytedance/Lance). Accessed 2026-08-30.
 
-<a id="ref-9"></a>[9] Tencent Hunyuan. [HunyuanVideo-1.5 official repository](https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5). Accessed 2026-08-30.
+<a id="ref-9"></a>[9] Tencent Hunyuan. [HunyuanVideo-1.5 official repository](https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5). Model list and linked files checked 2026-11-23.
 
 <a id="ref-10"></a>[10] Wan Team. [Wan2.2 official repository](https://github.com/Wan-Video/Wan2.2). Accessed 2026-08-30.
 

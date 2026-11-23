@@ -58,7 +58,7 @@ $U$ 可以把生成帧追加到滑动窗口、更新递归状态，或把历史�
 | **Video frame interpolation（VFI）** | 查询时刻两侧都有真实端点 | 端点之间的帧 | 不属于；它是双侧条件重建 | 用插值结果证明外推能力 |
 | **Future frame synthesis** | 术语本身不限定条件 | 一个或多个“未来”画面 | 只有 past-only 时才与 prediction 同义 | 文本、终点图、pose 或完整轨迹也输入，却仍叫无条件预测 |
 | **Action-conditioned prediction** | 过去观测加未来动作 $a_{T_c:T_c+T_h-1}$ | 动作条件下的未来 | 是预测的条件化子类，规格为 $p(Y\mid X,A)$ | 与被动 $p(Y\mid X)$ 混算；把相关性当干预效应 |
-| **World model** | 状态/观测、动作，常含 reward/termination | 可用于决策的状态转移或观测 | 只有预测进入 planning/control 并验证 utility 时 | 一段逼真视频直接升级成“可规划世界模型” |
+| **World model** | 过去状态/观测；依模型可带动作及 reward/termination | 状态或观测的动态预测 | 可与预测模型重叠；若声明规划或控制能力，须另验证决策效用 | 把一段逼真视频当成动作响应正确或已改善规划的证据 |
 | **Latent state prediction** | 过去像素或 latent | 未来 $z$、token、trajectory | $z_t$ 与未来观测/任务目标有明确定义 | 没有 decoder 或 probe 仍声称像素正确 |
 | **Generative continuation** | 图像/视频前缀，可叠加文本等 | 视觉上合理的后续 | 只在条件规格与真实未来分布匹配时 | 把 prompt adherence、审美或任意续写当预测准确性 |
 
@@ -83,7 +83,7 @@ flowchart LR
     T[真实未来：仅供离线评测] --> E
     E --> V[VP0 短期保真 / VP1 多步稳定]
     E --> D[VP2 分布与校准 / VP3 干预与泛化]
-    E --> C[VP4 独立闭环效用]
+    S --> C[VP4 在独立环境测试闭环效用]
 ```
 
 **图注：** 图示为部署预测与离线评测流程。VP0–VP4 是本章的测试项目编号，与全手册 L0–L7 报告约定分开。真实未来不能作为部署输入；训练期允许使用的后验、教师和目标分支在后文另行说明。
@@ -95,7 +95,7 @@ flowchart LR
 2. 模型预测下一帧或下一块，并把自己的生成结果用于下一次预测。
 3. 随机模型从同一前缀产生 $K$ 个可能未来，再交给评估器。
 4. 真实未来在这张“部署推理 + 离线评价”图中只进入 loss/metric，不能回到当次部署推理；训练期可有另外的 train-only 未来监督路径。
-5. 证据依次从 VP0 单步保真、VP1 多步开环、VP2 分布与校准、VP3 OOD 与干预，上升到 VP4 闭环效用。
+5. VP0–VP4 分别检查单步保真、多步开环、分布与校准、OOD 与干预、闭环效用；它们是可分别开展的证据类别，闭环效用还需要独立环境执行与反馈，不能只由离线真实未来计算。
 
 <a id="2-tensor-rollout"></a>
 
@@ -158,14 +158,7 @@ Self Forcing 用自回归 rollout、KV cache、少步 diffusion 和 stochastic g
 
 ## 3. 建模方法
 
-![图 071：视频预测的五条技术路线及其证据出口](../../assets/imagegen-diagrams/071/diagram.png)
-**顺序化文字替代：**
-
-1. 所有路线都从只含过去的前缀开始。
-2. 确定性像素/变换方法输出一个未来；随机 latent 与 diffusion 输出一个条件分布。
-3. latent/token 路线若解码到像素，就接受像素与分布评价；若不解码，只能接受 representation probe。
-4. decision-aware 路线把预测状态接入规划或控制，接受 success、return、regret 和安全评价。
-5. 多条路线可以组合；例如 latent diffusion 既属于 latent 表示，也属于 score-based 随机建模。
+像素或变换、随机 latent、diffusion 与决策模型描述的是可组合的表示和机制，而非互斥路线。例如 latent diffusion 同时使用潜表示和扩散式建模。若模型输出能解码为像素，可测试像素与视频分布；若只输出状态或特征，则需根据其定义检验状态预测、表征或下游任务，不能直接声称像素预测准确。
 
 ### 3.1 Deterministic pixel 与 transform：先验强、基线仍然重要
 
@@ -177,15 +170,16 @@ Transform 路线不直接从零画下一帧，而是预测如何搬运已观测�
 
 ### 3.2 Stochastic latent：把不可约多未来显式化
 
-Deep Kalman Filters 先把变分推断与非线性 stochastic state transition 接到序列观测，提供了 latent state-space 的通用概率模板 [[8]](#ref-8)。SV2P 把随机 latent variable 加入多帧真实视频预测，同时研究 action-free 与 action-conditioned 设置 [[5]](#ref-5)。SVG 的 learned prior 进一步令每时刻 latent prior 依赖历史，并把 deterministic dynamics 与 stochastic residual 分开 [[6]](#ref-6)。一般目标可写成
+Deep Kalman Filters 先把变分推断与非线性 stochastic state transition 接到序列观测，提供了 latent state-space 的通用概率模板 [[8]](#ref-8)。SV2P 把随机 latent variable 加入多帧真实视频预测，同时研究 action-free 与 action-conditioned 设置 [[5]](#ref-5)。SVG 的 learned prior 进一步令每时刻 latent prior 依赖历史，并把 deterministic dynamics 与 stochastic residual 分开 [[6]](#ref-6)。对定义为 $p_\theta(Y,Z\mid X)=p_\theta(Z\mid X)p_\theta(Y\mid X,Z)$ 的条件潜变量模型，一个通用 ELBO 是
 
 ```math
-\mathbb E_{q_\phi(Z\mid X,Y)}[\log p_\theta(Y\mid X,Z)]
--\sum_t\mathrm{KL}\!\left(q_\phi(z_t\mid X,Y_{\le t})\,\|\,
-p_\theta(z_t\mid X,\hat Y_{<t})\right).
+\mathcal L_{\mathrm{ELBO}}
+=\mathbb E_{q_\phi(Z\mid X,Y)}[\log p_\theta(Y\mid X,Z)]
+-\mathrm{KL}\!\left(q_\phi(Z\mid X,Y)\,\|\,p_\theta(Z\mid X)\right)
+\le\log p_\theta(Y\mid X).
 ```
 
-训练 posterior 看见真实未来，部署 prior 看不见；二者错配、posterior collapse 与 best-of-$K$ 挑样都会让“多样”看起来比实际分布校准更好。至少同时报告 sample-average、best-of-$K$、$K$ 值、样本内/样本间多样性，以及覆盖与准确的权衡。
+具体时序模型可以进一步按时间分解 prior、posterior 和重建项；逐步 KL 的条件与期望必须由该模型的联合分布推导，不能把真实训练历史和生成的 $\hat Y_{<t}$ 随意混用。训练 posterior 可以看真实未来，部署 prior 不能；部署时模型再依据生成历史推进。二者错配、posterior collapse 与 best-of-$K$ 挑样都会让“多样”看起来比实际分布校准更好。至少同时报告 sample-average、best-of-$K$、$K$ 值、样本内/样本间多样性，以及覆盖与准确的权衡。
 
 这条 direct stochastic-future 路线在 2019–2026 又分成 deep hierarchy、fully latent residual dynamics、clockwork/event temporal abstraction 与 object/module latent。categorical RSSM 是共享变分 state-space 数学、但以 action/reward/return 验收的相邻控制支线；LPWM 的 object-particle + latent-action ELBO 是二者的桥接点。严格纳入门、论文协议和 合成分叉方块数据示例 反证实验见[变分随机视频生成](../generative-models/variational-generation.md)。名字里只有 VAE/latent、但没有 future-aware posterior + 不看未来的 deployment prior + KL/ELBO 的系统，不应并入 direct 主线。
 
@@ -289,7 +283,13 @@ a_{t:t+H-1}^*=\arg\max_A\mathbb E\sum_h\gamma^h\hat r_{t+h}.
 - event/state 的 coverage、precision、Brier score、NLL 或 empirical coverage；
 - human pairwise preference，但要随机次序、盲测并报告受试者数/区间。
 
-FVD 只有在 feature extractor、clip length、FPS、resolution、preprocessing 与样本数完全一致时才可横向比较。单条真实未来不可能独自证明多峰分布是否正确。
+FVD 需要在 feature extractor、clip length、FPS、resolution、preprocessing、真实集及样本预算一致的协议下比较；匹配样本数仍不能消除有限样本偏差。所谓 conditional FVD 必须说明如何组织条件：将所有前缀的生成视频混在一起只能比较总体边缘分布，不能自动证明每个前缀的条件分布正确。逐前缀估计又需要足够的真实未来和生成样本；只有一条真实未来时，无法可靠估计该前缀的多峰真实分布。不过，每个前缀只有一次真实结果，并不妨碍在独立测试前缀总体上评估事件概率校准：例如对“未来两秒发生碰撞”记录每个前缀的预测概率与实际结果，再报告 Brier score、分箱可靠性和样本数。这检验的是该测试总体上的聚合校准，不证明每一个前缀的完整条件分布都已识别；稀有事件还需足够样本和分组不确定性。连续状态或 reward 应使用适合其输出形式的指标，不能无定义地套用二元事件的 Brier score。
+
+聚合校准也不等于模型会利用前缀区分风险。假设测试集两类场景数量相同，碰撞频率分别为 10% 和 90%：始终预测 50% 的模型整体上校准，但无法区分两类场景；分别预测 10% 和 90% 的模型也校准，并具有更好的区分能力。按二元 Brier score $\frac1N\sum_i(p_i-y_i)^2$ 计算，这两者的分数分别为 0.25 和 0.09，越低越好。应同时报告合适的基线、按场景分组的校准和不确定性；分组过细时样本不足，不能把噪声当成确定差异。Brier score 同时反映校准与区分能力，相关分解可参考[日本气象厅的概率预报验证说明](https://www.jma.go.jp/jma/jma-eng/jma-center/nwp/outline2013-nwp/pdf/outline2013_Appendix_A.pdf)。
+
+若模型没有直接输出事件概率，而是用每个前缀的 $K$ 次独立生成估计 $\hat p=\text{事件次数}/K$，还要计入有限采样误差。给定模型真实事件概率 $p$ 和测试标签 $y$，对生成采样取期望时，$(\hat p-y)^2$ 的期望比 $(p-y)^2$ 多 $p(1-p)/K$。例如 $p=0.1$、$K=20$ 时，这一额外项为 0.0045。它不是模型必然失校准的证据，也意味着不同 $K$ 的原始 Brier 分数不宜直接比较。应固定并报告 $K$、事件判定器及抽样方法，必要时增加采样或报告采样波动；样本相关或判定器有误时，上述独立二项采样公式不再直接适用。
+
+同样，用有限样本频率代入事件 NLL 时，$\hat p=0$ 且事件实际发生会得到无穷大，即使模型的真实事件概率并非零。例如 $p=0.1$ 时，独立生成 20 次仍有 $0.9^{20}\approx12.2\%$ 的概率一次都未采到该事件。将概率截断或平滑可以得到有限数值，但会改变评分并引入依赖规则的偏差；必须公开 $K$、平滑或截断参数及零计数比例，不能将它称为模型精确的 NLL。稀有事件应增加样本并检查估计不确定性；若模型可直接计算事件概率，也应区分直接概率与从视频采样得到的近似。
 
 <a id="l3ood"></a>
 

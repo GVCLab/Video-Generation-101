@@ -27,9 +27,10 @@ $h_t$ 可以是 LSTM feature map、Transformer KV、deterministic–stochastic s
 | **递归状态更新** | 同一更新器反复把旧状态与新输入变成新状态 | ConvLSTM、RSSM、rolling KV、压缩历史 | 不必显式给出概率分解，也不保证因果正确 |
 | **自回归概率分解** | $p(y_{1:K}\mid c)=\prod_k p(y_k\mid y_{\lt k},c)$ | token、frame、set 或 chunk AR | 不要求 RNN；当前单元内部仍可双向联合去噪 |
 | **因果访问** | 提交第 $k$ 个单元前不读取未来的干净单元 | causal mask、只保留已提交 KV | 只是信息约束，不等于因果推断、可干预动力学或流式服务 |
-| **流式与 deadline** | 全片结束前持续发出结果；每个 deadline 前完成生成、解码与传输 | rolling window、KV cache、异步 VAE | 平均 FPS、论文中的 causal 或“无限长”都不能单独证明 |
+| **流式输出** | 全片结束前持续发出可播放结果 | rolling window、KV cache、异步 VAE | 不自动满足目标播放速度或 deadline |
+| **实时 deadline** | 在声明的负载和缓冲策略下满足播放时限 | 端到端调度、缓冲与恢复 | 平均 FPS、论文中的 causal 或“无限长”都不能单独证明 |
 
-还要明确两个不同的时间刻度：外层的 **commit** 决定何时把一帧或一块变成不可回看的历史；内层的 diffusion/flow solver step 只是在求一个条件样本。做了 20 次去噪，不等于时间向前递归了 20 帧。严格 token/frame/chunk AR 的进一步分类见[自回归生成](autoregressive-generation.md)，系统期限和缓存账本见[因果流式生成](causal-streaming-generation.md)。
+还要明确两个不同的时间刻度：外层的 **commit** 决定何时把一帧或一块纳入已提交的历史；内层的 diffusion/flow solver step 只是在求一个条件样本。已提交内容是否允许修订需由协议声明。做了 20 次去噪，不等于时间向前递归了 20 帧。严格 token/frame/chunk AR 的进一步分类见[自回归生成](autoregressive-generation.md)，系统期限和缓存账本见[因果流式生成](causal-streaming-generation.md)。
 
 ![现代视频基础系统六层堆栈：数据与治理进入连续 latent 或离散 token 表示，生成骨干在全序列双向去噪与滚动帧/块递归之间选择；后训练可叠加偏好对齐、self/causal forcing、蒸馏或判别器，之后解码、超分、音频同步并部署验收；图中特别区分递归状态更新与 loss，以及 GAN 生成器、codec 对抗损失和对抗蒸馏三种角色。](../../assets/diagrams/modern-video-foundation-system-stack.png)
 
@@ -41,13 +42,19 @@ $h_t$ 可以是 LSTM feature map、Transformer KV、deterministic–stochastic s
 
 ## 2. 递归预测接口
 
-![图 026：递归视频预测的共同 rollout 外壳与四类条件头](../../assets/imagegen-diagrams/026/diagram.png)
-**图的顺序化文字替代：**
+```mermaid
+flowchart LR
+    H[旧状态] --> U[状态更新]
+    X[观测或已生成历史] --> U
+    A[动作与其他条件] --> U
+    U -->|保存新状态| H
+    U --> G[条件预测头]
+    G --> Y[预测帧、latent 或 chunk]
+    Y -->|open-loop 反馈| X
+    O[环境新观测] -.闭环更新.-> X
+```
 
-1. 已观测帧或 latent、动作和旧状态共同进入状态更新器。
-2. 新状态可连接直接像素/运动变换、随机 latent、normalizing flow 或 diffusion 条件头。
-3. 条件头生成一个明确的提交单元：一帧、一个 latent block 或一个视频 chunk。
-4. open-loop 预测把已提交结果反馈为下一步历史；交互式系统还可在环境执行后读入真实新观测，重新锚定状态。
+条件预测头可以采用像素或运动变换、随机 latent、normalizing flow、diffusion 等不同机制，具体组合由模型决定。open-loop 将生成结果反馈为历史；闭环系统还可以读取环境新观测更新状态，不能把生成反馈和真实观测混为一谈。
 
 因此“递归 VAE”“递归 GAN”“逐帧 diffusion”并不矛盾：递归规定外层状态和反馈，VAE/GAN/flow/diffusion 规定每步怎样表示或学习条件分布。以下路线按这个机制层组织，而不是把论文名称排成互斥家族。
 
@@ -226,13 +233,13 @@ Self Forcing 则真正把生成结果提交为下一步训练历史，但论文�
 
 ## 10. 准确性、多样性与潜变量使用
 
-随机未来没有单一“准确答案”。只报 PSNR/SSIM 会奖励接近条件均值的保守预测；只报 FVD 或挑最好样本会隐藏条件错误与低概率失败。建议固定每个历史的采样数 $N$，同时报告：
+随机未来没有单一“准确答案”。以像素 MSE 训练确定性预测器时，其总体最优解是条件均值，多种运动模式的平均可能显得模糊；PSNR 是单次 MSE 的单调变换，但**平均 PSNR 的最优解不一定是条件均值**，SSIM 也没有这一等价关系。这些单参考指标可能偏好与记录未来接近的保守结果，却不能说明是否覆盖其他合理未来。只报 FVD 或挑最好样本同样会隐藏条件错误与低概率失败。建议固定每个历史的采样数 $N$，同时报告：
 
 - **单样本 fidelity**：每个样本与真实未来的感知/结构/任务误差分布；
 - **diversity**：同一历史不同样本间的 feature/trajectory 距离，并排除纯像素闪烁；
 - **coverage**：对有多条标注未来、可控模拟器或离散事件标签的数据，检查模式召回；
 - **calibration**：模型给高概率的事件是否更常发生，区分 aleatoric 与模型未知；
-- **average-of-$N$ 与 best-of-$N$**：前者是典型采样，后者只作为搜索上限且必须注明 $N$；
+- **average-of-$N$ 与 best-of-$N$**：前者是 $N$ 个样本指标的经验均值，不保证代表中位数或失败尾部；后者是利用真实未来选出的 oracle 搜索上限，必须注明 $N$，不能直接视作可部署的选择性能；
 - **latent intervention**：固定历史、动作与外部 noise，只重采样/置换特定 $z_t$，检查事件变化是否稳定、可解释且随时间一致。
 
 所有模型必须用相同 $N$、相同条件与相同筛选规则。若 GAN 路线只展示人工选择样本、VAE 路线只报 best-of-100、flow 路线只报 likelihood，三者没有进入同一个比较问题。
@@ -241,14 +248,16 @@ Self Forcing 则真正把生成结果提交为下一步训练历史，但论文�
 
 ## 11. 动作条件与规划
 
-![图 027：动作干预与闭环规划的最小证据循环](../../assets/imagegen-diagrams/027/diagram.png)
-**图的顺序化文字替代：**
+```mermaid
+flowchart LR
+    O[环境观测与状态估计] --> P[模型中比较候选动作序列]
+    P --> A[执行选定序列的第一步]
+    A --> E[环境反馈新观测与结果]
+    E --> O
+    E --> V[记录任务、约束与时延]
+```
 
-1. 从相同初始状态复制试验，只改变动作，并固定其他条件与随机种子。
-2. 预测器分别 rollout 动作、反向动作和 no-op；评测器与真实执行或保真模拟器结果比较动作效应的方向、时序和幅度。
-3. 规划器在预测模型中比较候选动作序列，但每轮只向环境执行第一步。
-4. 环境返回真实新观测，预测器更新 belief，再规划下一步。
-5. 全程记录任务成功、碰撞/约束违反、模型不确定性、规划器利用模型漏洞的失败，以及端到端决策 deadline。
+这是一种每轮执行一步的滚动规划方案；其他闭环控制器也可能执行多步或按事件重新规划。动作效应需另做配对干预：尽可能保持初始状态和其他条件一致，比较目标动作、反向动作与 no-op，并与真实执行或经过验证的模拟器比较方向、时序和幅度。对随机系统应重复不同种子；共享随机数可减少配对比较的方差，但本身不能证明真实物理因果关系。
 
 动作证据至少包含 paired intervention、held-out action sequence、no-op/反向动作和作用时延。只比较两个不同自然视频无法隔离动作；只证明像素随控制量变化也无法证明变化方向正确。Finn 等人的 action-conditioned prediction [[2]](#ref-2)、Ebert 等人的 visual MPC [[22]](#ref-22)与 PlaNet 的 latent planning [[12]](#ref-12)提供了从预测到决策的三种早期证据，但结论都绑定各自机器人/模拟任务。
 

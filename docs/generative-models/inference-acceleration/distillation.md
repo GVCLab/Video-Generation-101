@@ -21,7 +21,7 @@
 | B | 作者发布的 arXiv 论文或技术报告 | 新方法、作者提供的消融实验和局限性 | 同行评审结论、脱离实验条件的推广 |
 | C | 官方项目页或实现 | checkpoint、配置与实现可用性 | 仅凭 README 中的描述判断质量或速度 |
 
-截至上述日期，直接针对视频的研究主要发表于 2024–2026 年，实验多围绕少数开源视频教师模型和 VBench 类指标展开，因此结论对其他模型与任务的适用性仍需检验。
+原资料主要覆盖至 2026-09-02，AnyFlow 的发表状态另于 2026-11-23 核验。直接针对视频的研究多围绕少数开源视频教师模型和 VBench 类指标展开，因此结论对其他模型与任务的适用性仍需检验。
 
 ## 2. 计算口径
 
@@ -54,7 +54,7 @@ Consistency Models 改变了监督对象：同一 probability-flow ODE 轨迹上
 
 ### 3.2 2024：图像目标迁移到视频，并出现视频特有修正
 
-DMD 不要求逐样本复制教师模型的轨迹，而是利用 target score 与 fake/student score 之差，使学生模型的生成分布接近数据分布；DMD2 在此基础上加入 on-policy 生成数据、双时间尺度更新和 GAN loss [[6]](#ref-6) [[7]](#ref-7)。两项工作为后续视频分布蒸馏提供了重要基础，但其原始实验主要面向图像，尚不足以说明视频运动能够得到同等程度的保持。
+DMD 的分布匹配项不要求逐步复制教师轨迹，而是利用教师所代表的目标 score 与 fake/student score 之差，推动学生的生成分布接近**教师生成分布**。原始方法还加入配对回归项来约束多步教师输出的大尺度结构；因此不能说整个训练完全没有逐样本监督。教师本身只是数据分布的近似，匹配教师也不自动保证匹配真实数据。DMD2 在此基础上加入 on-policy 生成数据、双时间尺度更新和 GAN loss [[6]](#ref-6) [[7]](#ref-7)。两项工作为后续视频分布蒸馏提供了重要基础，但其原始实验主要面向图像，尚不足以说明视频运动能够得到同等程度的保持。
 
 T2V-Turbo 将多种可微奖励直接引入视频一致性蒸馏，并在原文的实验设置下比较了 4 步模型与 50 步 DDIM 教师模型 [[8]](#ref-8)。Motion Consistency Model 则将运动蒸馏与单帧外观增强分开处理，并混合来自不同质量域的轨迹，以缓解图像蒸馏目标直接迁移到视频时外观监督与运动监督之间的冲突 [[9]](#ref-9)。
 
@@ -78,7 +78,7 @@ Adversarial Self-Distillation 以 $n$ 步学生模型和 $(n+1)$ 步自教师模
 
 FastLightGen 联合考虑采样步数与模型规模：先识别并动态剪除不重要的模块，再配置强、弱教师模型与 fake model 进行细粒度分布匹配。论文在 HunyuanVideo 和 Wan 系列模型的实验中重点报告了 4 步生成与 30% 参数剪枝的组合结果 [[19]](#ref-19)。该结果反映的是联合优化后在质量与效率之间的权衡，无法将整体收益分别归因于蒸馏和剪枝。
 
-AnyFlow 将 endpoint consistency 扩展为任意区间 $z_t\rightarrow z_r$ 的 flow-map transition，并通过 on-policy backward simulation，使同一视频模型能够使用不同推理步数，且生成质量有望随步数增加继续改善 [[21]](#ref-21)。截至本章更新日期，该工作仍为作者预印本。其结果提示，在固定 1–4 步设置下表现最优的学生模型，增加测试时采样步数后未必继续受益。
+AnyFlow 将 endpoint consistency 扩展为任意区间 $z_t\rightarrow z_r$ 的 flow-map transition，并通过 on-policy backward simulation，使同一视频模型能够使用不同推理步数，且生成质量有望随步数增加继续改善 [[21]](#ref-21)。该工作于 2026-09-15 在 ECCV 2026 论文集中在线发表；具体效果仍是作者协议内的实验结果。其结果提示，在固定 1–4 步设置下表现最优的学生模型，增加测试时采样步数后未必继续受益。
 
 ## 4. 方法比较
 
@@ -123,7 +123,7 @@ Shortcut Models 代表“以 desired step size 为输入”的可变步长目标
 | Phased DMD [[17]](#ref-17) | 分区间 progressive DMD + score matching | 是 | few-step；原文实验包括 Wan2.2-28B | 区间路由与训练复杂度 | A |
 | ASD [[18]](#ref-18) | $n$ 步 student / $(n+1)$ 步自教师对抗蒸馏 | 是 | 1-step causal video | 任意时长 rollout 尚未验证 | A |
 | FastLightGen [[19]](#ref-19) | block pruning + step-and-size co-distillation | 是 | 原文联合使用 4-step 与 30% pruning | 收益归因耦合、硬件迁移 | A |
-| AnyFlow [[21]](#ref-21) | 任意区间 flow-map、on-policy simulation | 是 | any-step；原文实验覆盖 1.3B–14B 模型 | 仍待同行评审与独立复现 | B |
+| AnyFlow [[21]](#ref-21) | 任意区间 flow-map、on-policy simulation | 是 | any-step；原文实验覆盖 1.3B–14B 模型 | 跨协议泛化与独立复现仍需验证 | A |
 
 只有在完整 denoiser 调用的定义一致时，表中的 NFE 才能直接比较。TMD 的轻量内层更新、CausVid 的因果生成与 KV 路径，以及 FastLightGen 的小模型前向都会改变单次调用成本，因此不能仅按采样步数排列速度高低。
 
@@ -234,4 +234,4 @@ cold/warm p50/p95 latency; peak VRAM; throughput; TTFF if streaming
 
 <a id="ref-20"></a>[20] [One Step Diffusion via Shortcut Models](https://proceedings.iclr.cc/paper_files/paper/2025/hash/559a0998fab1d19b80e7e43a5852401c-Abstract-Conference.html). Kevin Frans, Danijar Hafner, Sergey Levine, Pieter Abbeel. ICLR. 2025.
 
-<a id="ref-21"></a>[21] [AnyFlow: Any-Step Video Diffusion Model with On-Policy Flow Map Distillation](https://arxiv.org/abs/2605.13724). Yuchao Gu et al. Author preprint. 2026.
+<a id="ref-21"></a>[21] [AnyFlow: Any-Step Video Diffusion Model with On-Policy Flow Map Distillation](https://link.springer.com/chapter/10.1007/978-3-032-37235-2_10). Yuchao Gu et al. ECCV. 2026. [作者预印本](https://arxiv.org/abs/2605.13724)。

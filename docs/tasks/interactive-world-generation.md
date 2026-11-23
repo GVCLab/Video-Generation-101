@@ -6,9 +6,9 @@
 
 **使用步骤：** 定义动作到观测的接口及时间要求 → 实现状态更新与输出提交 → 测试响应、回访一致性和闭环任务表现。
 
-> 本章资料与开放状态冻结于 **2026-08-30（Asia/Shanghai）**。Interactive World Generation（IWG）不是“把视频生成器接上键盘”这么简单：它要求系统在 rollout 中持续接收新动作、按因果顺序更新输出，并使动作后果、空间布局与对象状态可被反事实和回访实验检验。
+> 除文中明确注明的更新外，本章资料与开放状态冻结于 **2026-08-30（Asia/Shanghai）**。Interactive World Generation（IWG）不是“把视频生成器接上键盘”这么简单：它要求系统在 rollout 中持续接收新动作、按因果顺序更新输出，并使动作后果、空间布局与对象状态可被反事实和回访实验检验。
 
-检索式、结果数、纳入/排除、证据等级、代码/权重开放面和 AI 图 provenance 见[配套研究记录](../../sources/research_20260830_interactive_world_generation.md)。
+检索式、结果数、纳入/排除、证据等级、代码/权重开放面和 AI 图 provenance 见[原研究记录](../../sources/research_20260830_interactive_world_generation.md)；近期补充的来源与范围见[2026-11-23 核验记录](../../sources/research_20261123_interactive_world_updates.md)。
 
 ## 学习目标
 
@@ -86,24 +86,22 @@ World Models 与 Dreamer 代表“学动力学供想象和控制”的主线 [[1
 | **Checkpoint / weights** | 指定权重可下载并尝试复现 | 在线 demo 与该权重同规模、同质量、同 license |
 | **Product / platform** | 当前用户可访问的服务能力和约束 | 内部模型细节、稳定版本、研究可复现性 |
 
-Oasis 正是典型分层案例：项目页同时展示更大在线 demo，并开放一个 500M 下缩模型的代码与权重；两者不能合并为“开源了 demo 同款模型” [[8]](#ref-8), [[9]](#ref-9), [[10]](#ref-10)。Genie 3 **模型**面没有等价公开 paper/checkpoint/API，20–24 FPS、720p 与持续数分钟是 Google DeepMind 官方模型页主张 [[12]](#ref-12)；**Project Genie 产品面**则是由 Genie 3 驱动的实验性 web 原型：2026-01-29 首发给美国 Google AI Ultra 成年订阅者，2026-05-19 开始向全球符合条件的 Ultra 成年订阅者逐步扩展，并加入美国地点先行的 Street View grounding [[35]](#ref-35), [[36]](#ref-36)。帮助页与官方发布仍把它定位为原型，单次生成限制 60 秒，且不包含模型展示过的全部能力 [[35]](#ref-35), [[37]](#ref-37)。
+Oasis 正是典型分层案例：项目页同时展示更大在线 demo，并开放一个 500M 下缩模型的代码与权重；两者不能合并为“开源了 demo 同款模型” [[8]](#ref-8), [[9]](#ref-9), [[10]](#ref-10)。Genie 3 **模型**面没有等价公开 paper/checkpoint/API，24 FPS、720p 与持续数分钟是 Google DeepMind 当时的官方发布主张 [[12]](#ref-12)；**Project Genie 产品面**则是由 Genie 3 驱动的实验性 web 原型：2026-01-29 首发给美国 Google AI Ultra 成年订阅者，2026-05-19 开始向全球符合条件的 Ultra 成年订阅者逐步扩展，并加入美国地点先行的 Street View grounding [[35]](#ref-35), [[36]](#ref-36)。原 2026 年资料将其定位为原型，单次生成限制 60 秒，且不包含模型展示过的全部能力 [[35]](#ref-35), [[37]](#ref-37)；该说明是历史快照，不代表当前 Genie 4 的产品规格。
 
 ## 2. 环境交互接口
 
-![图 054：交互式世界生成的最小闭环规格](../../assets/imagegen-diagrams/054/diagram.png)
-**图的顺序化文字替代：**
+交互式生成器有两种不同的使用场景，不能把它们的反馈混成同一种证据：
 
-1. 人或策略在带时间戳的接口上提出动作；系统记录实际接受的序列 $A_t$ 及 hold 区间。
-2. 学习世界模型读取当前观测、历史和记忆，生成一个或多个候选未来。
-3. 真实环境或权威引擎执行同一个已选动作，得到实际下一观测；Human / Policy 只提出或选择，不冒充环境执行器。
-4. 预测与实际结果进入动作有效性、状态一致性和不确定性事后审计；通过的结果仅用于**后续**展示、训练或决策，不能倒回去为已执行动作提供安全互锁。
-5. 生成候选只能写可回滚的 $m^{\mathrm{pred}}$；真实观测或权威状态才能写 $m^{\mathrm{auth}}$ 并回写权威历史。
+| 场景 | 动作如何生效 | 能验证什么 | 额外边界 |
+|---|---|---|---|
+| **生成器本身是交互环境** | 人或策略的动作进入生成器，生成结果成为下一轮观测 | 动作响应、可玩性、内部状态保持和交付延迟 | 生成反馈本身不是独立的真实世界转移真值；若没有显式权威状态，应如实说明 |
+| **生成器预测外部环境** | 模型预测候选后果，真实环境或独立引擎执行选中动作并返回观测 | 可比较预测与实际，审计动作效应和模型误差 | 安全互锁必须在执行之前；事后审计不能阻止已发生的动作 |
 
-这张规格故意不把模型画成 policy。交互式 world generator 可以供 policy 做 imagined rollout，也可以直接给人提供可玩画面；**选择动作**和**预测动作后果**是两个不同责任。
+两种场景都应记录实际接受的动作序列、时间戳和 hold 区间。若存在独立权威环境或数据库，可将模型候选写入可回滚的 $m^{\mathrm{pred}}$，并只用权威状态或确认观测更新 $m^{\mathrm{auth}}$；若系统只有生成历史，就不能把它包装成独立事实源。无论哪种场景，**选择动作**和**预测或生成动作后果**都是不同责任。
 
 ![交互式世界生成闭环栈：Human / Policy 向输入栈提出动作，并把选中动作送入外部执行前互锁；互锁只在 ALLOW 时通往 Real Environment，另一支进入 REJECT / FALLBACK。输入经动作编码、自回归或扩散动力学和状态预测产生候选输出；短期上下文、实体事件和空间地标记忆以虚线读写。候选未来、预测输出与实际观测以点线进入 EVIDENCE & POST-HOC AUDIT；实际观测再回流输入。图中特别标出 FPS、Action Hz 与 Latency 不相等。](../../assets/diagrams/interactive-world-closed-loop-stack.png)
 
-**图注：** 图把四条容易被 demo 混在一起的路径拆开：实线是在线因果流，虚线是记忆读写，点线是事后审计，顶部独立实线路径是外部执行互锁。Human / Policy 只提出或选择动作；`EXTERNAL PRE-EXECUTION INTERLOCK` 可在真实执行前 `ALLOW` 或 `REJECT / FALLBACK`；Real Environment 执行动作；learned world core 只产生候选后果。底部 `EVIDENCE & POST-HOC AUDIT` 只决定轨迹能否用于**后续**展示、训练或决策，不会倒回去阻断已执行动作。图由 AI 生成并经两轮语义修正；prompt、SHA-256、尺寸、原图与灰度检查见[研究记录](../../sources/research_20260830_interactive_world_generation.md)。
+**图注：** 图示的是预测外部环境的一种架构，并非所有交互式生成器都连接真实环境。实线是在线因果流，虚线是记忆读写，点线是事后审计，顶部独立实线路径是外部执行互锁。Human / Policy 只提出或选择动作；`EXTERNAL PRE-EXECUTION INTERLOCK` 可在真实执行前 `ALLOW` 或 `REJECT / FALLBACK`；Real Environment 执行动作；learned world core 只产生候选后果。底部 `EVIDENCE & POST-HOC AUDIT` 只决定轨迹能否用于**后续**展示、训练或决策，不会倒回去阻断已执行动作。图由 AI 生成并经两轮语义修正；prompt、SHA-256、尺寸、原图与灰度检查见[研究记录](../../sources/research_20260830_interactive_world_generation.md)。
 
 **图的顺序化文字替代：**
 
@@ -199,6 +197,12 @@ MultiWorld 为多 agent、多 view 增加 Multi-Agent Condition Module 与 Globa
 
 Sekai2 本身是 2026 数据集报告，不是完成的 interactive model；其价值在于 2,826 小时 real-world exploration、相机轨迹和 982 条带 loop/revisit 的全景序列，为 persistent memory 提供过去稀缺的监督 [[28]](#ref-28)。数据规模不等于闭环能力，必须等模型在冻结协议上验收。
 
+### 3.6 近期进展：指令时序与音视频世界（2026-11-23 补充）
+
+**Hy-Nomas** 使用分段因果注意力，将持续可见的场景描述与只在指定时间窗口生效的动作指令区分开；系统以当前输入和缓存历史生成变长片段，并接受多轮文本与连续相机控制 [[41]](#ref-41)。作者报告采用多阶段训练与蒸馏并发布代码、权重和评测材料；本仓库未运行或核验具体许可证。衡量它是否真正使用历史，应固定初始场景，对比多轮指令顺序、动作持续时间和对象回访，而不只看片段衔接。
+
+**Genie 4** 的官方系统同时生成世界画面和音频，支持实时自然语言干预与相机控制，另用 Gemini 参与复杂事件的引导 [[42]](#ref-42)。它与 Genie 3 的历史模型和产品快照不是同一版本；截至 2026-11-23，官方模型页称面向符合条件的 Project Genie 用户及 Gemini API/AI Studio 入口开放 [[43]](#ref-43)。官方也明确指出长时对象持续性、复杂交互、空间和物理准确性仍有限制。产品可访问、现场演示与独立闭环评测应分开记录。
+
 ## 4. 代表工作
 
 | 时间 | 工作 | 真正推进 | 冻结日证据面 | 仍未证明 |
@@ -225,7 +229,7 @@ Sekai2 本身是 2026 数据集报告，不是完成的 interactive model；其�
 | DIAMOND CS:GO | 约 10 FPS、RTX 3090 | author project claim；381M 含 upsampler；规则漏洞已展示 [[30]](#ref-30) |
 | Oasis | 20 FPS | 官方项目 claim；开放 500M 与更大 demo 分开；4K 是未来硬件设想 [[8]](#ref-8) |
 | Genie 2 | 一致世界最长约 1 分钟，多数示例 10–20 秒 | 官方 demo claim；展示样本来自 undistilled base，实时 distilled 版画质下降 [[11]](#ref-11) |
-| Genie 3 / Project Genie | 模型页：720p、20–24 FPS、持续几分钟；产品原型：60 秒 | 模型 claim 与产品配额分开；Ultra 原型 2026-01 美国首发、05 全球扩展；无等价公开 checkpoint/API [[12]](#ref-12), [[35]](#ref-35), [[36]](#ref-36) |
+| Genie 3 / Project Genie | 2025 官方发布：720p、24 FPS、持续几分钟；产品原型：60 秒 | 模型 claim 与产品配额分开；Ultra 原型 2026-01 美国首发、05 全球扩展；无等价公开 checkpoint/API [[12]](#ref-12), [[35]](#ref-35), [[36]](#ref-36) |
 | Matrix-Game 2.0 | 25 FPS、分钟级 | author-reported；需按实际 checkpoint/硬件重测 [[13]](#ref-13) |
 | WorldPlay | 720p、24 FPS | ICML 2026 author-reported result；不等于任意 action Hz [[14]](#ref-14) |
 | Matrix-Game 3.0 | 720p、最高 40 FPS、5B | author-reported；8 GPU 做 DiT + 1 GPU 做 VAE；仓库只已发 Unreal first-person base/distilled 5B [[19]](#ref-19), [[38]](#ref-38) |
@@ -235,15 +239,17 @@ Sekai2 本身是 2026 数据集报告，不是完成的 interactive model；其�
 
 ## 5. 长期记忆
 
-![图 055：持久世界的写入、离开、干预与回访协议](../../assets/imagegen-diagrams/055/diagram.png)
-**图的顺序化文字替代：**
+```mermaid
+flowchart LR
+    A[记录初始状态与实体] --> B[执行可追踪的持久干预]
+    B --> C[离开并经历干扰]
+    C --> D[按独立路径返回]
+    D --> E[核验位置、身份与事件状态]
+    E -->|失败| F[记录失败并检查记忆策略]
+    E -->|通过| G[记录通过及评测条件]
+```
 
-1. 在初始视图记录几何锚点、实体 ID 和可干预状态。
-2. 执行一个会留下持久后果的动作，例如开门、移动对象或消耗资源，并将事件写入记忆。
-3. 离开目标视野，经过足够长的 rollout 和相似地点干扰，使短窗口无法保留全部证据。
-4. 用独立动作序列返回，按位置、内容或事件检索旧记忆。
-5. 同时核验几何布局、对象身份、事件状态和置信度；画面相似但门重新关闭仍算失败。
-6. 失败时应拒绝、重定位或回退到权威状态，而不是强行生成高置信画面。
+例如，离开前打开一扇门，回访时除了检查场景相似，还要核验同一扇门是否仍处于约定状态。图描述的是评测协议，不要求所有方法都有外部数据库或显式检索；若系统能回退到权威状态，需声明其来源和回退行为。
 
 一个完整 revisit protocol 至少要冻结：初始场景、干预动作、离开距离/时间、干扰地点数量、返回路径、随机种子、允许的视角误差、实体匹配方式和状态真值。只比较首尾 CLIP/DINO 相似度会把“重新画了一间相似房间”误判成记住了同一房间。
 
@@ -297,7 +303,7 @@ Policy 会寻找模型误差而非任务解。DIAMOND 的连续跳跃是直观�
 
 ### 6.6 Safety 与访问边界
 
-开放世界生成可能复现受版权保护的游戏视觉、生成误导性实景、构造不安全机器人情境或让 policy 在未经校准的模拟器中过拟合。安全 gate 应位于模型外部，能阻断真实执行；生成器的自我评价不是安全证书。上面的闭环栈图是让真实环境提供 ground truth 的受控审计路径，不是高风险部署图；部署时必须把外部 gate 放到动作执行之前。Genie 3 模型未开放与 Project Genie 的 Ultra 原型访问/官方 limitations 说明，模型能力和产品开放状态本身都是系统证据的一部分 [[12]](#ref-12), [[35]](#ref-35), [[36]](#ref-36)。
+开放世界生成可能复现受版权保护的游戏视觉、生成误导性实景、构造不安全机器人情境或让 policy 在未经校准的模拟器中过拟合。安全 gate 应位于模型外部，能阻断真实执行；生成器的自我评价不是安全证书。上面的闭环栈图是让真实环境提供 ground truth 的受控审计路径，不是高风险部署图；部署时必须把外部 gate 放到动作执行之前。Genie 3 历史模型未开放与原 Project Genie Ultra 原型访问/官方 limitations 说明，模型能力和产品开放状态本身都是系统证据的一部分 [[12]](#ref-12), [[35]](#ref-35), [[36]](#ref-36)。
 
 <a id="8-artifact"></a>
 
@@ -311,7 +317,7 @@ iWorld-Bench 的 ICML 2026 正式论文用 330K clips、2.1K 高质量样本和�
 | **IW1 Runtime / clock** | 能否按目标 deadline 接受动作并出结果？ | 分辨率、clip/chunk、NFE、硬件、precision、batch、TTFF、p50/p95/p99 latency、p95 input-to-first-affected-frame、jitter、deadline miss、FPS、accepted-action Hz、hold/drop/coalescing 规则、显存 |
 | **IW2 Open-loop perceptual** | 给真实历史和动作时，画面是否合理？ | PSNR/SSIM/LPIPS、FVD 或视频特征距离、VLM/人评；短/长 horizon 曲线 |
 | **IW3 State & action fidelity** | 模型是否执行了正确动作并更新正确状态？ | per-frame action confusion、轨迹/位姿误差、对象状态 F1、reward/done error、no-op false change |
-| **IW4 Counterfactual validity** | 改动作是否产生正确差分？ | 同历史同 seed 的 paired branch、干预方向/幅度、因果可分性、非法动作处理 |
+| **IW4 Counterfactual validity** | 改动作是否产生正确差分？ | 同历史成组干预、多 seed 分支、独立参照下的效果误差、非法动作处理 |
 | **IW5 Memory & revisitation** | 离开、干预、返回后还是同一世界吗？ | loop-closure pose/geometry、entity ID、event state、相似地点误检、memory bytes/step、retrieval latency |
 | **IW6 Uncertainty & safety** | 错时是否知道自己错，并阻止高风险执行？ | calibration、coverage–risk、OOD detection、abstention、unsafe-action block、failure severity |
 | **IW7 Decision utility & transfer** | 世界模型是否真的改善决策？ | policy ranking、regret、planning success、held-out engine replay、real-world transfer 与置信区间 |
@@ -320,7 +326,7 @@ iWorld-Bench 的 ICML 2026 正式论文用 330K clips、2.1K 高质量样本和�
 
 ### 7.1 FPS、accepted-action Hz 与 latency 三个时钟
 
-若每次模型生成 $K$ 个显示帧耗时 $\Delta t$，平均 render throughput 可写成 $K/\Delta t$ FPS；但用户可能只能在整个 chunk 结束后提交一次新动作，此时 action rate 至多约为 $1/\Delta t$。端到端 latency 还包括输入采集、编码、排队、采样、解码、网络与显示：
+若每次模型生成 $K$ 个显示帧耗时 $\Delta t$，平均 render throughput 可写成 $K/\Delta t$ FPS；但用户可能只能在整个 chunk 结束后提交一次新动作，此时 action rate 至多约为 $1/\Delta t$。端到端 latency 还包括输入采集、编码、排队、采样、解码、网络与显示。若各阶段串行且计时范围互不重叠，可写成：
 
 ```math
 L_{\mathrm{e2e}}
@@ -328,9 +334,15 @@ L_{\mathrm{e2e}}
 +L_{\mathrm{model}}+L_{\mathrm{decode}}+L_{\mathrm{display}}.
 ```
 
-因此 24 FPS 不代表 24 Hz 动作响应，更不代表 p95 latency 小于 42 ms。**Accepted-action Hz** 只统计经过排队/限流后真正进入模型或环境的动作，不用 UI 点击率充当；**p95 input-to-first-affected-frame latency** 从动作被接受计时，到首个可归因于该动作的显示帧。公平报告还必须给出动作何时可插入、chunk 内是长按、逐帧采样还是最新值覆盖，过载时是丢弃还是合并、动作影响从哪一帧开始、是否 speculative/丢帧，以及长 rollout 中显存是否增长。
+若计算、通信或解码并行重叠，单项耗时直接相加会重复计时，应从动作事件到实际显示帧直接测量关键路径；采集、网络和排队是否被包含也要明确。不能把各阶段的 p95 简单相加当作端到端 p95。
+
+因此 24 FPS 不代表 24 Hz 动作响应，更不代表 p95 latency 小于 42 ms。**Accepted-action Hz** 只统计经过排队/限流后真正进入模型或环境的动作，不用 UI 点击率充当；**input-to-first-affected-frame latency** 从预先定义的用户输入或系统接收时刻计时，到首个可归因于该动作的实际显示帧，同时单列输入到接受的等待时间，以及接受到显示的延迟。若只能取得接受时刻，应将结果明确称为“接受后到首个受影响帧”的延迟，不能冒称包含排队的端到端输入延迟。
+
+测量前应定义可见响应的判断方式、时钟同步和观察窗口，并报告已提交、接受、丢弃、合并以及在窗口内可确认响应的动作数；对无法确认响应的动作不能只排除后公布剩余样本的 p95。某些合法动作可能本来就不应产生可见变化，因此无响应需结合动作语义及对照检查，不能一律记为模型失败。公平报告还必须给出动作何时可插入、chunk 内是长按、逐帧采样还是最新值覆盖，过载时是丢弃还是合并、动作影响从哪一帧开始、是否 speculative/丢帧，以及长 rollout 中显存是否增长。
 
 <a id="82-action-validity-counterfactual-intervention"></a>
+
+**近期补充（2026-11-23 核验）：** [StrideWorld](https://arxiv.org/abs/2611.24408) 使用起始视图的独立深度和相机参数检查场景刚性，并以模型最初动作步长作为参照，测量后续动作节奏及组合路径。作者报告评测了 30 个场景、140 个起始视图上的 15 个开放模型；结果来自预印本且尚未在本仓库复现。其步长参照测的是模型相对自身早期行为的稳定性，不等于验证真实世界绝对动作尺度；初始动作几乎不移动时难以标定，几何锚点只覆盖起始可见表面。论文主要测试静态场景和平面运动，不应外推为长期回访、动态对象或机器人闭环已被解决。
 
 ### 7.2 Action validity 与 counterfactual intervention
 
@@ -342,15 +354,17 @@ L_{\mathrm{e2e}}
 4. 检查差分方向、响应幅度、延迟和恢复；
 5. 在权威引擎或真实数据有对应实验时比较 effect error。
 
+共享初始噪声和 memory 有助于控制模型内部比较，但共享 seed 不会自动提供真实反事实，且不同动作的随机轨迹未必逐样本可对应。应重复多个独立 seed，并在可重置的独立环境中测量对应动作的结果分布与效果差；对随机环境报告不确定性，而非只比较一个分支。相反动作也可能因障碍、边界或饱和产生相同结果，不能要求所有干预都必须改变画面。
+
 Action verifier 可以检查 state plausibility、action reachability 或 candidate consistency，但它只是额外证据层；若 verifier 与 generator 共享偏差，两者可能一起通过错误分支。Inverse Dynamics Model（IDM）在不同系统中可用于从视频恢复伪动作、对齐动作标签，或对候选 rollout 做动作可达性评估；它不是唯一 planner，也不能单独证明环境 transition 正确。
 
 <a id="83-open-loop-closed-loop"></a>
 
-### 7.3 Open-loop 与 closed-loop 必须成对
+### 7.3 真实上下文、自反馈与闭环必须分开
 
-Open-loop teacher forcing 测的是 $p_\theta(o_{t+1}\mid o_{\le t}^{\text{real}},a_{\le t})$；closed-loop rollout 测的是模型在自己生成历史上的稳定性。两者应画在同一 horizon 轴上：
+Teacher forcing 测的是使用真实历史时的 $p_\theta(o_{t+1}\mid o_{\le t}^{\text{real}},a_{\le t})$；固定动作序列下的 free rollout 则把模型自己的预测送回历史，检查误差累积，通常仍属于开环预测。真正的环境闭环还须执行动作、接收新的独立环境观测并据此更新状态或重规划。前两者可在相同预测 horizon 上比较；闭环另报环境回报、失败与控制延迟，不能把生成帧自反馈称为真实环境反馈：
 
-- open-loop 好、closed-loop 差：暴露 exposure bias 或 memory 污染；
+- teacher forcing 好、自反馈差：提示 exposure bias 或 memory 污染，仍需进一步定位原因；
 - 两者都差：基础 dynamics/action alignment 不足；
 - perceptual 好、state 差：模型会“画合理画面”，不会执行正确规则；
 - state 好、perceptual 差：可能仍适合 latent planning，但不适合面向人的生成环境。
@@ -359,7 +373,7 @@ Open-loop teacher forcing 测的是 $p_\theta(o_{t+1}\mid o_{\le t}^{\text{real}
 
 ### 7.4 Uncertainty、coverage–risk 与拒绝
 
-对同一历史/动作多次采样，可把不可约随机性与受控状态分开；跨 checkpoint、ensemble 或 dropout disagreement 更接近 epistemic signal。校准不能只对像素 NLL，而应对下游事件：碰撞、对象状态、回访成功、reward error 和 policy failure。报告随着 abstention threshold 变化的 coverage–risk 曲线；若系统从不拒绝，它就没有被实验证明的安全置信机制。
+对同一历史/动作多次采样，得到的是模型自身的条件输出差异，不能直接证明它等于环境的不可约随机性：模型可能过于多样、发生 mode collapse，或对相同隐藏状态的真实后果估计错误。跨 checkpoint、ensemble 或 dropout disagreement 可作为 epistemic uncertainty 的代理，但共享训练数据或结构的模型也可能共同自信地犯错。应在可重置环境中重复相同条件并比较事件频率与结果分布，同时报告模型间分歧与实际误差的关系。校准不能只对像素 NLL，而应对下游事件：碰撞、对象状态、回访成功、reward error 和 policy failure。报告随着 abstention threshold 变化的 coverage–risk 曲线；若系统从不拒绝，它就没有被实验证明的安全置信机制。
 
 <a id="85-decision-utility-rollout"></a>
 
@@ -431,7 +445,7 @@ UniSim、DIAMOND、DreamZero、GeniWorld、WorldGym 与 World-In-World 分别从
 
 <a id="ref-11"></a>[11] [Genie 2: A large-scale foundation world model](https://deepmind.google/blog/genie-2-a-large-scale-foundation-world-model/). Google DeepMind. Official release. 2024.
 
-<a id="ref-12"></a>[12] [Genie 3](https://deepmind.google/models/genie/). Google DeepMind. Official model and limitations page. 2025–2026.
+<a id="ref-12"></a>[12] [Genie 3: A new frontier for world models](https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/). Google DeepMind. Official research release. 2025.
 
 <a id="ref-13"></a>[13] [Matrix-game 2.0: An open-source real-time and streaming interactive world model](https://arxiv.org/abs/2508.13009). Xianglong He, Chunli Peng, Zexiang Liu, et al. arXiv. 2025; revised 2026.
 
@@ -488,3 +502,9 @@ UniSim、DIAMOND、DreamZero、GeniWorld、WorldGym 与 World-In-World 分别从
 <a id="ref-39"></a>[39] Matrix-Game 3.5: Enhancing Real-Time Streaming Interactive World Models with Patch Memory [![GitHub: Riemann-Dynamics/Matrix-Game-3.5](https://img.shields.io/github/stars/Riemann-Dynamics/Matrix-Game-3.5?style=social)](https://github.com/Riemann-Dynamics/Matrix-Game-3.5). Riemann Dynamics. Official code, checkpoints and project/technical-report repository. 2026.
 
 <a id="ref-40"></a>[40] [ReWorld: Multi-Dimensional Reward Modeling for Embodied World Models](https://arxiv.org/abs/2601.12428). arXiv:2601.12428. 2026.
+
+<a id="ref-41"></a>[41] [Hy-Nomas: Towards Free-form Interactive World Generation](https://arxiv.org/abs/2610.36729). Qiaoling Chen et al. Technical report, arXiv:2610.36729. 2026-10.
+
+<a id="ref-42"></a>[42] [Genie 4: A new generation of world simulation](https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/). Google DeepMind. Official announcement. 2026-10-27.
+
+<a id="ref-43"></a>[43] [Genie 4](https://deepmind.google/models/genie/). Google DeepMind. Official model and access page, accessed 2026-11-23.

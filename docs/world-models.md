@@ -38,7 +38,7 @@ p(o_{t+1:t+H},s_{t+1:t+H}\mid o_{\leq t},a_{t:t+H-1},g,m_t).
 | 概念 | 最小输入/输出 | 训练或使用目标 | 最低成立证据 | 不能自动推出 |
 |---|---|---|---|---|
 | **Video generator** | 文本/图像/视频条件 → 视频 | 生成视觉上合理的时空样本 | 视觉质量、运动质量、多样性 | 动作因果、可执行性、规划价值 |
-| **Predictive world model** | 历史状态/观测 + 候选动作 → 未来状态、观测、奖励或价值 | 学习动作条件转移 | 动作分支、状态转移或 return 验证 | 一定生成像素；一定就是 policy |
+| **Predictive world model** | 历史状态/观测，可选候选动作 → 未来状态、观测、奖励或价值 | 学习观察预测或动作条件转移 | 对声明的预测目标做独立测试；声称动作后果时另测动作分支 | 一定需要动作输入；一定生成像素或就是 policy |
 | **World action model (WAM)** | 观测/目标 → 动作，并在推理时与未来预测耦合 | 让“想象未来”和“产生动作”共同服务控制 | 未来预测与动作生成在同一推理闭环中发生 | 任意任务零样本成功；因果模型已识别 |
 | **Controllable simulator** | 外部动作/事件 → 可持续交互的观测流 | 作为人或 agent 可操控的环境 | 动作响应、实时性、长时状态与回访一致性 | 能输出真实设备可执行动作 |
 | **Policy** | 状态/观测/目标 → 动作分布 | 最大化真实或仿真环境中的任务收益 | 外部环境成功率、return、风险 | 拥有显式或可视化世界模型 |
@@ -92,15 +92,19 @@ q_\phi(z_t\mid h_t,o_t) &\quad\text{（后验，用于观测校正）}.
 
 这里的 posterior 在新观测到来时校正 belief，prior 在没有新观测时按动作想象；数学上与随机未来模型共享 variational state-space 接口。ELBO、prior–posterior gap、posterior collapse、aleatoric/epistemic 分账见[变分随机视频生成](generative-models/variational-generation.md)；reward/continue、planner、return 与 model exploitation 仍由本章负责。两种验收不能互相替代。
 
-![图 083：RSSM 的先验想象与后验观测校正](../assets/imagegen-diagrams/083/diagram.png)
-_图 1：RSSM 的“先验想象—后验校正”结构。实线表示有观测时的更新，虚线表示仅依靠 learned dynamics 的 rollout。_
+```mermaid
+flowchart LR
+    S[上一时刻状态与动作] --> H[递归更新确定性状态]
+    H --> P[先验分布]
+    H --> Q[后验分布]
+    O[新观测] --> Q
+    P -->|无新观测：采样| I[想象状态]
+    Q -->|有新观测：采样| B[观测校正后的状态]
+    I --> F[预测与下一步状态更新]
+    B --> F
+```
 
-顺序化文字替代：
-
-1. 上一时刻的确定性状态、随机状态和动作进入 recurrent transition。
-2. transition 产生新的确定性记忆 $h_t$。
-3. 没有新观测时，从 prior 采样 $z_t$ 并继续想象；有新观测时，encoder 与 $h_t$ 共同形成 posterior。
-4. $h_t,z_t$ 用于重建观测或预测 reward/value；真实观测到达后，posterior 把 rollout 重新锚定到环境。
+训练时通常利用 KL 等目标对齐 prior 与 posterior；实际部署时只有新观测可用才运行观测校正。后验更新能够利用新证据，但不保证消除所有状态误差；观测重建、奖励或价值预测头也取决于具体系统。
 
 ### 2.4 同是 model-based，预测目标并不相同
 
@@ -113,7 +117,7 @@ _图 1：RSSM 的“先验想象—后验校正”结构。实线表示有观测
 | DreamerV3 [[8]](#ref-8) | 统一 RSSM 下的多域 dynamics | imagined policy learning | 一套配置跨广泛任务 | 算法通用不等于共享世界知识的单 checkpoint |
 | TD-MPC2 [[9]](#ref-9) | task-oriented latent、reward、value | trajectory optimization + learned policy prior | 多任务连续控制、滚动规划高效 | 仍依赖训练任务覆盖和短时可靠 rollout |
 
-因此，world model 没有唯一正确的输出空间。若用途是控制，只需保留 reward-relevant state；若用途是人可检查的交互环境，就还要生成视觉与声音；若用途是训练通用机器人，动作、接触、对象状态和语言目标都可能是必要变量。
+因此，world model 没有唯一正确的输出空间。若用途是控制，状态表示应保留影响未来转移、奖励和风险的信息；只预测即时奖励并不保证对长期决策足够。若用途是人可检查的交互环境，系统还需提供适合该用途的可观察输出，例如视觉或声音；若用途是训练机器人，动作、接触、对象状态和语言目标都可能是必要变量。
 
 ### 2.5 可执行程序状态
 
@@ -178,21 +182,25 @@ GameNGen、DIAMOND 和 Oasis 的意义不只是“会玩游戏”。它们把 **
 
 ### 6.2 Counterfactual intervention：固定初态，只换动作
 
-动作条件模型必须通过配对干预测试。给定同一初态与随机种子，比较 no-op、左移、右移、抓取、释放等动作：
+若主张模型能预测动作干预的后果，可以在可复位的独立环境中，从同一完整初态分别执行 no-op、左移、右移、抓取或释放，并对模型做相应分支预测。对可相减的向量状态，一种动作效应误差是：
 
 ```math
-\Delta_{\text{cf}}
-=d\!\left(\hat{s}_{t+H}^{\,a},s_{t+H}^{\,a}\right)
--d\!\left(\hat{s}_{t+H}^{\,a'},s_{t+H}^{\,a'}\right),
+E_{\text{effect}}
+=d\!\left(
+\mathbb E[\hat{s}_{t+H}^{\,a}]-\mathbb E[\hat{s}_{t+H}^{\,a'}],
+\mathbb E[s_{t+H}^{\,a}]-\mathbb E[s_{t+H}^{\,a'}]
+\right),
 ```
 
-并检查三类变量：
+其中 $d$ 比较模型与环境的平均状态差；对角度、类别或结构化状态应换用适合的效应定义，而非直接做向量减法。还应分别报告两个分支的绝对预测误差：效应差正确也可能掩盖共同偏差。随机环境需要对各动作重复采样、报告不确定性；共享随机种子可控制部分比较噪声，却不能单独构造真实反事实或保证模型与环境逐样本对应。真实系统无法精确复位时，还需报告可观测初态和复位误差。
+
+同时检查三类变量：
 
 - **应变变量**：被动作直接影响的位置、接触、速度或对象状态应正确改变；
 - **不应变变量**：背景身份、未触碰物体、场景布局不应无故改变；
 - **分支覆盖**：随机未来应覆盖真实可达模式，而不是用纹理差异冒充因果多样性。
 
-如果只有每条视频各自的 FVD/人评，而没有成对动作干预，就不能声称 action fidelity。
+如果只有整体 FVD 或视频人评，而没有动作干预及独立参照，就不能据此声称 action fidelity；FVD 是集合指标，不能给单条视频计算一个 FVD。
 
 ### 6.3 Uncertainty 与 model exploitation
 
@@ -205,22 +213,24 @@ GameNGen、DIAMOND 和 Oasis 的意义不只是“会玩游戏”。它们把 **
 - 短 horizon、多次重规划；
 - 在真实环境中记录“预测好、执行坏”的 exploitation cases，并回灌训练集。
 
-不确定性也要分解：aleatoric uncertainty 表示世界本身有多未来，epistemic uncertainty 表示模型没有见过。前者适合风险分布，后者应触发保守动作、请求观测或停止。
+不确定性也要分解：aleatoric uncertainty 表示在已有信息下仍存在的随机性或未来分叉，部分可观测性也可能使未来不确定；epistemic uncertainty 与数据有限、参数或模型结构的不确定有关，分布外输入只是其常见来源之一。二者在实践中未必容易分离：多次采样可能混合多种不确定性，ensemble disagreement 也只是近似信号，需要用覆盖率和校准实验验证。若怀疑认知不确定性较高，可结合任务风险采取保守动作、请求观测或停止。
 
 ### 6.4 Receding horizon：每次只相信一小段未来
 
-![图 084：带验证器和不确定性的滚动时域闭环](../assets/imagegen-diagrams/084/diagram.png)
-_图 3：带 verifier、不确定性和 persistent state 的 receding-horizon 闭环。_
+```mermaid
+flowchart LR
+    O[观测与状态估计] --> P[生成候选动作与预测未来]
+    P --> V[价值、约束与不确定性评估]
+    V -->|可接受| A[执行首个动作或短动作块]
+    V -->|不可接受| F[安全策略或重新感知]
+    A --> N[接收新观测并更新状态]
+    F --> N
+    N --> O
+```
 
-顺序化文字替代：
+这是可选的风险感知设计，并非所有滚动规划器都包含 verifier 或 posterior。若使用预测误差阈值、状态记忆或安全策略，应声明触发条件、误差何时可观测以及恢复规则；拒绝所有候选时也需要定义系统行为。
 
-1. 系统从真实观测和 persistent state 产生 $K$ 个候选动作及其未来。
-2. 价值模型、不确定性估计与 action verifier 共同评分。
-3. 系统只执行第一个动作或短 action chunk，而不盲目执行完整 imagined plan。
-4. 新观测到达后，模型做 posterior correction，更新实体、空间与事件状态。
-5. 如果预测误差超过阈值，系统进入减速、重新感知或安全策略；否则进入下一轮规划。
-
-闭环总延迟为感知、候选生成、评分、控制通信和执行等待之和。渲染 20 FPS 不代表 20 Hz action rate，更不代表 50 ms 以内的 sense-to-act latency。
+各阶段严格串行且计时边界不重叠时，闭环总延迟可由感知、候选生成、评分、控制通信和执行等待相加；若存在流水或异步重叠，应直接测量端到端关键路径。渲染 20 FPS 不代表 20 Hz action rate，更不代表 50 ms 以内的 sense-to-act latency。
 
 <a id="7-persistent-state"></a>
 

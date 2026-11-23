@@ -22,13 +22,13 @@ p_\theta(y\mid h,c)
 p_\psi(z\mid h,c)\,\mathrm dz,
 ```
 
-其中 $c$ 可包含合法动作、语言或目标，$z$ 表达历史和条件仍未唯一决定的未来因素。训练时可以用真实未来形成 posterior $q_\phi(z\mid h,y,c)$；部署时未来尚不存在，只能从 $p_\psi(z\mid h,c)$ 采样。固定标准先验是 $p_\psi$ 的特例；图 1 展示的是信息利用更充分的 learned-prior 版本。
+其中 $c$ 可包含合法动作、语言或目标，$z$ 表达历史和条件仍未唯一决定的未来因素。训练时可以用真实未来形成 posterior $q_\phi(z\mid h,y,c)$；部署时待预测的未来尚未观测，生成未来时只能从不读取它的 $p_\psi(z\mid h,c)$ 采样。若系统之后收到真实新观测，允许用该观测做过滤更新，但不能把尚未发生或未接收的目标帧输入预测器。固定标准先验是 $p_\psi$ 的特例；图 1 展示的是 history-conditioned learned prior。这里的不确定性相对于所给历史和条件：额外传感器可能揭示原本隐藏的因素，因此不应一概称为物理上不可约。
 
 ![变分随机视频训练与部署信息规格：训练时历史与真实未来进入 posterior，部署时只有历史进入 learned prior，二者经 KL 对齐并由共享 decoder 产生左转、右转或停止三种未来；右侧依次检查 latent 是否改变事件、prior 与 posterior 是否匹配、是否覆盖有效模式以及事件频率是否校准；底部警告 best-of-100 锐利样本不等于校准分布](../../assets/diagrams/variational-future-contract.png)
 
-_图 1：future-aware posterior 只属于训练；history-only prior 才是部署接口。生成“左/右/停”三个样本还不够，必须继续检查 latent 使用、prior gap、有效覆盖和频率校准。_
+_图 1：在开放式预测中，读取待预测真实未来的 posterior 只用于训练或诊断；部署预测从不读取隐藏未来的 prior 采样。若新观测随后真实到达，过滤式模型可以用当前已观测数据进行 posterior 校正，再继续预测。生成“左/右/停”三个样本还不够，必须继续检查 latent 使用、prior gap、有效覆盖和频率校准。_
 
-顺序化文字替代：训练时，历史和已发生的真实未来进入 posterior，得到用于解释该未来的 $z$；部署时，从不看未来的 generative prior（固定或 learned）多次采样不同 $z$。二者通过 KL 对齐，并共享 decoder。decoder 可产生 left、right、stop 等分支，但只有当改变 $z$ 会改变持续事件、prior 样本接近 posterior 能力、样本覆盖合法 mode 且频率匹配真实概率时，才有“学到未来分布”的证据。挑出 100 个样本里最锐利的一个不满足这些条件。
+顺序化文字替代：训练时，历史和训练样本中的真实未来进入 posterior，得到用于解释该未来的 $z$；部署预测时，从不看隐藏未来的 generative prior（固定或 learned）多次采样不同 $z$，新观测真实到达后可再做过滤校正。二者通过 KL 对齐，并共享 decoder。decoder 可产生 left、right、stop 等分支，但只有当改变 $z$ 会改变持续事件、prior 样本接近 posterior 能力、样本覆盖合法 mode 且频率匹配真实概率时，才有“学到未来分布”的证据。挑出 100 个样本里最锐利的一个不满足这些条件。
 
 ### 1.1 五问分类门
 
@@ -44,14 +44,13 @@ _图 1：future-aware posterior 只属于训练；history-only prior 才是部�
 
 | 角色 | 随机/潜变量表示什么 | 部署来源 | 首要验收 | 所属章节 |
 |---|---|---|---|---|
-| **stochastic future latent** | 同一历史后的不可约未来分叉 | history-conditioned prior | 覆盖、校准、条件一致、horizon | 本章 |
+| **stochastic future latent** | 在给定历史和条件下仍不确定的未来分叉 | 固定或 history-conditioned prior | 覆盖、校准、条件一致、horizon | 本章 |
 | **representation tokenizer** | 已知视频的紧凑表示 | encoder 或上层 generator | 重建、shape、压缩账、codec 成本 | [Video Tokenizer](video-tokenizers.md) |
 | **belief / RSSM state** | 部分可观测环境的 belief 与动力学随机性 | action-conditioned dynamics prior | reward/continue、return、model exploitation | [World Models](../world-models.md) |
 | **latent action / plan** | 对未来转移的控制码或技能 | 人、policy 或 conditional plan prior | controllability、policy agreement、任务成功 | [可控与交互路线](../tasks/action-conditioned-prediction.md) |
 | **diffusion / flow noise** | 生成路径上的随机状态 | noise schedule / base distribution | score/flow objective、sampler、生成分布 | [Diffusion](diffusion-models.md) / [Flow](flow-consistency-models.md) |
 
-![图 028：latent 系统的严格分类门](../../assets/imagegen-diagrams/028/diagram.png)
-顺序化文字替代：遇到 latent/VAE 名称，先找能看真实未来的训练 posterior；再找固定或只看历史与合法条件、绝不看未来的部署 prior；再核对 KL/ELBO；最后确认测试确实从 prior 采样。四项都成立才进入严格随机未来主线。缺任一项时分别检查 tokenizer、diffusion/flow、确定性层级、latent action 或 posterior oracle。
+判断一个工作是否属于本章的**变分随机未来预测主线**，可以依次检查：训练 posterior 是否利用真实未来、部署 prior 是否只依赖合法可见信息、训练是否包含变分对齐目标，以及测试是否确实从 prior 采样。未满足这些条件的系统仍可能是有效的随机生成模型；这里只是不应仅凭 latent 或 VAE 的名称把它归入这条特定主线。可再按上表检查它是 tokenizer、diffusion/flow、latent action，还是依赖 posterior 的 oracle 评测。
 
 <a id="2-posterior-elbo"></a>
 
@@ -81,7 +80,7 @@ z=\mu_\phi(x)+\sigma_\phi(x)\odot\epsilon,
 
 ### 2.2 顺序视频的生成分解
 
-一种通用顺序模型写成
+以下给出一种**逐步过滤式**顺序模型的例子。令预测区间的潜变量为 $z=(z_{C+1},\ldots,z_K)$；$x_{<t}$ 包含已观测前缀 $h$ 与该区间中早于 $t$ 的帧，$z_{<t}$ 只包含预测区间中已生成的潜变量。为简洁起见，联合分布下标 $\theta$ 包含生成器参数与下式的先验参数 $\psi$：
 
 ```math
 p_\theta(y,z\mid h,c)
@@ -91,7 +90,7 @@ p_\psi(z_t\mid z_{<t},x_{<t},c)
 p_\theta(x_t\mid x_{<t},z_{\le t},c),
 ```
 
-训练 posterior 则是
+在这个例子里，训练 posterior 使用截至当前 $t$ 的真实训练帧：
 
 ```math
 q_\phi(z\mid h,y,c)
@@ -100,7 +99,7 @@ q_\phi(z\mid h,y,c)
 q_\phi(z_t\mid z_{<t},x_{\le t},c).
 ```
 
-对应条件 ELBO：
+对应条件 ELBO 为：
 
 ```math
 \mathcal L_{\mathrm{ELBO}}
@@ -117,7 +116,9 @@ p_\psi(z_t\mid z_{<t},x_{<t},c)
 \right].
 ```
 
-VRNN 给出逐步 latent 的通用序列框架 [[2]](#ref-2)；SV2P 将其用于多未来视频预测 [[3]](#ref-3)；SVG-LP 的关键推进是让部署 prior 显式随历史变化 [[4]](#ref-4)。
+它来自 $\mathbb E_q[\log p_\theta(y,z\mid h,c)-\log q_\phi(z\mid h,y,c)]$：重建项对整个 $q$ 取期望，每个逐步 KL 则对先前潜变量的后验分布取外层期望。训练时，公式中的 $x_{<t}$ 可以包含真实未来序列中已到达 $t$ 之前的帧；无新观测的部署 rollout 必须改用已经生成的历史，不能读取真实目标帧。
+
+这不是所有时序 VAE 的唯一 posterior。训练期的 smoothing posterior 也可以读取完整未来 $y$；此时各逐步条件和外层期望需按实际分解重写，但部署 prior 仍不能读取尚未观测的目标。VRNN 给出逐步 latent 的通用序列框架 [[2]](#ref-2)；SV2P 将其用于多未来视频预测 [[3]](#ref-3)；SVG-LP 的关键推进是让部署 prior 显式随历史变化 [[4]](#ref-4)。
 
 ### 2.3 β、free bits 与额外目标改变了什么
 
@@ -139,6 +140,8 @@ VRNN 给出逐步 latent 的通用序列框架 [[2]](#ref-2)；SV2P 将其用于
 - free bits 在目标中不再继续压低阈值以下的 KL，使 latent 通道有机会形成；它不保证实际 KL 达到某个下限，也不证明通道承载的是语义事件。
 - adversarial/perceptual loss 可提高锐利度，但会改变 likelihood 解释；SAVP 正是 VAE + GAN 的代表 [[5]](#ref-5)。
 - masked、flow、landmark、reward 等辅助目标能改变 representation；下游收益必须和未来分布校准分开。
+
+“不是标准 ELBO”与“不是下界”也要区分。在没有额外项、概率模型规范且 KL 有限时，$\beta>1$ 的目标等于标准 ELBO 再减去 $(\beta-1)D_{\rm KL}$，因此仍不高于原模型的 log likelihood，只是一个更松的下界；$\beta<1$ 则没有这一保证。例如离散模型中 $p(z=0)=p(z=1)=1/2$，且观测事件 $x$ 在 $z=0$ 时必然发生、在 $z=1$ 时不会发生；令 $q(z=0\mid x)=1$，则 $\log p(x)=-\log2$、重建项为 0、KL 为 $\log2$。此时 $\beta<1$ 的目标 $-\beta\log2$ 高于真实 log likelihood。加入未经证明保持下界的对抗或辅助项后，不能再直接套用上述下界结论。
 
 <a id="24-gap"></a>
 
@@ -171,8 +174,7 @@ Improved Conditional VRNNs 将一部分模糊定位为 hierarchy 与 likelihood 
 
 SRVP 把完整时序演化移到 latent residual process，frame generator 只负责渲染 [[10]](#ref-10)。这不是“再堆一层 latent”，而是把动力学和像素回灌解耦。
 
-![图 029：变分随机视频生成的机制演化](../../assets/imagegen-diagrams/029/diagram.png)
-顺序化文字替代：VRNN 建立逐步随机状态，SV2P 将未来 posterior 与固定 prior 接到视频，SVG-LP 改为历史条件 learned prior。随后一支提升容量和 latent 深度，一支把 dynamics 完全移入 latent；再分别发展成贪心深层、固定/事件时间抽象和 object/module 结构。DDLP 在 2023/2024 把粒子 posterior 与 Transformer dynamics prior 接成直接对象粒子预测，LPWM 在 2026 再加入 latent action 与多条件控制。PlaNet–Dreamer 则把同类数学接到 action/reward/return。开放域高保真生成的另一主流转向表示 VAE/VQ 加 diffusion/flow/AR，那是不同规格。
+这些设计更适合看作可以组合的研究方向，而非单线替代关系：VRNN 使用逐步随机状态，SV2P 与 SVG-LP 分别采用固定和历史条件先验；其他工作研究更深的潜变量、时间抽象、潜空间动力学或对象结构。PlaNet–Dreamer 将相关状态模型用于动作、奖励和回报；开放域生成中的表示 VAE/VQ 加 diffusion、flow 或 AR 则需要按其各自任务与接口评估。
 
 <a id="32-prior-learned"></a>
 
@@ -209,8 +211,21 @@ NUQ 用层级变分网络从 latent variance 构造 predictive uncertainty 并�
 
 posterior collapse 指 decoder 或 deterministic recurrence 能绕过 $z$，使 $q\approx p$、KL 接近零、改变 $z$ 也不改变有意义的未来。Lagging Inference Networks 说明强生成网络与滞后 inference network 可能形成不利训练动力学 [[6]](#ref-6)。
 
-![图 030：posterior collapse 的因果诊断与修复闭环](../../assets/imagegen-diagrams/030/diagram.png)
-顺序化文字替代：历史进入 prior，并从 prior 采样部署 latent；历史和真实未来进入训练 posterior，并从 posterior 采样训练/oracle latent。二者各自把样本送入共享 decoder，KL 只负责形成训练对齐损失，并不“生成” latent；历史也可能沿强 AR/确定性旁路直达 decoder。随后联合检查逐层 KL/active units、置零/打乱/重采样 $z$、posterior-oracle 与 prior rollout 差距，以及 mode/条件随 horizon 的变化。只有多项证据一致时才定位 collapse，再按成因选择 KL 调度、改善 inference、限制旁路/结构化 prior 或多步对齐，并按原协议复测。
+```mermaid
+flowchart LR
+    H[历史与合法条件] --> P[部署 prior]
+    H --> Q[训练 posterior]
+    Y[真实未来，仅训练或 oracle 可见] --> Q
+    P --> ZP[prior 采样]
+    Q --> ZQ[posterior 采样]
+    ZP --> D[共享 decoder]
+    ZQ --> D
+    H --> D
+    P -.分布对齐损失.-> K[KL]
+    Q -.分布对齐损失.-> K
+```
+
+KL 比较两个分布，不直接生成 latent；历史也可能沿确定性旁路进入 decoder。诊断时应联合检查逐层 KL、active units、改变 $z$ 的输出响应、posterior oracle 与 prior rollout 的差距，以及不同 horizon 的事件覆盖。再根据证据选择 KL 调度、改善 inference、调整旁路或多步对齐，并按相同协议复测；单个指标不足以确定成因。
 
 ### 5.1 最小诊断集
 
@@ -352,7 +367,7 @@ $\text{Best}_K$ 随 $K$ 增大天然更容易改善；它不是 proper scoring r
 \mathrm{Brier}(\pi,o)=\sum_{m=1}^{M}(\pi_m-o_m)^2.
 ```
 
-它同时惩罚漏掉真实 mode 和给虚假 mode 过高概率。应再报告 NLL、reliability diagram/ECE、rare-mode recall 与 spurious-mode rate。若真实数据每个历史只有一个未来，无法充分识别条件分布；需要多标注、受控 simulator 或明确承认不可识别边界。
+它同时惩罚漏掉真实 mode 和给虚假 mode 过高概率。应再报告 NLL、reliability diagram/ECE、rare-mode recall 与 spurious-mode rate。每个历史只有一个真实未来时，不能仅凭该条记录直接恢复或验证该历史的完整多峰分布；但在独立测试历史总体上，仍可检验事件概率的聚合校准。借助跨历史的建模假设也可以学习条件预测，只是结论依赖这些假设与数据覆盖。若要直接研究同一初态的多未来，应使用可重复采样的受控 simulator 或其他具有相应证据的设置，并报告其适用边界。
 
 ### 8.3 视频级 sample score 也要选语义空间
 
@@ -363,10 +378,18 @@ sample-based energy score 可写成
 =
 \mathbb E\,d(X,y)
 -\frac12\mathbb E\,d(X,X'),
-\qquad X,X'\sim p_\theta(\cdot\mid h).
+\qquad X,X'\overset{\mathrm{iid}}{\sim}p_\theta(\cdot\mid h).
 ```
 
-第一项约束准确，第二项奖励有根据的 spread。其 proper-score 保证要求 $d$ 是 negative-type semimetric；任意 learned embedding 距离不自动继承该保证。即使条件满足，若 $d$ 只是高维像素距离，语义事件仍可能被背景主导。更稳妥的是同时在 object/trajectory/event embedding 与 perceptual video embedding 中计算，并报告非法未来。
+第一项约束准确，第二项奖励有根据的 spread；$X$ 和 $X'$ 必须是条件相同的独立抽样。若用 $K\ge2$ 个独立样本估计，可对第一项平均，并对第二项使用不同样本对的平均：
+
+```math
+\widehat{\mathrm{ES}}
+=\frac1K\sum_{i=1}^{K}d(X_i,y)
+-\frac{1}{2K(K-1)}\sum_{i\ne j}d(X_i,X_j).
+```
+
+若把自身配对也纳入 $K^2$ 个样本对，有限 $K$ 下与上述无偏估计的数值不同；应报告 $K$ 和采用的估计方式。其 proper-score 保证要求 $d$ 是 negative-type semimetric；任意 learned embedding 距离不自动继承该保证。即使条件满足，若 $d$ 只是高维像素距离，语义事件仍可能被背景主导。更稳妥的是同时在 object/trajectory/event embedding 与 perceptual video embedding 中计算，并报告非法未来。
 
 FVD 也不能单独定义成功。研究已显示 I3D-FVD 存在 content bias，对 frame content 可能比 temporal realism 更敏感 [[26]](#ref-26)；VBench 将生成质量拆成 16 个维度，也说明一个总分会掩盖明显强弱项 [[27]](#ref-27)。因此至少并列：
 
@@ -438,6 +461,8 @@ compute: params; active FLOPs; train FLOPs; wall-clock; hardware; memory
 - 重采样 $z$ 至少在 **30%** test histories 中改变持续事件；相同 $(h,z)$ 重跑一致率 ≥ **99%**。
 - D 只有在 horizon-24 coverage 比 C 提高 ≥ **5 个百分点**，且质量/违规通过非劣界时，才能写“层级改善长期覆盖”。
 - VP² 的“有助规划”声明要求成功率至少 **+5 个百分点** 且 95% CI 排除 0。
+
+这里的 rare-mode recall@64 指在一个 prefix 的 64 个生成样本中，目标 rare mode **至少出现一次**的比例；它衡量是否触及该 mode，不能单独证明概率校准。若样本独立、单次生成 rare mode 的概率为 $p$，这一比例的期望为 $1-(1-p)^{64}$：即使模型将真实概率 0.1 低估到 0.03，期望 recall@64 仍约为 0.86，超过上述 0.80 阈值。样本相关时该公式也不再直接适用。因此应同时报告生成的 mode 频率与 simulator 已知真概率的差距，以及 Brier、JS 和跨训练 seed 的不确定性；比较 recall 时也须固定采样数 $K$。这些检查是对覆盖阈值的补充，不应在看到 test 结果后改写预注册阈值。
 
 ### 9.5 一票否决
 

@@ -106,6 +106,7 @@ nav:
 
 theme:
   name: material
+  custom_dir: overrides
   language: zh
   icon:
     repo: fontawesome/brands/github
@@ -171,6 +172,9 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_css:
+  - assets/css/editorial.css
 
 extra_javascript:
   - assets/js/mathjax.js

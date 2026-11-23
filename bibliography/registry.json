@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "scope": {
-    "audited_through": "2026-08-30",
+    "audited_through": "2026-09-02",
     "include_if_any": [
       "作为机制总览、机制分章或视频基础模型主章的技术路线锚点、定义性论文或里程碑。",
       "在两个及以上机制或基础模型发布页重复支撑跨路线主张，适合作为统一 BibTeX 与代码状态入口。",
@@ -27,7 +27,8 @@
     "K": "因果、自回归流式生成与加速",
     "L": "Video DiT 骨干、注意力与扩展",
     "M": "变分随机视频与时序潜变量",
-    "N": "开放集与单/多主体视频个性化"
+    "N": "开放集与单/多主体视频个性化",
+    "O": "视频扩散压缩与推理基础设施"
   },
   "entries": [
     {
@@ -1566,6 +1567,176 @@
         "url": "https://github.com/byhuang123/PoCo",
         "status": "official-project-page",
         "note": "官方占位与演示仓；Release Plan 中 Core model code 尚未发布，无权重或数据"
+      }
+    },
+    {
+      "citekey": "su2024f3pruning",
+      "section": "O",
+      "source": {
+        "kind": "doi",
+        "id": "10.1609/aaai.v38i5.28300"
+      },
+      "github": null
+    },
+    {
+      "citekey": "zhao2024viditq",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2406.02540"
+      },
+      "github": {
+        "url": "https://github.com/thu-nics/ViDiT-Q",
+        "status": "official-code",
+        "note": "官方量化仿真代码、CUDA kernel 与 Open-Sora/PixArt 端到端加速管线"
+      }
+    },
+    {
+      "citekey": "tian2024qvd",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2407.11585"
+      },
+      "github": null
+    },
+    {
+      "citekey": "lv2024fastercache",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2410.19355"
+      },
+      "github": {
+        "url": "https://github.com/Vchitect/FasterCache",
+        "status": "official-code",
+        "note": "官方推理代码；支持 Open-Sora、Latte、CogVideoX、Vchitect 与 Mochi 等骨干"
+      }
+    },
+    {
+      "citekey": "kahatapitiya2024adacache",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2411.02397"
+      },
+      "github": {
+        "url": "https://github.com/AdaCache-DiT/AdaCache",
+        "status": "official-code",
+        "note": "官方 Open-Sora 单卡推理实现；含 AdaCache 与运动正则化配置"
+      }
+    },
+    {
+      "citekey": "liu2024teacache",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2411.19108"
+      },
+      "github": {
+        "url": "https://github.com/ali-vilab/TeaCache",
+        "status": "official-code",
+        "note": "官方推理实现；覆盖多个视频 DiT，后续也扩展到图像与音频模型"
+      }
+    },
+    {
+      "citekey": "wu2024icmd",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2411.18375"
+      },
+      "github": {
+        "url": "https://github.com/weleen/VDMini",
+        "status": "official-project-page",
+        "note": "第一作者维护的论文项目页源码仓；未发布 VDMini 模型实现或权重"
+      }
+    },
+    {
+      "citekey": "yahia2024mobilevideo",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2412.07583"
+      },
+      "github": {
+        "url": "https://github.com/Qualcomm-AI-research/mobile-video-diffusion",
+        "status": "official-project-page",
+        "note": "仓库只包含论文项目页源码；未发布 MobileVD 模型实现或权重"
+      }
+    },
+    {
+      "citekey": "xi2025sparsevideogen",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2502.01776"
+      },
+      "github": {
+        "url": "https://github.com/svg-project/Sparse-VideoGen",
+        "status": "official-code",
+        "note": "官方 Sparse VideoGen 1/2 代码；含布局变换、定制 kernel 与 Flash k-means"
+      }
+    },
+    {
+      "citekey": "ma2025magcache",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2506.09045"
+      },
+      "github": {
+        "url": "https://github.com/Zehong-Ma/MagCache",
+        "status": "official-code",
+        "note": "官方校准与推理代码；覆盖 Open-Sora、Wan2.1、HunyuanVideo 等模型"
+      }
+    },
+    {
+      "citekey": "feng2025quantsparse",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2509.23681"
+      },
+      "github": {
+        "url": "https://github.com/wlfeng0509/QuantSparse",
+        "status": "official-project-page",
+        "note": "作者在论文中指定的仓库；快照日仅有 README、许可证和图片，尚无方法代码"
+      }
+    },
+    {
+      "citekey": "zhang2025turbodiffusion",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2512.16093"
+      },
+      "github": {
+        "url": "https://github.com/thu-ml/TurboDiffusion",
+        "status": "official-code",
+        "note": "官方推理实现与 checkpoints；训练代码整理在仓库 roadmap 中仍标为待完成"
+      }
+    },
+    {
+      "citekey": "shao2026fastlightgen",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2603.01685"
+      },
+      "github": null
+    },
+    {
+      "citekey": "li2026solvideo",
+      "section": "O",
+      "source": {
+        "kind": "arxiv",
+        "id": "2606.23743"
+      },
+      "github": {
+        "url": "https://github.com/NVlabs/Sana",
+        "status": "official-code",
+        "note": "Sol Engine 官方代码位于 sol-engine 分支；项目页与论文由 NVIDIA SANA 团队维护"
       }
     }
   ]

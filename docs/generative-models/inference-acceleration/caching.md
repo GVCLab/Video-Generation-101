@@ -21,9 +21,9 @@
 |---|---|---|---:|---|
 | inter-step feature cache | $\tau_i\rightarrow\tau_{i+1}$ | block/residual/attention/CFG feature | 是 | 过期特征、误差累积、敏感步损失 |
 | cross-layer reuse | $\ell_i\rightarrow\ell_j$ | 相似中间特征 | 是 | 层职责异质，前景/背景或细节恢复受损 |
-| causal KV cache | $k_i\rightarrow k_{i+1}$ | 已提交历史的 $K,V$ | 可以算法等价 | 显存随时长增长、eviction/reset 错误 |
+| causal KV cache | $k_i\rightarrow k_{i+1}$ | 已提交历史的 $K,V$ | 可以算法等价 | 历史全保留时显存随时长增长；滑窗、eviction/reset 可能改变可用上下文 |
 
-普通双向 Video DiT 的跨步缓存不同于自回归模型的 KV 缓存。前者复用同一段视频在不同噪声水平下的中间结果；后者避免对已经生成的历史重复计算注意力。如果因果掩码、位置编码、滑动窗口或历史提交规则不同，KV 状态便不能直接沿用到新的请求。
+普通双向 Video DiT 的跨步缓存不同于自回归模型的 KV 缓存。前者复用同一段视频在不同噪声水平下的中间结果；后者复用已经生成的历史 K、V 投影，新的 query 仍须对允许的历史做注意力计算。如果模型权重、条件、噪声状态、因果掩码、位置编码、滑动窗口或历史提交规则不满足缓存实现的复用条件，KV 状态便不能直接沿用。能否与无缓存计算等价需按具体实现验证，量化或截断缓存还会引入近似。
 
 ## 2. 复用、刷新与校正
 
@@ -40,6 +40,10 @@ c_{i,\ell}=\mathbb{1}\!
 2. 缓存对象是整个 DiT block、attention、MLP、CFG 分支，还是部分 feature dimension；
 3. 命中缓存后直接复制旧特征、进行线性或高阶校正，还是利用多步历史对齐轨迹；
 4. 阈值由数据集离线标定、单个 prompt 标定，还是根据当前 sample 在线确定。
+
+**命中率不是加速比。** 假设原始去噪流程耗时 100 ms，其中可缓存模块占 60 ms；若在相同工作量下恰好跳过这些模块一半的耗时，理论上节省 30 ms。再假设探针、读取和校正合计新增 12 ms，去噪耗时为 $100-30+12=82$ ms，约加速 $1.22\times$。若文本、解码等其余阶段再耗时 50 ms 且串行执行，端到端则从 150 ms 降到 132 ms，约加速 $1.14\times$。
+
+这只是固定条件下的算例：实际命中可能集中于不同成本的层或时间步，批内请求的刷新计划也可能不同。因此应同时统计跳过的**耗时加权工作量**、缓存开销与完整端到端时间，并与相同质量要求下的不缓存基线比较。
 
 ## 3. 缓存策略
 
@@ -71,7 +75,9 @@ HyCa 将不同特征维度的演化建模为多类 ODE，并分别采用不同�
 
 CausVid 将双向教师模型蒸馏为因果学生模型，并在流式生成中结合少步采样与 KV 缓存 [[12]](#ref-12)。这种 KV 缓存依赖视频时间维度上的因果分解，与 TeaCache 等跨去噪时间步的特征复用方法并不等价，也不能相互替换。
 
-Quant VideoGen 将自回归视频的 KV 压缩至 2-bit；在作者给定的实验设置中，cache 空间约缩小 6–7 倍，但解压开销使端到端时延约增加 1.5%–4.3% [[13]](#ref-13)。这一结果说明，缓存占用降低并不必然带来生成延迟下降。
+**怎样验证精确复用。** 在固定 checkpoint、输入历史、位置编码、attention mask、数值精度和模型状态的条件下，对每个新块比较带 KV 缓存的输出与使用相同可见历史重新计算的输出，并声明数值容差；同时覆盖不同 chunk 长度、首块、reset 与窗口边界。随机采样时还需对齐实际随机输入，不能只依赖 seed。若缓存实现采用滑动窗口，无缓存基线也必须使用同一窗口；它们等价只说明缓存没有额外改变该窗口算法，不证明截断历史等价于完整历史。量化、淘汰或状态压缩应分别与相应未压缩基线比较，并按质量和成本报告近似影响。
+
+Quant VideoGen 将自回归视频的 KV 压缩至 2-bit；在作者给定的实验设置中，cache 空间约缩小 6–7 倍，但量化方案的端到端时延约增加 1.5%–4.3% [[13]](#ref-13)。这是整套方案的开销，不能全部归因于解压。论文摘要称低于 4%，与实验正文和[项目页](https://svg-project.github.io/qvg/)所列 Self-Forcing 的 4.3% 不一致；这里采用逐模型结果。这一结果说明，缓存占用降低并不必然带来生成延迟下降。
 
 ## 4. 代表方法
 
@@ -92,7 +98,7 @@ Quant VideoGen 将自回归视频的 KV 压缩至 2-bit；在作者给定的实�
 
 ### 5.1 较为一致的观察
 
-1. **敏感性随 denoising 时间步和 layer 改变。** 语义快速建立阶段、中间稳定阶段和后期细节恢复阶段不宜共用固定的 cache interval。
+1. **敏感性可能随 denoising 时间步和 layer 改变。** 一些模型观察到不同阶段的变化速度不同；具体阶段职责和固定 cache interval 是否适用，需要按模型、sampler 和数据验证，不能当作普遍规律。
 2. **复用时机与误差校正同样重要。** 直接复制能够减少更多计算，但也更容易产生累积误差。
 3. **Training-free 不等于无需配置或没有偏差。** 阈值、标定 prompt、cache 粒度和 reset 规则仍与模型及输出规格相关。
 4. **缓存涉及质量、计算与显存之间的权衡。** 额外的 cache bytes、workspace 和指示量计算可能提高峰值显存。
@@ -180,4 +186,4 @@ same-seed delta / motion / text / consistency / diversity / failure cases
 
 <a id="ref-12"></a>[12] [From Slow Bidirectional to Fast Autoregressive Video Diffusion Models](https://openaccess.thecvf.com/content/CVPR2025/html/Yin_From_Slow_Bidirectional_to_Fast_Autoregressive_Video_Diffusion_Models_CVPR_2025_paper.html). Tianwei Yin et al. CVPR. 2025.
 
-<a id="ref-13"></a>[13] [Quant VideoGen: Auto-Regressive Long Video Generation via 2-Bit KV-Cache Quantization](https://arxiv.org/abs/2602.02958). Haocheng Xi et al. Author paper; accepted at ICML. 2026.
+<a id="ref-13"></a>[13] [Quant VideoGen: Auto-Regressive Long Video Generation via 2-Bit KV-Cache Quantization](https://arxiv.org/abs/2602.02958). Haocheng Xi et al. ICML 2026. [会议论文](https://proceedings.mlr.press/v306/xi26f.html)；逐模型时延来自 arXiv 实验正文。 2026.

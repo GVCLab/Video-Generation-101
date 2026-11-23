@@ -39,8 +39,8 @@ c_{\mathrm{motion}},c_{\mathrm{cam}},c_{\mathrm{audio}}),
 
 ### 1.1 三种“锚定”强度不能混写
 
-- **像素硬锚定**：输出文件的首帧直接复制 $I_{\mathrm{ref}}$，因此在同一色彩与尺寸约定下 $X_0=I_{\mathrm{ref}}$。
-- **latent 硬锚定**：采样时反复把首个 latent 替换为 $E(I_{\mathrm{ref}})$；解码器有重建误差，所以像素首帧不一定逐位相等。
+- **像素硬锚定**：在约定的像素域把生成结果的锚点帧替换为经过规定预处理的 $I_{\mathrm{ref}}$。替换当下可实现逐像素相等；若随后经过有损编码、缩放或色彩转换，输出文件重新解码后不保证逐位相等，需在交付格式上再验证。
+- **latent 硬锚定**：在指定采样步骤覆盖与锚点对应的 latent；有的实现使用干净编码，有的使用与当前噪声等级匹配的扰动编码，具体取决于训练与采样约定。应声明编码器、覆盖步骤和时间块对齐；解码器有重建误差，所以像素锚点不一定逐位相等。
 - **软条件**：图像只经拼接或 attention 进入网络；首帧和后续帧都由模型预测，不能承诺严格复制。
 
 论文若只写 “conditioned on the first frame”，仍必须查看实现究竟属于哪一种。Stable Video Diffusion（SVD）把加噪后的条件图 latent 沿时间复制并与视频 latent 通道拼接；这是强条件路径，却不是自动的像素等式 [[11]](#ref-11)。STIV 的 variable image conditioning 则可接收首个或最初两个已知帧，并用 image-condition dropout 缓解低运动 [[16]](#ref-16)。
@@ -60,15 +60,7 @@ c_{\mathrm{motion}},c_{\mathrm{cam}},c_{\mathrm{audio}}),
 
 Animate Anyone 用参考人物图和姿态序列驱动角色，属于 reference-driven character animation；不能用它证明通用场景首帧 I2V 已解决 [[29]](#ref-29)。VACE 同时覆盖视频生成、编辑、参考图和控制信号，只有其“图像作为时间锚点、无源视频”的子协议属于 I2V [[30]](#ref-30)。CameraCtrl 从文本和相机轨迹生成视频，若没有输入锚点图，任务仍是 camera-conditioned T2V [[31]](#ref-31)。
 
-![图 052：图像条件视频任务的边界判定](../../assets/imagegen-diagrams/052/diagram.png)
-**图的顺序化文字替代：**
-
-1. 先检查是否有源视频：保留并修改既有时间轴属于 video editing；只把已发生片段当历史、生成未知未来属于 continuation/prediction。
-2. 若没有源视频，再检查是否有输入图；没有输入图而只有相机与文本，属于 camera-conditioned T2V。
-3. 有输入图时，检查它是否明确对应输出时间轴中的帧。
-4. 输入图对应首帧时属于严格 I2V；对应首尾或稀疏时刻时属于 keyframe transition。
-5. 输入图不占时间轴但另有 pose、audio 或 driving video 时，属于角色/肖像动画。
-6. 输入图只给身份或风格时属于 reference-to-video。
+区分任务时，应同时检查视觉输入的角色和输出时间轴：源视频可以是待编辑素材，也可以只是已发生的预测前缀；参考图可以是具体时刻的锚点，也可以只提供身份或风格。同一系统可能支持多个协议，分类应按当前请求和评测方式判断。
 
 ## 2. 训练与推理接口
 
@@ -110,7 +102,7 @@ Z_t=\alpha_tZ_0+\sigma_t\epsilon,
 | 点轨迹 | $P\in\mathbb R^{B\times F\times N\times d}$，$d=2$ 或 $3$；可见位 $V\in\lbrace0,1\rbrace^{B\times F\times N}$ | pixel/归一化/相机/世界坐标；遮挡含义；插值与 FPS |
 | 稠密 flow | $U\in\mathbb R^{B\times(F-1)\times2\times H\times W}$，遮挡 $O$ | $x_t\rightarrow x_{t+1}$ 还是反向；resize 后向量缩放；未知区域 |
 | 姿态/骨架 | $J\in\mathbb R^{B\times F\times N_J\times d}$，置信度 $Q_J$ | joint 定义、root/相机坐标、缺失点、驱动频率 |
-| 相机 | 外参 $T_{wc}\in SE(3)^{B\times F}$、内参 $K_c\in\mathbb R^{B\times F\times3\times3}$，或 Plücker rays $R\in\mathbb R^{B\times F\times6\times h\times w}$ | world-to-camera/camera-to-world、左右手系、长度单位、参考 pose、畸变 |
+| 相机 | 齐次变换 $T_{w\rightarrow c}\in SE(3)^{B\times F}$、内参 $K_c\in\mathbb R^{B\times F\times3\times3}$，或 Plücker rays $R\in\mathbb R^{B\times F\times6\times h\times w}$ | 变换方向、左右手系、长度单位、参考 pose、畸变；射线方向及矩的坐标系、顺序和归一化 |
 | 已知音频输入 | waveform $A_{\mathrm{in}}\in\mathbb R^{B\times C_a\times S}$，或 feature $E_a\in\mathbb R^{B\times L_a\times D_a}$ | sample rate、声道、起点、$t/f_{\mathrm{video}}\leftrightarrow s/f_{\mathrm{audio}}$ 映射、静音 mask |
 
 Audio-driven I2V 的规格是 $p(X\mid I,A_{\mathrm{in}},\ldots)$：音频已知，只驱动画面。原生联合音视频则生成新的 $A_{\mathrm{out}}$：
@@ -123,17 +115,23 @@ A_{\mathrm{out}}\in\mathbb R^{B\times C_a\times S}.
 
 两者不能都用一个含糊的 $c_{\mathrm{audio}}$ 表示。若视频 codec 有时间压缩，关键帧 mask、轨迹和音频时间戳还要先映射到 latent/chunk 时间轴，而不是按数组长度硬对齐。
 
+上表的 $T_{w\rightarrow c}$ 表示将齐次世界坐标映射到相机坐标的 $4\times4$ 刚体变换；若接口使用 camera-to-world，应传入其逆变换。Plücker 射线常以方向 $d$ 和矩 $m=o\times d$ 表示，其中 $o$ 是射线上一点；不同实现可能交换两者顺序或使用不同坐标约定，不能只因为张量都有六个通道就互换。图像缩放或裁剪后应同步更新有效内参和像素坐标轨迹；仅改变图像尺寸通常不改变物理相机外参，畸变参数则按所用成像模型处理。
+
 ### 2.3 六种条件注入位置
 
-![图 053：图像到视频的条件注入与失败定位链](../../assets/imagegen-diagrams/053/diagram.png)
-**图的顺序化文字替代：**
+```mermaid
+flowchart LR
+    I[参考图] --> E[图像或 latent 编码]
+    E --> G[条件视频生成器]
+    C[文本、运动、相机或音频等条件] --> G
+    Z[当前采样状态] --> G
+    G --> S[采样器更新状态]
+    S -->|继续迭代| Z
+    S -->|采样完成| D[解码视频]
+    D --> V[分别验收锚点、身份、运动与控制]
+```
 
-1. 训练视频先经时空 VAE 得到干净视频 latent，再进入加噪或 flow-matching 路径。
-2. 参考图经 VAE、CLIP 或视觉编码器形成像素/latent 条件与语义 token。
-3. 图像可通过已知帧替换、通道拼接、cross-attention 或低频噪声初始化进入去噪器。
-4. 文本通常通过 cross-attention；flow、姿态、轨迹和相机可通过 adapter、ControlNet residual 或显式 warp 注入；已知音频还必须带 sample-rate 到视频时间的映射。
-5. 3D U-Net 或 Video DiT 预测视频 latent，VAE 解码为 RGB 视频。
-6. 输出必须分别验收锚点、身份、运动、外部控制和长时稳定性，不能用一个总分替代。
+图示是 latent 生成模型的一种常见接口，不规定唯一接线。参考图可作为已知帧覆盖、通道拼接或视觉 token；其他条件可通过 cross-attention、adapter、显式 warp 等机制注入。像素硬锚定也可以在解码后执行。诊断时分别检查条件是否进入模型、输出是否响应、锚点和身份是否保持，以及误差是否随时长累积。
 
 ### 2.4 训练时必须声明的四个开关
 
@@ -198,15 +196,17 @@ LFDM 先用 flow autoencoder 压缩光流，再由 3D U-Net diffusion 生成 lat
 
 Motion-I2V 更明确地分成两阶段：第一阶段预测从参考帧到未来帧的 dense trajectories/flow，第二阶段用 motion-augmented temporal attention 沿轨迹传播首帧特征，并可接受稀疏用户轨迹 [[14]](#ref-14)。显式分解带来控制和诊断优势，但错误 motion field 会系统性搬错身份，disocclusion 仍需生成先验补足。
 
-### 5.3 训练免费 adapter 与 feature injection
+### 5.3 轻量适配与免训练 feature injection
 
-I2V-Adapter 把已有 T2I/T2V diffusion 通过轻量适配器扩展为图像条件视频，说明“完整重训一个 I2V 基座”不是唯一道路 [[33]](#ref-33)。Unified Text-Image-to-Video 也研究在不训练新模块时，把多张视觉条件放到不同时间位置；这类方法扩展的是**条件接口**，不自动提供新的动力学知识 [[32]](#ref-32)。AnyI2V 更进一步，在已有视频 diffusion 上做 inversion、特征注入、跨帧 query 对齐和语义 mask 优化，使 edge、depth、skeleton、mesh 等条件图也能成为首帧空间控制，并叠加用户轨迹 [[19]](#ref-19)。它的 `any` 指条件图模态灵活，不等于任何真实场景动力学都已解决。
+I2V-Adapter 把已有 T2I/T2V diffusion 通过轻量、需训练的适配器扩展为图像条件视频，说明“完整重训一个 I2V 基座”不是唯一道路 [[33]](#ref-33)。Unified Text-Image-to-Video 也研究在不训练新模块时，把多张视觉条件放到不同时间位置；这类方法扩展的是**条件接口**，不自动提供新的动力学知识 [[32]](#ref-32)。AnyI2V 更进一步，在已有视频 diffusion 上做 inversion、特征注入、跨帧 query 对齐和语义 mask 优化，使 edge、depth、skeleton、mesh 等条件图也能成为首帧空间控制，并叠加用户轨迹 [[19]](#ref-19)。它的 `any` 指条件图模态灵活，不等于任何真实场景动力学都已解决。
 
 <a id="6-3d"></a>
 
 ## 6. 相机与主体运动
 
-相机运动会让全画面产生一致 flow，物体运动则只作用于局部；仅用文本 “camera pans left” 很容易把两者纠缠。
+相机运动会影响静态场景中许多可见像素的光流，但不意味着全画面的 flow 都相同：相机平移产生的视差取决于深度，旋转也会产生随图像位置变化的位移，遮挡和新显露区域则没有一一对应。物体运动通常表现为相对于背景的额外变化，但大主体可能占据大部分画面，多个物体也可能同时运动；仅用文本 “camera pans left” 很容易把相机和主体运动纠缠。
+
+诊断时可在可靠的静态背景区域估计相机运动，并结合深度与遮挡预测背景应有的投影位移，再检查主体相对于该预测的运动。单个全局二维平移只能用于特定近似场景，不能普遍消除相机运动；若深度、位姿或静态背景本身估计错误，残差也可能被误判为物体运动。应同时报告相机控制、主体轨迹和有效可见区域，而不是把全帧平均光流当成其中任一项的真值。
 
 - **CamCo** 把相机轨迹注入 I2V，并用几何约束改善视点一致性；它仍是 2024 预印本证据 [[15]](#ref-15)。
 - **RealCam-I2V** 用单目 metric depth 把参考图重建为可交互 3D 场景，使用户能在统一尺度中画相机轨迹；训练时把相对相机 pose 对齐到 metric scale，推理时用静态场景预览塑造高噪声阶段 [[18]](#ref-18)。
@@ -313,6 +313,8 @@ HPSD 则不是新的输出任务，而是 2026 的训练策略：teacher 在 TI2
 | 时间质量 | flicker、warp error、轨迹平滑、FVD/视频特征 | flow estimator、clip 长度和样本量敏感 |
 | 条件遵循 | text-video alignment、点轨迹误差、camera pose error、audio sync | 自动模型可能偏好训练域或静态语义 |
 | 长时与系统 | 随时间漂移曲线、seam、失败分位数、时延/显存/能耗 | 最长 demo 与平均时延都隐藏尾部 |
+
+锚点误差应至少区分预处理后的参考图与生成解码帧、像素替换后帧、最终编码文件重新解码帧三个测量位置；若使用 latent 锚定，还可报告参考图经相同 VAE 的重建误差作为诊断基线。冻结 resize、色彩、范围和时间索引，否则分数可能主要反映预处理而非模型。
 
 最关键的图不是单个 overall score，而是横轴 `reference fidelity`、纵轴 `motion correctness/amplitude` 的 Pareto 散点；再用颜色编码 camera/text adherence。这样才能看出“高相似度”是否只是复制静帧，“高动态”是否来自身份漂移。
 

@@ -43,6 +43,10 @@
 | frame | 抽出的图像或训练帧 | 相邻帧高度相关，不能当独立图像样本 |
 | byte / TB | 当前托管或估算的存储 | 编码、分辨率、音频和压缩率不同，不能代表语义覆盖 |
 
+**统计示例：** 一个 60 秒源视频切成 `0–40 秒` 和 `20–60 秒` 两个片段，片段时长相加为 80 秒，源时间轴的覆盖并集只有 60 秒。若每个片段有两条 caption，manifest 有 4 条配对，但并不因此变成 160 秒的新视频。跨重上传或不同机位是否属于同一事件，还要依据来源和时间对齐另行确认。报告小时数时应标明是源文件时长、片段时长之和，还是去重后的时间覆盖；不可按配对行数默认累加视频时长。
+
+训练 token 数又是另一笔账：它取决于抽帧、裁剪、时空压缩、patch 规格和重复采样。对于没有 padding、mask 或多码本的简单规则网格，可用实际 latent 网格 $T\prime\times H\prime\times W\prime$ 除以每个 patch 覆盖的 latent 位置数估计每次样本曝光的视频 token；实际训练应统计 padding、变长、丢弃样本、重复采样和文本等条件 token，并分别报告唯一数据规模与累计训练曝光。相同小时数不保证相同 token 数或计算量。
+
 如果来源或重复簇 $s$ 贡献 $m_s$ 个高度相关 clips，令
 $p_s=m_s/\sum_r m_r$。可用“有效来源 / 重复簇数”诊断集中度：
 
@@ -73,7 +77,7 @@ N_{\mathrm{eff,source}}
 4. 再做内容覆盖、审美、PII、未成年人、NSFW 与安全筛选。
 5. 合并全部来源后做跨源多模态去重，并与冻结 benchmark 做去污染。
 6. 生成分层 caption，再核验实体、动作、顺序、相机与幻觉。
-7. 按质量、运动、多样性和任务混合，并建立不可拆分 source / creator / episode / event groups。
+7. 按质量、运动、多样性和任务混合；按测试目标选择 source、episode、event 或 creator 等不可拆分分组。
 8. 经过 Train / Eval Firewall 后发布版本化 split manifests。
 9. 训练与独立审计都记录 manifest、mixture、阈值和 checkpoint 版本。
 10. 更正或删除产生 tombstone 和新版本，传播到派生数据与 checkpoint 台账，并把需撤回或重授权的来源反馈到权利门。
@@ -97,8 +101,8 @@ N_{\mathrm{eff,source}}
 | 2024 | FineVideo [[11]](#ref-11) | 实际媒体、逐项 provenance、CC attribution、opt-out 与版本更新被放到同一发布内容 | 43,751 源视频远小于 Web-scale 训练池；仍需分布审计 |
 | 2025 / CVPR 2025、NeurIPS 2025 | Koala-36M / VideoUFO [[12]](#ref-12) [[13]](#ref-13) | 更强结构 caption；从真实用户 prompt 聚类反推主题覆盖 | ID overlap 不是感知去重；仍受来源与非商业条款约束 |
 | 2025 / NeurIPS 2025、CVPR 2026、预印本 | UltraVideo / SpatialVID / ViMix [[14]](#ref-14) [[15]](#ref-15) [[16]](#ref-16) | UHD 长描述、相机 pose/depth/dynamic mask、跨源去重与 crawl-free access | 大存储、合成标注误差、wrapper 与 upstream rights |
-| 2026 / CVPR 2026 | SceneScribe-1M [[38]](#ref-38) | 在公开视频上加入 dense depth、3D point tracks、motion masks、camera parameters 与细粒度 caption | 论文规模不等于发布规模；当前官方卡没有可用数据文件 |
-| 2026 / CVPRW 2026 | Action100M [[30]](#ref-30) | 从整段 video-text 对转向分层 action segments 与 Tree-of-Captions | 观察到的开放词汇动作不是标定控制信号；当前只发布 10% preview |
+| 2026 / CVPR 2026 | SceneScribe-1M [[38]](#ref-38) | 在公开视频上加入 dense depth、3D point tracks、motion masks、camera parameters 与细粒度 caption | 论文规模不等于发布规模；2026-11-23 核验的作者 HF 主分支没有数据文件 |
+| 2026 / CVPRW 2026 | Action100M [[30]](#ref-30) | 从整段 video-text 对转向分层 action segments 与 Tree-of-Captions | 观察到的开放词汇动作不是标定控制信号；2026-11-23 核验的官方 preview 为 120K 视频级行 |
 | 2026 预印本 | LAION-BVD [[17]](#ref-17) | CommonCrawl URL → 80M 下载 → scene clips / audio / frames，多模态规模跃迁 | 约 13 亿是 URL rows；媒体研究非商用且部分门控；新近预印本 |
 
 这条路线不是“越大越好”，而是：
@@ -140,7 +144,7 @@ N_{\mathrm{eff,source}}
 | UltraVideo [[14]](#ref-14) | 58,781 clips；约 1.78TB；UHD，22.4% 为 8K | 九类 structured captions + summary，平均约 824 words | HF 媒体与 annotations | “CC-BY with additional restrictions”实为自定义非商业约束；需读完整条款 |
 | SpatialVID [[15]](#ref-15) | 21K raw h → 2.7M clips / 7,089 h；7.67TB | camera intrinsics/poses、depth、dynamic masks、motion instructions、structured caption | gated 完整媒体和 annotations，545 groups | CC-BY-NC-SA-4.0；pose/depth 是估计标注，不是测量真值 |
 | ViMix-14M [[16]](#ref-16) | 论文约 13.7M pairs / 22.8K h；当前托管 23.1GB `ViMix-14M.json` 与 100-row 示例 | 多源统一去重、质量过滤、多粒度 recaption | 完整 metadata manifest、示例和七个上游来源各自的下载命令；**没有同库托管整合媒体** | 卡片 wrapper 为 CC-BY-NC-SA；下载与使用仍需逐源履行上游义务 |
-| SceneScribe-1M [[38]](#ref-38) | 论文 1M in-the-wild videos / 4,191 h | 细粒度 caption、camera parameters、dense depth、3D point tracks、motion masks / probability | 当前作者 HF 仓库只有 2.54KB README，没有 metadata 或媒体文件 | README 的 Apache badge 不能证明语料许可；应写“论文已发表、发布内容为空”，不能写“1M 已开放” |
+| SceneScribe-1M [[38]](#ref-38) | 论文 1M in-the-wild videos / 4,191 h | 细粒度 caption、camera parameters、dense depth、3D point tracks、motion masks / probability | 2026-11-23 核验：作者 HF 主分支只有 README 和 `.gitattributes`，合计约 2.54 kB；没有 metadata 或媒体文件 | 数据卡的 Apache badge 不能证明原始语料使用权；该仓库无数据文件，不能写“1M 已开放” |
 | LAION-BVD [[17]](#ref-17) | 1.3B URLs；80M downloaded raw videos / 10M h；BVD-V 从 2.4M sources 切 55M clips | video/audio captions；audio clips；300M scene-change frames | 公开 URL-only 变体；当前 BVD-V gated card 为 55M clips / 41.1TB，RAW 需研究协作或门控 | [BVD Terms of Use](https://github.com/LAION-AI/BVD/blob/main/assets/bvd_terms_of_use.pdf)限定研究、非商业用途；**URL index ≠ media availability ≠ media rights** |
 
 
@@ -227,7 +231,7 @@ VideoDPO [[21]](#ref-21)、VideoAlign [[22]](#ref-22) 与 MJ-VIDEO [[23]](#ref-2
 | RoboMIND [[27]](#ref-27) | 107K trajectories；479 tasks；4 embodiments；含失败 | gated HF v1.2，约 12.3TB | RGB、action、task、success / failure | 数据卡标 Apache-2.0，但仍受访问 gate 与组件权利约束；数字必须带版本 | 失败轨迹支持 recovery 与不确定性研究 |
 | RoboMIND 2.0 [[28]](#ref-28) | 310K dual-arm；6 embodiments；739 tasks；>1,000 h；另含 12K tactile、20K mobile、20K sim | 项目页指向 ModelScope 公开发布内容 | bimanual、tactile、mobile、sim | 须核验 ModelScope 当前条款；不能继承 RoboMIND v1 的 HF badge | 扩展到双臂、触觉、移动操作与 digital twin |
 | AgiBot World [[29]](#ref-29) | >1M trajectories / 2,976.4 h；217 tasks；100+ scenarios / 5 domains | HF `AgiBotWorld-Beta` gated release，含媒体、proprioception 与 action | 多 embodiment、灵巧手、视觉触觉 | CC-BY-NC-SA-4.0，且 gate 要求联系方式；Beta 版本需随结果记录 | 研究真实机器人数据 scaling |
-| Action100M [[30]](#ref-30) | 1.2M instructional source videos；14.6 years；$O(100\mathrm{M})$ hierarchical action segments | 官方 HF 当前仅 120,000 个 video-level rows（10% preview）；YouTube ID、metadata 与嵌套 nodes，媒体不在同库 | hierarchical temporal segments、Tree-of-Captions | FAIR Noncommercial Research License；CVPRW 2026 正式论文 | 大规模开放词汇 action representation；不是标定 robot control |
+| Action100M [[30]](#ref-30) | 1.2M instructional source videos；14.6 years；$O(100\mathrm{M})$ hierarchical action segments | 2026-11-23 核验的官方 HF preview 有 120,000 个视频级行；每行含 YouTube ID、metadata 与数量不等的嵌套 nodes，媒体不在同库 | hierarchical temporal segments、Tree-of-Captions | FAIR Noncommercial Research License；CVPRW 2026 正式论文 | 视频级行数不是动作节点数；不是标定 robot control |
 
 ### 8.2 Episode 必备字段
 
@@ -330,6 +334,10 @@ source record
 
 固定 4–8 秒滑窗简单，却可能同时制造重复、截断动作、切断因果和污染 train/eval。
 
+**用实际呈现时间对齐，而不是默认帧号除以 FPS。** 变帧率、丢帧和剪辑可能让帧间隔不均；视频包的解码顺序也可能与显示顺序不同。应保留呈现时间戳 PTS、time base 和音频起始时间，并在切段、重采样后记录原始时间到输出时间的映射。例如四帧呈现时间分别为 0、0.04、0.12、0.16 秒时，从零计数的第 2 帧实际显示于 0.12 秒；若误按 25 FPS 用 $2/25$ 计算，则得到 0.08 秒，偏差 40 ms。真实视频还可能有非零起点、缺失时间戳或时间基准转换，须按解码结果与处理规则核查。
+
+转成固定帧率可能复制或丢弃帧，这会改变运动统计，也可能影响音画及动作标签对齐；应记录重采样方式、重复/丢弃数量和音视频偏移，并在最终文件上抽查。FFmpeg 对 PTS、time base 及帧率转换行为有[明确说明](https://www.ffmpeg.org/ffmpeg-all.html)。
+
 ### 11.4 技术质量、运动和内容要分开
 
 | 维度 | 可测信号 | 典型误判 |
@@ -355,7 +363,7 @@ source record
 5. 密集帧/track 特征做局部时间段匹配；
 6. 对重编码、裁剪、镜像、变速、拼接和重上传做人工抽审。
 
-去重必须在所有来源合并后执行。`A` 内去重但不检查 `A` 与 `B`，仍会让同一 stock clip 同时进入 train 与 benchmark。
+候选训练来源需要进行跨来源比对，并单独与冻结的 benchmark 对照。`A` 内去重但不检查 `A` 与 `B`，仍会让同一 stock clip 同时进入 train 与 benchmark。文本或音频相似只提供候选证据：例如多段不同视频可能共享常见 caption、音乐或片头，不能仅凭单个信号就判定为重复；应结合时序对齐与人工抽样核验。
 
 ### 11.6 数据混合与课程
 
@@ -365,7 +373,7 @@ source record
 p_i=\frac{w_iN_i^\alpha}{\sum_j w_jN_j^\alpha},\qquad 0\le\alpha\le1,
 ```
 
-其中 $N_i$ 是符合条件的样本或 token 量，$\alpha\lt1$ 防止最大来源垄断，$w_i$ 表示任务覆盖、质量、权利完备度和失败反馈。不要把 $w_i$ 简化成审美分数。
+其中 $N_i>0$ 是符合条件的样本数或 token 数，所有来源须使用同一计量单位；$w_i\ge0$ 表示任务覆盖、质量、权利完备度和失败反馈，且至少一个权重为正。$\alpha<1$ 只会减弱规模差距对采样概率的影响，并不能保证最大来源不占多数：例如两个来源的规模为 10,000 和 100，权重相同、$\alpha=0.5$ 时，采样比例仍为 10:1，较大来源约占 91%。若需要限制单来源占比，应另设上限或其他约束，并报告约束后的实际采样比例。不要把 $w_i$ 简化成审美分数；无可用样本的来源应先排除，避免 $\alpha=0$ 时出现 $0^0$ 的歧义。
 
 同时披露：
 
@@ -386,9 +394,9 @@ p_i=\frac{w_iN_i^\alpha}{\sum_j w_jN_j^\alpha},\qquad 0\le\alpha\le1,
     ↓
 技术质量与运动筛选 → 内容与安全筛选
     ↓
-合并全部来源，执行 exact + perceptual + audio + text + temporal-local dedup
+合并候选训练来源，执行 exact + perceptual + audio + text + temporal-local dedup
     ↓
-与冻结 benchmark 做完整、局部和近重复去污染
+与冻结 benchmark 匹配，在候选训练集侧执行去污染并记录命中
     ↓
 生成分层 caption 并核验 → 混合来源并建立不可拆分 group
     ↓
@@ -396,6 +404,10 @@ Train / Eval Firewall → 版本化 sealed-eval / validation / training manifest
     ↓
 训练与独立审计；混合改变后重新运行 cross-split audit
 ```
+
+上述跨来源匹配可在划分前用于发现重复并建立不可拆分组；这不意味着可以用未来测试集拟合模型或调整质量筛选器。应先固定匹配规则、记录用于分组的元数据，再划分组：可学习的归一化、过滤阈值、caption 模型微调、量化校准和训练数据混合参数，只能使用训练集或预先指定的开发集确定；验证集用于选型，封存测试集只用于预先规定的终评。若反复看测试结果再修改模型、筛选或阈值，该测试集已参与开发，需要新的独立测试集。预处理拟合泄漏的一般原则可参照 [scikit-learn 的说明](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)。
+
+跨集合匹配和参数拟合也应分开记录：对冻结 benchmark 做确认重复检测，是为了隔离候选训练内容；应使用预先确定的检测程序，记录允许访问的信息和删除原因，不把 benchmark 答案、测试表现或整套统计特征作为训练和调参信号。对无法访问测试媒体的基准，只能报告可检查范围和残余风险。
 
 Removal / Correction 走同一治理回路：对象级请求生成 tombstone 与新
 manifest 版本，更新派生数据和 checkpoint 台账；若来源需撤回或重授权，
@@ -405,10 +417,14 @@ manifest 版本，更新派生数据和 checkpoint 台账；若来源需撤回�
 
 同一长视频的不同时间窗、同一事件的多机位、同一 creator 的系列片段、同一 stock footage 的重编码版本都可能跨 split。随机 clip split 会让模型“见过同一个世界，只是换了几秒或一个 codec”。
 
+分组边界应由**希望检验的泛化问题**决定：至少把同一源视频及其可确认的重上传、重编码和重叠片段放在同组；若要测试未见事件、场景或创作者，再分别按 event、scene 或 creator 留出，并记录分组规则。更严格的分组会改变测试难度和覆盖范围，不能无说明地把 creator 留出结果与 source 留出结果直接比较。组划分的基本原则也可参照 [scikit-learn 的分组交叉验证说明](https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data)。
+
+对外部公开 benchmark，应先冻结其版本和样本清单，再在**候选训练数据侧**隔离或删除确认重合内容；保留 benchmark 原版，记录命中与处理。如果研究确需清洗评测集，必须发布新 split 及样本数，并把原版与清洗版结果分开，不能沿用原榜单名称声称可直接比较。对于无法检查预训练语料的外部模型，应报告污染状态未知，而不是根据本次微调集干净就认定其训练全程无重合。
+
 ### 12.3 至少报告这些污染指标
 
 - exact duplicate count 与 byte-normalized duplicate count；
-- pHash / embedding 候选数、人工 precision sample 与最终 confirmed count；
+- pHash / embedding 候选数、人工确认的 precision 与最终 confirmed count；按变速、裁剪、重编码等类型构造或抽查已知重复对，估计候选召回；只抽查命中项不能估计漏检率；
 - 音频和字幕重复；
 - source ID、creator、episode、event group overlap；
 - 与公开 benchmark 的完整、局部、近重复和 caption overlap；
@@ -559,13 +575,15 @@ governance:
 比较数据 A/B 时固定：
 
 1. 模型、tokenizer/VAE、初始化、优化器、学习率、batch 和训练代码；
-2. 总 decoded frames、latent tokens 或 optimizer steps，而不只固定 epochs；
+2. 预先声明主要预算轴，并记录总 decoded frames、latent tokens、optimizer steps、global batch 和实际计算成本；单独固定某一项不保证其他项相同，尤其不意味着 GPU 时间或 FLOPs 相同；
 3. resolution、duration、FPS bucket 与图像/视频比例；
 4. captioner 和 prompt 版本，除非它就是被测变量；
 5. 至少多个随机种子，并报告均值、方差与失败 run；
 6. 同一 sealed benchmark、同一 evaluator 版本和同一采样预算。
 
-结果至少拆成：视觉质量、文本对齐、运动、时序/物理、长尾覆盖、memorization、safety 和 closed-loop utility。一个总分无法回答“数据到底改善了什么”。
+当数据过滤改变样本数时，应同时报告唯一来源、样本重复次数与训练期间实际采样量。若采用相同 token 或计算预算，可以重复采样较小数据集，但它回答的是固定预算下的数据配方效果，不能单独归因于“数据量更多”。若同时关心预算与数据规模，需分别设计受控实验。
+
+结果按实验声明拆成：视觉质量、文本对齐、运动、时序/物理、长尾覆盖、memorization、safety，以及适用时的 closed-loop utility。一个总分无法回答“数据到底改善了什么”。
 
 ### 15.3 必做的反事实消融
 
@@ -627,9 +645,9 @@ governance:
 
 ### 去重与划分
 
-- [ ] 合并所有来源后再去重。
+- [ ] 合并候选训练来源后进行跨来源去重；保留冻结 benchmark，并记录训练侧去污染。
 - [ ] exact、perceptual、audio、text、embedding 和 local temporal match 均有记录。
-- [ ] source/creator/episode/event 按 group 分割。
+- [ ] 同源与已确认近重复不跨组；按目标声明 source、creator、episode 或 event 的分组与留出规则。
 - [ ] sealed benchmark 在训练混合冻结前已建立 firewall。
 - [ ] 公布去重阈值、候选数、人工 precision/recall 样本和残余风险。
 
@@ -728,7 +746,7 @@ governance:
 
 <a id="ref-29"></a>[29] AgiBot World Contributors. [AgiBot World Colosseo](https://arxiv.org/abs/2503.06669). 2025. [Current gated AgiBotWorld-Beta release](https://huggingface.co/datasets/agibot-world/AgiBotWorld-Beta).
 
-<a id="ref-30"></a>[30] Chen et al. [Action100M: A Large-scale Video Action Dataset](https://openaccess.thecvf.com/content/CVPR2026W/EgoVis/html/Chen_Action100M_A_Large-scale_Video_Action_Dataset_CVPRW_2026_paper.html). CVPR Workshops (EgoVis), 2026. [Official repository and FAIR Noncommercial Research License](https://github.com/facebookresearch/Action100M) and [current 120K-row preview](https://huggingface.co/datasets/facebook/action100m-preview).
+<a id="ref-30"></a>[30] Chen et al. [Action100M: A Large-scale Video Action Dataset](https://openaccess.thecvf.com/content/CVPR2026W/EgoVis/html/Chen_Action100M_A_Large-scale_Video_Action_Dataset_CVPRW_2026_paper.html). CVPR Workshops (EgoVis), 2026. [Official repository and FAIR Noncommercial Research License](https://github.com/facebookresearch/Action100M) and [120K-row preview](https://huggingface.co/datasets/facebook/action100m-preview), checked 2026-11-23.
 
 <a id="ref-31"></a>[31] Yi et al. [CLEVRER: CoLlision Events for Video REpresentation and Reasoning](https://arxiv.org/abs/1910.01442). ICLR, 2020.
 
@@ -744,4 +762,4 @@ governance:
 
 <a id="ref-37"></a>[37] OpenAI. [Video generation models as world simulators](https://openai.com/index/video-generation-models-as-world-simulators/) (recaptioning and native duration / resolution / aspect ratio) and [Sora System Card](https://openai.com/index/sora-system-card/) (public, proprietary-partner and custom internal data sources). Official reports, 2024.
 
-<a id="ref-38"></a>[38] Wang et al. [SceneScribe-1M: A Large-Scale Video Dataset with Comprehensive Geometric and Semantic Annotations](https://openaccess.thecvf.com/content/CVPR2026/html/Wang_SceneScribe-1M_A_Large-Scale_Video_Dataset_with_Comprehensive_Geometric_and_Semantic_CVPR_2026_paper.html). CVPR, 2026. [Author-named Hugging Face repository](https://huggingface.co/datasets/wangyunnan/SceneScribe-1M), checked 2026-08-29; it contains only a README and no released corpus files.
+<a id="ref-38"></a>[38] Wang et al. [SceneScribe-1M: A Large-Scale Video Dataset with Comprehensive Geometric and Semantic Annotations](https://openaccess.thecvf.com/content/CVPR2026/html/Wang_SceneScribe-1M_A_Large-Scale_Video_Dataset_with_Comprehensive_Geometric_and_Semantic_CVPR_2026_paper.html). CVPR, 2026. [Author-named Hugging Face repository](https://huggingface.co/datasets/wangyunnan/SceneScribe-1M/tree/main), checked 2026-11-23; its main branch contains a README and `.gitattributes`, but no corpus files.

@@ -41,15 +41,7 @@
 
 **图的证据边界：** `STEPS SAME` 只表示该路线本身不压缩基础 sampler 的 NFE；`PREFERENCE UP` 是优化意图，不是对所有提示词的保证；测试时搜索常增加而非减少端到端推理成本；蒸馏常依赖教师，但并非逻辑上永远需要外部教师。只有显式加入偏好或 reward 的蒸馏，才同时承担“对齐”和“加速”两份规格。
 
-![图 033：视频生成后训练的五条并行决策路线](../../assets/imagegen-diagrams/033/diagram.png)
-**顺序化文字替代：**
-
-1. 从同一个预训练视频生成器出发，不预设后训练顺序。
-2. 数据或 SFT 分支用精选视频和条件数据改变能力、领域或接口，但不自行减少采样步数。
-3. 成对偏好分支比较 chosen 与 rejected，直接改变相对概率目标，但不自行减少采样步数。
-4. reward / RL 分支从 rollout 得到评分与反馈，主要改变偏好，同时显著增加训练时生成和 reward 评估成本。
-5. test-time 分支保持基础权重冻结或仅优化临时小参数，用搜索、引导或适配改善当次输出，通常增加推理成本。
-6. distillation 分支把多步教师压成少步 student，直接减少 NFE；若未加入 reward 或偏好监督，它不自动改变人类偏好。
+上面的分支可以组合：例如 reward 可以用于训练，也可以用于测试时选样；蒸馏可以与偏好信号结合。比较时应分别说明训练目标、是否修改持久权重、采样步数和新增成本，不能仅凭最终视频效果判断采用了哪条路线。
 
 <a id="3-continued-pretrainingsft-preference-pair"></a>
 
@@ -105,7 +97,9 @@ VideoScore 的人工数据以多个维度训练自动评价器，并由作者在
 \qquad k=1,\ldots,K.
 ```
 
-它把“整段视频好/坏”归因给每一步，方差高且因果定位弱。视频还有第二条时间轴：帧或 segment 时间 $t_v$。所以 credit assignment 同时要回答：坏运动发生在哪一帧/段，以及哪段 denoising trajectory 导致它。
+它把“整段视频好/坏”归因给每一步，可能导致方差较高且因果定位弱。若用 score-function policy gradient，基线 $b_k$ 可以依赖当前去噪状态、条件和时间步，但应满足相应的无偏条件：例如在给定状态时不依赖当前采样动作，并在该策略梯度项中停止梯度；否则不能直接假设减去基线不改变期望梯度。用同一组样本估计基线时，还需考虑样本间依赖和具体估计器的修正。这里的公式只是优势估计示意，不代表任意 deterministic sampler 都有可直接计算的动作对数概率。
+
+视频还有第二条时间轴：帧或 segment 时间 $t_v$。所以 credit assignment 同时要回答：坏运动发生在哪一帧/段，以及哪段 denoising trajectory 导致它。
 
 InstructVideo 把视频 reward 接入部分 DDIM 链，并用随时间衰减的 frame/segment 信号进行作者所称的 human-feedback fine-tuning [[6]](#ref-6)。DenseDPO 使用 segment-level pair [[14]](#ref-14)。ICLR 2026 的 Consistent Noisy Latent Rewards 训练可在噪声 latent 上评价的 reward model，再用 TAPO 在多个 diffusion 时间点检查排序一致性 [[25]](#ref-25)。BranchGRPO 共享早期 trajectory prefix，在分叉深度融合优势并剪枝，作者在一个 WanX 视频设置报告训练迭代时间与混合任务效率改善 [[26]](#ref-26)。这些工作共同把 credit 从“一个终态标量”移向“segment、噪声时间点与分支深度”，但尚未证明可恢复真实的逐步因果贡献。
 
@@ -128,6 +122,8 @@ InstructVideo 把视频 reward 接入部分 DDIM 链，并用随时间衰减的 
 \right)
 \right].
 ```
+
+这条式子是帮助理解相对偏好的理想化形式：它比较相对于 reference 的 chosen/rejected **概率比差值**，并不保证 chosen 的绝对概率一定上升，也不直接给出人类偏好提升的幅度。视频 diffusion/flow 系统通常不能直接、廉价地计算完整视频对数似然；具体实现需要明确变分界、去噪损失或其他 surrogate，以及噪声时间、权重和 reference 的定义，不能把上式当作可直接调用的通用视频实现。
 
 Diffusion-DPO 把该思想转写到扩散模型训练目标，并在文本到图像上给出奠基实证 [[5]](#ref-5)。VideoDPO 将其扩到视频多维 pair [[11]](#ref-11)，VideoAlign 则为 rectified-flow 视频模型给出 Flow-DPO [[13]](#ref-13)。离线 direct optimization 的优点是可复用固定数据、无需在每一步训练现场生成候选；缺点是 pair 支持域会逐渐落后于更新后的策略，而且 likelihood surrogate、reference 与时间权重的设计会改变真实优化强度。
 
@@ -153,7 +149,7 @@ w_i
 \sum_i w_i\mathcal L_{\mathrm{flow/denoise}}(v_i,c_i).
 ```
 
-VideoAlign 的 Flow-RWR 是正式的视频实证 [[13]](#ref-13)。它不需要把完整去噪链写成 policy-gradient 轨迹，但 reward 温度过低会让少数高分样本主导更新，造成有效样本量下降和模式收缩。
+这是示意性的归一化加权回归，并非所有 RWR 实现的完整目标。应说明权重在同一 prompt 的候选组内还是跨 prompt 归一化、reward 是否冻结或停止梯度、温度与截断方式；跨 prompt 归一化还可能把不同任务的评分尺度差异误当成样本重要性。可报告有效样本量 $1/\sum_i w_i^2$ 及每组权重分布。VideoAlign 的 Flow-RWR 是正式的视频实证 [[13]](#ref-13)。它不需要把完整去噪链写成 policy-gradient 轨迹，但 reward 温度过低会让少数高分样本主导更新，造成有效样本量下降和模式收缩。
 
 ### 5.4 Policy-gradient / RL
 
@@ -165,7 +161,7 @@ A_i
 \frac{r_i-\bar r}{s_r+\epsilon}.
 ```
 
-它省去单独 value network，却需要 $G$ 次长视频 rollout。若组内 reward 全相同，优势接近零；若 RM 有可利用漏洞，组内竞争会放大该方向。BranchGRPO 通过共享 prefix 和分支减少重复计算，并做深度 credit [[26]](#ref-26)；TempFlow-GRPO 还提出噪声感知时间权重与 seed 分组，但正式实验主要是图像，不能把它直接写成视频结果 [[27]](#ref-27)。
+它通常省去单独的 value network，需要为每个候选取得 reward 和可用于更新的信息；朴素实现生成 $G$ 条完整 rollout，共享前缀或分支方法可减少重复计算，但仍须统计实际生成、评分和反传成本。若组内 reward 全相同，优势接近零；若 RM 有可利用漏洞，组内竞争会放大该方向。BranchGRPO 通过共享 prefix 和分支减少重复计算，并做深度 credit [[26]](#ref-26)；TempFlow-GRPO 还提出噪声感知时间权重与 seed 分组，但正式实验主要是图像，不能把它直接写成视频结果 [[27]](#ref-27)。
 
 截至本章截点，一篇名为 *A Systematic Post-Training Framework for Video Generation* 的工作把 SFT、GRPO-RLHF、prompt enhancement 与推理优化组合起来，但仍是 2026 预印本 [[31]](#ref-31)。它可说明配方趋于系统化，不可升级为正式会议共识。
 
@@ -262,7 +258,7 @@ VideoAlign 对时间权重导致伪影的报告提供了正式反例 [[13]](#ref
 6. 用固定 wall-clock 或固定总 forward 的 budget-matched 比较 test-time 方法；
 7. 蒸馏需在同 teacher、数据、decoder、硬件与 NFE 定义下比较。
 
-VideoDPO 使用多个视觉模型构造 OmniScore，论文补充材料也承认计算开销 [[11]](#ref-11)；VideoAlign 既报告自动分数也做盲人评 [[13]](#ref-13)。即便如此，若训练 pair 与最终自动分数共享同一 RM，仍须把它标成潜在循环评价，而不能用人评样本替代全量 OOD 审计。
+VideoDPO 使用多个视觉模型构造 OmniScore，论文补充材料也承认计算开销 [[11]](#ref-11)；VideoAlign 既报告自动分数也做盲测人工评价 [[13]](#ref-13)。即便如此，若训练 pair 与最终自动分数共享同一 RM，仍须把它标成潜在循环评价，而不能用人评样本替代全量 OOD 审计。
 
 <a id="11-20252026-frontier"></a>
 
@@ -296,7 +292,7 @@ VideoDPO 使用多个视觉模型构造 OmniScore，论文补充材料也承认�
 3. **online 的含义？** 在线采数据、在线更新 RM、policy gradient，还是仅测试时优化？
 4. **reward 在哪一层？** 最终视频、frame/segment、noisy latent、denoising step、branch，还是候选集合？
 5. **真正减少什么？** sampler NFE、CFG forward、decoder 次数，还是只减少离线训练？
-6. **谁是裁判？** 训练 RM、独立 RM、程序 verifier、感知估计器，还是盲人评？
+6. **谁是裁判？** 训练 RM、独立 RM、程序 verifier、感知估计器，还是盲测人工评价？
 7. **失败时会怎样？** 静止、过饱和、文本捷径、模式收缩、teacher ceiling、共同漂移，还是推理超时？
 8. **证据等级？** 正式论文、预印本、官方代码/权重，还是产品页面？
 

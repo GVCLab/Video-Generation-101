@@ -9,7 +9,7 @@
 
 ## 1. 基本概念
 
-模型剪枝通过移除预训练生成器中的部分参数或结构，降低模型的存储与计算开销。对于视频生成模型，需要区分以下四类操作：
+模型剪枝通过移除预训练生成器中的部分参数或结构，尝试降低存储或计算开销；能否转化为真实收益取决于参数格式、算子和部署实现。对于视频生成模型，需要区分以下四类操作：
 
 | 对象 | 操作 | checkpoint 是否变小 | 是否可直接降低 dense kernel 开销 | 本章处理方式 |
 |---|---|---:|---:|---|
@@ -25,6 +25,8 @@
 ```math
 r_P=1-\frac{P_S}{P_T}.
 ```
+
+这里 $r_P$ 是参数**减少比例**：若学生保留教师的 70%，则 $r_P=30\%$；按参数数量计算的 teacher/student 压缩倍数则是 $P_T/P_S\approx1.43\times$，两者不是同一个数。比较文件大小时还要固定 dtype、量化与元数据；比较模型时说明是否将文本编码器、VAE 和其他组件计入。
 
 不过，`mask 后非零参数比例`、序列化文件大小、dense tensor shape 和运行时 resident memory 分别反映不同性质。只有实际缩小矩阵维度、降低网络深度，或采用硬件支持的稀疏 kernel，参数压缩才可能稳定转化为时延收益。
 
@@ -42,11 +44,11 @@ ICMD/VDMini 以 U-Net 视频扩散模型为研究对象。作者实验显示，�
 
 ### 2.3 2025：面向移动端的系统级协同优化
 
-MobileVD 以 Stable Video Diffusion 的时空 U-Net 为基础，综合采用较低的 latent 分辨率、时间多尺度、channel funneling、temporal transformer/residual block 剪枝和一步 adversarial fine-tuning [[3]](#ref-3)。作者报告该系统可在 Xiaomi 14 Pro 上用约 1.7 s 生成 `14 × 512 × 256` latent clip。该结果来自多项技术的共同作用，不能单独归因于剪枝。
+MobileVD 以 Stable Video Diffusion 的时空 U-Net 为基础，综合采用较低的 latent 分辨率、时间多尺度、channel funneling、temporal transformer/residual block 剪枝和一步 adversarial fine-tuning [[3]](#ref-3)。作者报告在 Xiaomi 14 Pro 上用约 1.7 s 生成一段 **14 帧、512×256 像素视频对应的 latent**；512×256 是目标视频分辨率，不是 latent 张量尺寸，也不能把 1.7 s 当成已包含全部解码和交付的端到端时延。论文补充材料另报告其解码器处理 14 帧约需 1.28 s；具体完整时延应按同一设备与流水线实测，不能直接将不同口径的数字相加。该结果来自多项技术的共同作用，不能单独归因于剪枝。
 
 V.I.P. 重点研究剪枝后的性能恢复：该方法在 VideoCrafter2 中删除完整 U-Net block，在 AnimateDiff 中仅剪除 motion module，并通过分阶段数据筛选以及结合 DPO/SFT 的 ReDPO，优先恢复退化最明显的属性 [[4]](#ref-4)。作者在两种模型上分别报告 36.2% 和 67.5% 的参数缩减，同时在若干指标上维持或超过完整模型。该结果并不意味着小模型通常优于教师模型，而是说明单纯采用 feature matching 或 SFT 可能使容量有限的学生模型牺牲原本表现较好的维度；偏好恢复本身也可能受到 reward model 和数据筛选偏差的影响。
 
-Mobile Video DiT 将结构化剪枝扩展到 DiT 的 block、attention head 和 FFN channel，并利用知识蒸馏指导 sensitivity-aware pruning [[5]](#ref-5)。截至本章资料截止日期，该工作的主要依据仍是作者预印本与项目页。论文报告的约 15 FPS 移动端结果还结合了高压缩 VAE、四步 adversarial distillation 和移动端实现，因而不能视为 attention-head 剪枝的独立收益。
+Mobile Video DiT 将结构化剪枝扩展到 DiT 的 block、attention head 和 FFN channel，并利用知识蒸馏指导 sensitivity-aware pruning [[5]](#ref-5)。截至本章资料截止日期，该工作的主要依据仍是作者预印本与项目页。论文附录给出的约 15 FPS 是 iPhone 16 Pro Max 上、四步生成 49 帧 512×384 视频的完整演示流水线平均值：作者报告多次运行中位时延为 3,318 ms，并计入文本编码、VAE 解码及 I/O 等环节。这个吞吐量不等于逐帧实时交付或首帧延迟；其结果还结合高压缩 VAE、蒸馏和移动端实现，不能视为 attention-head 剪枝的独立收益。
 
 ### 2.4 2026：模型规模与采样步数的联合优化
 
@@ -66,7 +68,9 @@ PARE 在固定学生模型之外进一步引入 width pruning 和 input/timestep
 
 ### 3.2 Channel 与 FFN-width 剪枝
 
-Channel/FFN 剪枝直接降低投影维度，从而缩小 dense matrix。实际部署时，还需同步压缩后续的 norm、residual 和 QKV/MLP 权重，并使维度符合设备适用的 tile 倍数；否则，参数量虽然下降，kernel 执行效率却可能受到影响。MobileVD 的 channel funneling 和 Mobile Video DiT 的 FFN-channel 裁减分别代表 U-Net 与 DiT 中的相关实践 [[3]](#ref-3) [[5]](#ref-5)。
+Channel/FFN 剪枝可降低投影维度，从而缩小 dense matrix，但需要区分**FFN 内部宽度**与**贯穿残差流的隐藏宽度**。只裁剪 FFN 中间通道时，通常要同步裁剪输入投影的对应输出和输出投影的对应输入，残差宽度、norm 和 QKV 可以保持不变；若裁剪模型隐藏宽度，则需要协调残差分支、归一化、attention 投影及其他依赖该宽度的模块。实际依赖关系取决于网络结构，维度还应适配设备的 tile 大小，否则参数量下降未必带来更低延迟。MobileVD 的 channel funneling 和 Mobile Video DiT 的 FFN-channel 裁减分别代表 U-Net 与 DiT 中的相关实践 [[3]](#ref-3) [[5]](#ref-5)。
+
+例如，忽略 bias 和门控分支的两层 FFN，输入与输出宽度 $d=1024$、中间宽度 $m=4096$，两组矩阵共有 $2dm=8{,}388{,}608$ 个参数。若把 $m$ 裁到 3072，两个投影同步缩小，参数减少 $2d(4096-3072)=2{,}097{,}152$，即该 FFN 矩阵参数的 25%；但模型其他部分未必变化，因此不能称为整个模型缩小 25%。门控 FFN、bias、条件投影或共享权重需按实际结构重新计算。
 
 ### 3.3 Attention-head 剪枝
 
@@ -86,7 +90,7 @@ Channel/FFN 剪枝直接降低投影维度，从而缩小 dense matrix。实际�
 - **Prune + recovery distillation**：student 结构由剪枝得到，并通过蒸馏目标恢复性能；ICMD、V.I.P. 和 NeoDragon 属于此类。
 - **Designed-small / architecture distillation**：独立设计小型网络，再利用 teacher 进行训练；这类方法属于模型蒸馏或轻量架构设计，不应将其全部收益归于 pruning。
 
-Step distillation 主要减少 denoiser 的调用次数 $N_{\mathrm{NFE}}$，结构剪枝则降低单次调用的成本。联合使用两者时，应至少比较 `full/many-step`、`pruned/many-step`、`full/few-step` 和 `pruned/few-step` 四种设置。若缺少这一消融，只能报告组合方法的 Pareto 结果，无法确定各模块对总加速比的独立贡献。
+Step distillation 主要减少 denoiser 的调用次数 $N_{\mathrm{NFE}}$，结构剪枝则尝试降低单次调用的成本。即使被剪枝的部分真实加速，整体收益也受其他环节限制：若基线端到端时间的 80% 可被优化且该部分加速 2 倍，剩余 20% 不变且无新增开销，则总时长为原来的 $0.8/2+0.2=0.6$，整体加速约 $1.67\times$。实际还应计入同步、数据搬运和恢复训练带来的成本；并行重叠时需直接测端到端时间。联合使用两者时，应至少比较 `full/many-step`、`pruned/many-step`、`full/few-step` 和 `pruned/few-step` 四种设置。若缺少这一消融，只能报告组合方法的 Pareto 结果，无法确定各模块对总加速比的独立贡献。
 
 <a id="5-layer-sensitivity"></a>
 
@@ -104,9 +108,9 @@ V.I.P. 还指出一项评测问题：较高的 dynamic degree 可能掩盖 consi
 |---|---|---|---|---|---|
 | F³-Pruning [[1]](#ref-1) | AAAI 2024 | CogVideo；Tune-A-Video | temporal-attention weight/edge | 无训练 | CogVideo 约 1.35×；Tune-A-Video 45.08→43.83 s，不是现代 DiT 参数剪枝结论 |
 | ICMD/VDMini [[2]](#ref-2) | ACM MM 2025；2024 预印本 | SF-V I2V；T2V-Turbo-v2 | U-Net shallow block | frame feature + multi-frame adversarial | 作者分别报告约 2.5×/1.4×；layer 功能结论限于所测模型 |
-| MobileVD [[3]](#ref-3) | ICCV 2025 | SVD I2V U-Net | channel + temporal block | adversarial one-step fine-tuning | 手机 1.7 s 同时受分辨率、时间多尺度、一步化与 kernel 影响 |
+| MobileVD [[3]](#ref-3) | ICCV 2025 | SVD I2V U-Net | channel + temporal block | adversarial one-step fine-tuning | 手机约 1.7 s 是目标视频对应的 latent 生成时间；解码需另计，收益来自多项优化 |
 | V.I.P. [[4]](#ref-4) | ICCV 2025 | VideoCrafter2；AnimateDiff | U-Net block；motion module | staged curation + ReDPO | 36.2%/67.5% 参数减少；不同剪枝对象不能直接横比 |
-| Mobile Video DiT [[5]](#ref-5) | 2025 预印本 | 移动端 Video DiT | block + head + FFN channel | KD + adversarial four-step | 约 15 FPS 来自 VAE、剪枝、少步生成与移动端实现的共同作用 |
+| Mobile Video DiT [[5]](#ref-5) | 2025 预印本 | 移动端 Video DiT | block + head + FFN channel | KD + adversarial four-step | iPhone 16 Pro Max，49 帧 512×384；完整演示约 3.318 s、15 FPS，来自多项优化 |
 | Neodragon [[6]](#ref-6) | ICLR 2026 | 移动端 MMDiT T2V | denoiser block，另压 text/VAE | 两阶段 feature/flow recovery + step distill | 6.7 s 为完整系统的端到端结果 |
 | FastLightGen [[7]](#ref-7) | CVPR 2026 | HunyuanVideo/WanX TI2V | DiT layer + sampling step | probabilistic pruning + distribution matching | 4-step + 30% pruning；约 35.71× 为理论组合估计 |
 | PARE [[8]](#ref-8) | 2026 预印本 | Wan2.1-14B T2V/I2V | head width + routed depth | progressive distillation + router | 动态执行需计 router、负载分歧与真实 batch latency |

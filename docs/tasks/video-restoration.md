@@ -13,7 +13,7 @@
 
 ### 1.1 从干净视频到退化观测
 
-令高质量视频为 $X=\lbrace x_t\rbrace_{t=1}^{T}$，观测视频为 $Y=\lbrace y_t\rbrace_{t=1}^{T'}$。通用前向模型可写成
+令高质量视频为 $X=\lbrace x_t\rbrace_{t=1}^{T}$，观测视频为 $Y=\lbrace y_t\rbrace_{t=1}^{T'}$。一种**示例**前向模型可写成
 
 ```math
 Y=\mathcal C_q\!\left(\mathcal S_r\!\left(\mathcal B_k(X)\right)+N;\,m\right),
@@ -23,9 +23,9 @@ Y=\mathcal C_q\!\left(\mathcal S_r\!\left(\mathcal B_k(X)\right)+N;\,m\right),
 
 - $\mathcal B_k$ 表示空间变化、时间变化或相机/物体运动相关的模糊；
 - $\mathcal S_r$ 表示空间降采样，若还降低帧率则必须另写时间采样算子；
-- $N$ 表示传感器、量化、信号相关或压缩前后的噪声；
+- $N$ 表示此示例中在压缩前加入的噪声，可依赖信号；若有压缩后传输噪声、量化误差或其他退化，应另写在相应位置，不能默认都由此项表示；
 - $\mathcal C_q$ 表示 codec、量化与传输过程，$m$ 可包含帧类型、运动向量等 metadata；
-- 参数 $\phi=(k,r,N,q,m)$ 可以已知、部分已知或完全未知，且算子次序会改变问题。
+- 参数 $\phi$ 可包括核、缩放、噪声分布与 codec 配置；$N$ 是噪声样本而非其分布参数。参数可以已知、部分已知或完全未知，算子次序会改变问题；若降帧或丢帧导致 $T\ne T'$，还需明确时间采样、缺帧或损坏算子。
 
 restorer 接收 $(Y,\widehat\phi,C)$，输出
 
@@ -33,13 +33,13 @@ restorer 接收 $(Y,\widehat\phi,C)$，输出
 (\widehat X,U,A)=f_\theta(Y,\widehat\phi,C),
 ```
 
-其中 $U$ 是不确定性或风险图，$A$ 是退化估计、窗口边界、随机种子与后处理记录。若论文不报告它假定的 $\mathcal D_\phi$，那么“真实世界修复”无法被复现；若用生成先验补出高频细节却不标记不确定区域，也不能把结果当作历史或取证意义上的真实恢复。
+其中 $U$ 是可选的不确定性或风险图，$A$ 是可选的退化估计、窗口边界、随机种子与后处理记录；许多方法只输出 $\widehat X$，不能假设它已提供可靠的不确定性。若论文不报告它假定的 $\mathcal D_\phi$，那么“真实世界修复”无法被复现；若用生成先验补出高频细节却不标记不确定区域，也不能把结果当作历史或取证意义上的真实恢复。
 
 ### 1.2 五类相邻任务不能只靠“输入也是视频”合并
 
 | 任务 | 观测规格 | 允许模型做什么 | 一票否决式错误 |
 |---|---|---|---|
-| 退化逆问题修复 | $Y=\mathcal D_\phi(X)+N$；通常全帧有观测 | 去噪、去模糊、去压缩、超分、复合恢复 | 改写文字、身份、物体数量或事件；逐帧闪烁 |
+| 退化逆问题修复 | $Y=\mathcal D_\phi(X,N)$；通常全帧有观测，噪声位置依具体退化链声明 | 去噪、去模糊、去压缩、超分、复合恢复 | 改写文字、身份、物体数量或事件；逐帧闪烁 |
 | Inpainting / completion | $Y=M\odot X$；缺失支持由 mask 给出或估计 | 在缺失区生成合理内容，保留已知区 | mask 外变化、边界 seam、对象残留 |
 | 帧插值 | 已知两侧时刻，目标是缺失时间坐标 | 估计中间状态或多条可能路径 | 端点不守恒、时间位置错误 |
 | 视频编辑 | 完整源视频 + 指令/参考 | 在指定范围产生反事实变化 | 未请求区域变化、编辑未生效 |
@@ -53,8 +53,7 @@ restorer 接收 $(Y,\widehat\phi,C)$，输出
 
 **图注：** restoration 的目标不是单纯“变清晰”。传统回归路线容易过平滑；GAN/diffusion 路线能补出锐利纹理，却可能稳定地生成从未存在的文字、牙齿、窗格或人脸细节。合格协议必须同时报告 evidence fidelity、temporal stability 与 perceptual detail，任何一项都不能替代另外两项。
 
-![图 072：视频退化修复规格与补全边界](../../assets/imagegen-diagrams/072/diagram.png)
-**顺序化文字替代：** 干净视频先经过明确的退化算子形成观测；系统再从对齐融合、时序传播/注意力或生成先验中选择路线；恢复结果同时通过证据保真、时间稳定和感知细节三道门。若输入是由 mask 定义的缺失像素，则转入独立的视频补全规格。
+在合成训练或评测中，可以从干净视频和明确的退化链构造配对样本；真实输入通常只有退化观测，算子与原始视频未必可知。系统可组合对齐融合、时序传播、注意力和生成先验，再按任务要求分别检查证据保真、时间稳定和感知细节。若同时存在显式缺失区域，还应引入视频补全的 mask 规格，而不是强行只归为一种任务。
 
 ## 2. 退化模型
 
@@ -83,7 +82,7 @@ W_{s\rightarrow t}(\psi(y_s)),
 \widehat x_t=g(h_t,y_t),
 ```
 
-其中 $a_{s,t}$ 必须反映遮挡、匹配置信度和退化强度。若运动估计错了，融合会产生 ghosting；若所有支持帧都丢失同一高频，网络只能依赖先验，不能称为从观测中恢复。
+其中 $a_{s,t}$ 是融合权重；设计上可让它受遮挡、匹配置信度和退化强度影响，但学习到的权重不必然经过校准，也不能直接当作真实可见性概率。若运动估计错了，融合会产生 ghosting；若所有支持帧都丢失同一高频，网络只能依赖先验，不能称为从观测中恢复。
 
 ### 3.2 五条方法路线是可组合维度
 
@@ -111,7 +110,7 @@ Deep Video Deblurring 用端到端 CNN 聚合邻帧，配套高帧率拍摄再�
 
 BasicVSR 提供简洁的双向 recurrent baseline，显示长程传播和 flow alignment 在固定计算下很强 [[4]](#ref-4)。Deep Blind VSR 把未知退化显式拉进任务，而 COMISR 把压缩信息纳入 VSR，提醒真实视频不是“先 bicubic 再干净保存” [[5]](#ref-5) [[6]](#ref-6)。
 
-BasicVSR++ 的二阶连接能在遮挡和边界处访问更多历史，但多次传播也增加错误积累路径 [[7]](#ref-7)。RealBasicVSR 用预清洗与动态 refinement 处理真实退化，并发布无 GT 的 VideoLQ 作为现实输入集；这类集合适合盲人评与 no-reference 诊断，不能凭没有 GT 就只报一个美学分 [[8]](#ref-8)。VRT 与 RVRT 把窗口注意、并行 clip 与 recurrence 引入统一 restoration，后者直接在 SR、deblurring、denoising 三任务验证 [[9]](#ref-9) [[10]](#ref-10)。
+BasicVSR++ 的二阶连接能在遮挡和边界处访问更多历史，但多次传播也增加错误积累路径 [[7]](#ref-7)。RealBasicVSR 用预清洗与动态 refinement 处理真实退化，并发布无 GT 的 VideoLQ 作为现实输入集；这类集合适合盲测人工评价与 no-reference 诊断，不能凭没有 GT 就只报一个美学分 [[8]](#ref-8)。VRT 与 RVRT 把窗口注意、并行 clip 与 recurrence 引入统一 restoration，后者直接在 SR、deblurring、denoising 三任务验证 [[9]](#ref-9) [[10]](#ref-10)。
 
 ### 4.3 2024：生成先验进入 VSR，但保真问题没有消失
 
@@ -149,39 +148,55 @@ DiffVSR 用 progressive learning 拆解复杂退化、内容和时间建模负�
 | 真实 unpaired / no-GT | 人工可接受度、伪影与时序稳定 | 新细节是否忠于不可见的真实高频 |
 | AIGC artifact benchmark | 对生成 warp、结构错位的修复能力 | 对真实相机噪声或历史素材的保真 |
 
-训练和测试不能复用同一个 degradation generator 的随机种子、kernel bank 或 codec 配置。更强协议应有 generator-held-out、parameter-held-out、order-held-out 和 real-capture 四层，并公开 clean source、退化配置和失败样例。
+训练与测试首先应按 clean source、场景或视频分组，避免同一内容跨集合；随机退化采样也应使用独立种子。对于 **matched synthetic**，可以故意使用同一个退化生成器和参数分布来测分布内表现，但应保留未参与训练的视频与独立采样实例，并披露是否共享 kernel bank 或 codec 配置。若声称退化泛化，再单独提供 generator-held-out、parameter-held-out、order-held-out 或 real-capture 测试；这些设置并非同一个条件。公开 clean source、退化配置与失败样例，才能理解比较范围。
+
+真实 paired capture 中的参考也需要核验：两台相机的视差、曝光与色彩差异，以及不同时间拍摄时的运动和遮挡，都可能让参考帧与输入不对应。应记录采集与时间同步方式、配准方法和有效区域，并在可见区域内计算参考指标；参考本身的噪声和细节损失也要说明。配准无法可靠处理的区域应单独标记，避免把相机差异误判为恢复误差；排除区域及其占比也需公开，避免只在容易的区域比较。
 
 ### 5.2 指标矩阵
 
 | 证据轴 | 指标 / 检查 | 必须配套的压力测试 |
 |---|---|---|
-| 像素/结构 fidelity | PSNR、SSIM、LPIPS、DISTS；重退化一致性 $\Vert\mathcal D(\widehat X)-Y\Vert$ | 小文字、细线、脸、重复纹理、饱和和运动边界 |
+| 有参考的像素/结构与感知差异 | PSNR、SSIM、LPIPS、DISTS；另测重退化一致性 $\Vert\mathcal D(\widehat X)-Y\Vert$ | 小文字、细线、脸、重复纹理、饱和和运动边界 |
 | Temporal stability | flow-warp error、tLPIPS、flicker spectrum、track consistency | scene cut、遮挡、快速运动、周期纹理、长片段 |
-| Perceptual detail | 盲人评、pairwise preference、no-reference VQA | 锐化 halo、塑料纹理、伪细节与 evaluator stress test |
+| Perceptual detail | 盲测人工评价、pairwise preference、no-reference VQA | 锐化 halo、塑料纹理、伪细节与 evaluator stress test |
 | Task utility | OCR、face/ID、检测/跟踪、压缩后再分析 | 原始低清基线、oracle GT、跨设备/跨域 |
 | Efficiency | p50/p95 latency、FPS、峰值显存、NFE、功耗代理 | cold/warm、解码/编码、tile/window seam、长片段 |
 | Uncertainty / safety | 多 seed 方差、risk map、拒绝率、人工复核 | 证件、医疗、新闻、监控与历史档案场景 |
 
-PSNR 高可能对应过平滑；感知分高可能来自合理但错误的纹理；低 flicker 甚至可能来自把细节固定错。报告至少应包含一项 fidelity、一项 temporal 和一项 perceptual 指标，并展示它们之间的 Pareto 曲线，而不是挑一个最优点。
+PSNR 高可能对应过平滑；感知分高可能来自合理但错误的纹理；低 flicker 甚至可能来自把细节固定错。有可信配对真值时，建议分别报告 fidelity、temporal 和 perceptual 指标，并比较其权衡；缺少真值时应标明 fidelity 无法直接计算，使用可验证的观测一致性、时间稳定性和人评等证据，但不能把它们冒称真实高频保真。多种配置构成权衡时可报告 Pareto 前沿，而不是从单个输出虚构曲线。
+
+**可复现的 PSNR 口径：** 对相同尺寸且已配准的输出和参考，$\mathrm{PSNR}=10\log_{10}(L^2/\mathrm{MSE})$，其中 $L$ 是声明的像素峰值（例如归一化到 $[0,1]$ 时为 1）。应固定 RGB 或亮度通道、线性光或 gamma 编码空间、色彩转换、边缘裁剪、帧对齐、逐帧还是逐视频汇总，以及参考不可用或 MSE 为零时的处理。不同视频长度或分辨率还会影响每帧、每视频和每像素加权的结果。
+
+先算每帧 PSNR 再平均，与先合并像素 MSE 再换算 PSNR 通常不同。例如两帧像素数相等、$L=1$、MSE 分别为 0.01 和 0.0001 时，逐帧 PSNR 为 20 和 40 dB，平均为 30 dB；合并 MSE 为 0.00505，对应约 22.97 dB。报告时应写明采用哪一种，不能把两者直接比较。SSIM、LPIPS 和 DISTS 同样需要记录具体实现、输入范围及其汇总方式；配准误差也可能被当作恢复误差。
+
+若某帧 MSE 恰为零，其理论 PSNR 为 $+\infty$，直接平均逐帧 PSNR 会得到无穷大；先合并 MSE 则只在所有参与像素均无误差时才得到无穷大。若实现为了汇总而设置有限上限或加 epsilon，应公开具体规则、零误差帧数，并对所有模型采用相同规则；上限或 epsilon 会改变结果，不能与未截断的 PSNR 混为一谈。
 
 ### 5.3 幻觉审计
 
 对每个 restoration 系统执行五项检查：
 
-1. **Re-degradation consistency**：用声明的 $\mathcal D_\phi$ 重新退化 $\widehat X$，是否回到 $Y$；
-2. **Seed sensitivity**：不同 seed 是否改变文字、人脸、物体部件等事实性内容；
+1. **Re-degradation consistency**：用声明的 $\mathcal D_\phi$ 重新退化 $\widehat X$ 并与 $Y$ 比较；噪声存在时应使用与噪声模型一致的残差或似然，而非一律要求逐像素完全相等；
+2. **Seed sensitivity**：不同 seed 是否改变文字、人脸、物体部件等事实性内容；一致结果仍可能共同产生错误，不能把低方差当作真实；
 3. **Identity/OCR ledger**：逐帧记录人脸 embedding、OCR 字符与置信度，不只看一张放大图；
 4. **Temporal spectrum**：检查高频细节是在物体坐标中稳定，还是黏在屏幕坐标或逐帧闪烁；
 5. **Downstream counterfactual**：若恢复让 detector/OCR 结果变化，必须与 GT 或人工核验比较，不能把“更自信”当“更正确”。
+
+**重退化通过不是真实性证明。** 降采样等算子可能把多个不同的高分辨率细节映射到相同观测，因此不同候选都能通过一致性检查；退化模型估错时，该检查还可能误拒真实细节或误接纳伪细节。已知噪声的逆问题需要考虑观测似然与先验，而不是简单要求残差为零；参见[含噪逆问题的扩散后验采样](https://arxiv.org/abs/2209.14687)，其证据是通用逆问题方法，不是对本章视频系统的独立复现。
 
 <a id="6-streaming"></a>
 
 ## 6. 离线与流式处理
 
-双向传播和 full-clip attention 可以读取未来帧，因此通常不适合低延迟直播。在线系统在时刻 $t$ 只能使用 $Y_{\le t+b}$，其中 $b$ 是公开缓冲区；必须报告 first-frame latency、steady-state throughput、window seam、状态增长和 scene-cut reset。
+双向传播和 full-clip attention 可以读取未来帧，因此通常不适合低延迟直播。在线系统在时刻 $t$ 只能使用 $Y_{\le t+b}$，其中 $b$ 是允许读取的未来帧数（lookahead），不是以秒为单位的缓冲区大小；若帧率为 $f$，理想恒定帧率下仅 lookahead 就至少引入 $b/f$ 秒等待，还要另计计算与传输。必须报告 first-frame latency、steady-state throughput、window seam、状态增长和 scene-cut reset。
 
-![图 073：视频退化修复部署路线选择](../../assets/imagegen-diagrams/073/diagram.png)
-**顺序化文字替代：** 若允许未来帧，可选双向传播或整段注意；否则使用因果状态和有界缓冲。已知退化优先 fidelity-first 重建，未知退化需估计或测试时适配。当观测不足才引入生成先验并报告不确定性；在线 deadline 还要求少步、稀疏注意和端到端延迟验收。
+| 部署约束 | 应声明的选择 | 需要实测 |
+|---|---|---|
+| 可使用未来帧 | 双向窗口或整段处理，以及允许等待的时长 | 首帧延迟、窗口边界和质量 |
+| 严格在线或有限 lookahead | 可见帧范围、状态缓存与重置规则 | 逐帧到达与交付时间、尾延迟、丢帧和恢复 |
+| 退化已知或未知 | 所用退化假设、估计器或适配策略 | 假设失配下的保真与稳定性 |
+| 观测信息不足 | 是否使用生成先验，以及如何标识不确定细节 | 观测一致性、幻觉风险和人工核验 |
+
+少步采样、稀疏注意力或缓存可能降低成本，但不是满足实时期限的必要条件；应在目标硬件和实际负载下测量完整流水线。
 
 <a id="7-milestone"></a>
 
@@ -235,7 +250,7 @@ PSNR 高可能对应过平滑；感知分高可能来自合理但错误的纹理
 1. **Matched synthetic**：与训练同族但未见参数；
 2. **Held-out composition**：未见算子次序与组合；
 3. **Codec/camera shift**：不同 codec、bitrate、ISP 或设备；
-4. **Real no-GT**：盲人评、OCR/ID、flicker、失败率与人工复核。
+4. **Real no-GT**：盲测人工评价、OCR/ID、flicker、失败率与人工复核。
 
 ### 9.3 必交付记录
 
@@ -253,7 +268,7 @@ cold and warm p50/p95 latency:
 peak memory / hardware:
 ```
 
-只有当 generative route 在感知质量上改善，同时没有显著增加 OCR/身份错误、时间闪烁和 re-degradation error，才可支持“更好的 restoration”；否则只能写“更受偏好的 enhancement”。
+要支持预先声明范围内“更好的 restoration”，generative route 应在感知质量上有可信改善，同时在 OCR/身份错误、时间闪烁和 re-degradation error 等相关风险上满足事先设定的非劣界，并给出配对效应量及置信区间。**未发现显著增加不等于证明风险未增加**：样本不足时，区间可能仍包含不可接受的恶化。非劣界应按任务和风险分别确定，并按视频、身份或场景等独立单位估计不确定性；同时检验多项门槛时需预先说明联合判定规则。真实无配对真值的数据只能支持已测的观测一致性、人评或下游表现，不能单凭这些结果断言细节保真。若只有偏好改善而保真证据不足，应限定为“更受偏好的 enhancement”。
 
 ## 10. 使用限制
 

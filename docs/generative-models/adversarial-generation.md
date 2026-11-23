@@ -29,36 +29,38 @@
 6. 在安全与来源控制后部署离线 API 或因果流式服务，并同时报告质量、系统与任务/安全证据。
 7. 在把产品能力归给某个 checkpoint 前，分开审计产品/checkpoint 边界以及公开代码、权重、数据与可复现 recipe。
 
-![图 010：对抗学习在视频生成中的三种角色](../../assets/imagegen-diagrams/010/diagram.png)
-图 2 顺序化文字替代：路径一把噪声和条件送入完整 GAN 生成器，再用真实与生成视频训练视频判别器；路径二把真实视频经编码器和解码器重建，判别器只约束重建，latent 的生成由另一个先验完成；路径三先有 diffusion 或 flow 教师，再用蒸馏信号训练少步学生，仅当方法确实训练了区分真假的 critic 时才进入“对抗”分支。三条路径可在同一系统中同时出现，但它们的优化对象和证据不能混用。
+这三种角色可以在同一系统中同时出现：完整 GAN 的判别器约束主生成器，重建判别器约束 codec 输出，对抗蒸馏的判别器则约束学生输出。比较方法时应分别记录它们的正样本、负样本、更新对象和损失，而不是仅凭“使用 GAN loss”归类。
 
 ## 1. 对抗训练目标
 
 ### 1.1 操作性判据
 
-本章采用可复核的操作性定义：训练中存在参数为 $\phi$ 的 critic，它在对抗分类或评分目标下，根据参考正分布 $q_+$ 的样本 $x^+$ 与 student/generated distribution $q_\theta$ 的样本 $\hat x=G_\theta(z,c)$ 改善区分能力；student 则反向更新 $\theta$ 以迎合该 critic。$q_+$ 可以是真实数据，也可以是 teacher 或 self-teacher 的输出；必须在方法记录中明说正样本来源。经典 GAN 取 $q_+=p_{\mathrm{data}}$，其原始 minimax 概念目标是 [[1]](#ref-1)：
+本章采用可复核的操作性定义：训练中存在参数为 $\phi$ 的 critic，它在对抗分类或评分目标下，根据参考正分布 $q_+$ 的样本 $x^+$ 与 student/generated distribution $q_\theta$ 的样本 $\hat x=G_\theta(z,c)$ 改善区分能力；student 则反向更新 $\theta$ 以迎合该 critic。$q_+$ 可以是真实数据，也可以是 teacher 或 self-teacher 的输出；必须在方法记录中明说正样本来源。经典 GAN 取 $q_+=p_{\mathrm{data}}$；其 minimax 目标 [[1]](#ref-1) 可扩展为下面的条件形式：
 
 ```math
 \min_G\max_D\;
-\mathbb E_{x\sim p_{\mathrm{data}}}\log D(x,c)
-+\mathbb E_{z\sim p(z)}\log(1-D(G(z,c),c)).
+\mathbb E_{(x,c)\sim p_{\mathrm{data}}(x,c)}\log D(x,c)
++\mathbb E_{c\sim p_{\mathrm{data}}(c),\,z\sim p(z)}
+\log(1-D(G(z,c),c)).
 ```
+
+这里是将经典 GAN 写成条件生成的示例：真实视频与条件从联合数据分布取样，生成端从同一条件边缘分布取样并独立采样噪声。实际任务也可以使用其他条件采样分布，但应说明真假样本的条件如何匹配；原始 GAN 的基础公式是无条件的。
 
 实践中常用 non-saturating softplus 形式。以输出未归一化 logit 的 $D_\phi$ 为例：
 
 ```math
 \begin{aligned}
 \mathcal L_D={}&
-\mathbb E_x\!\left[\mathrm{softplus}(-D_\phi(x,c))\right]
-+\mathbb E_z\!\left[\mathrm{softplus}(D_\phi(G_\theta(z,c),c))\right]\\
-&+\frac{\gamma}{2}\mathbb E_x
+\mathbb E_{(x,c)\sim p_{\mathrm{data}}}\!\left[\mathrm{softplus}(-D_\phi(x,c))\right]
++\mathbb E_{c\sim p_{\mathrm{data}}(c),\,z\sim p(z)}\!\left[\mathrm{softplus}(D_\phi(G_\theta(z,c),c))\right]\\
+&+\frac{\gamma}{2}\mathbb E_{(x,c)\sim p_{\mathrm{data}}}
 \left\|\nabla_xD_\phi(x,c)\right\|_2^2,\\
 \mathcal L_G^{\mathrm{adv}}={}&
-\mathbb E_z\!\left[\mathrm{softplus}(-D_\phi(G_\theta(z,c),c))\right].
+\mathbb E_{c\sim p_{\mathrm{data}}(c),\,z\sim p(z)}\!\left[\mathrm{softplus}(-D_\phi(G_\theta(z,c),c))\right].
 \end{aligned}
 ```
 
-最后一项是只在真实样本上计算的 R1 梯度正则，它与在真假插值上约束梯度的 gradient penalty 不是同一件事 [[15]](#ref-15)。Hinge GAN 则对真样本惩罚 $\max(0,1-D(x))$，对假样本惩罚 $\max(0,1+D(\hat x))$，生成器最小化 $-D(\hat x)$。报告“使用 GAN loss”时必须同时说明具体形式、每个 critic 的权重、正则与更新比。
+$\mathcal L_D$ 的最后一项是只在真实样本上计算的 R1 梯度正则，它与在真假插值上约束梯度的 gradient penalty 不是同一件事 [[15]](#ref-15)。Hinge GAN 则对真样本惩罚 $\max(0,1-D(x))$，对假样本惩罚 $\max(0,1+D(\hat x))$，生成器最小化 $-D(\hat x)$。报告“使用 GAN loss”时必须同时说明具体形式、每个 critic 的权重、正则与更新比。
 
 ### 1.2 三种容易被误认为对抗的信号
 
@@ -70,8 +72,14 @@
 
 判别器并不直接约束“整个真实世界分布”；它只约束自己的输入视野、下采样和条件接口能表达的统计量。因此需把“判别器数量”与“观测设计”分开。
 
-![图 011：四类视频判别视野与它们的盲区](../../assets/imagegen-diagrams/011/diagram.png)
-图 3 顺序化文字替代：从候选视频出发，可以抽取单帧送入帧判别器，把连续或带时间戳的 clip 送入时空判别器，把高清短视野与低清长视野送入多尺度判别器，或把视频和文本、首帧、类别、动作联合送入条件判别器。它们分别擅长纹理、局部运动、跨尺度结构和条件匹配，但只要视野没有覆盖整个 rollout，就不能单独保证长期身份、状态与因果一致。
+| 观测设计 | 输入示例 | 可能捕捉 | 典型盲区 |
+|---|---|---|---|
+| 单帧 | 随机抽取的高分辨率帧 | 纹理、边界、物体形状 | 帧间闪烁和运动错误 |
+| 时空片段 | 连续或带时间戳的多帧 | 局部运动与时间一致性 | 超出片段范围的状态变化 |
+| 多尺度或稀疏时间 | 高清短视野、低清长视野等 | 不同尺度与时间跨度的统计 | 未采样细节、跨越更长时间的漂移 |
+| 条件联合输入 | 视频与文本、首帧或动作 | 条件匹配的可学习信号 | 忽略条件或利用数据偏差的捷径 |
+
+这些设计可以组合，例如时空判别器也可以是条件化的；扩大视野或加入条件都不自动保证长期身份、状态和因果一致。
 
 ### 2.1 帧与时空判别器
 
@@ -88,7 +96,7 @@ StyleGAN-V 另一种做法是在连续时间生成器中抽取稀疏帧集合，
 
 ### 2.3 条件判别器
 
-条件 critic 必须检查两件事：视频本身是否真实，以及视频是否与 $c$ 匹配。只把文本或首帧送入生成器，但让判别器只看无条件视频，会留下“高真实感但忽略条件”的逃生路径。实现可使用 projection、cross-attention、匹配/不匹配样本或联合嵌入；但仍应分开报告真实感和条件遵循，不用单一总分遮蔽取舍。
+条件 critic 可以提供关于视频真实感与条件 $c$ 匹配程度的训练信号，但加入条件本身不保证它学会检查二者。只把文本或首帧送入生成器，而让判别器只看无条件视频，会留下“高真实感但忽略条件”的逃生路径。实现可使用 projection、cross-attention、匹配/不匹配样本或联合嵌入；但仍应分开报告真实感和条件遵循，不用单一总分遮蔽取舍。
 
 ## 3. 视频 GAN
 

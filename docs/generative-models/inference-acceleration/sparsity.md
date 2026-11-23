@@ -11,7 +11,7 @@
 
 ## 稀疏计算概述
 
-视频 Diffusion Transformer（DiT）将时间、空间和条件信息编码为长序列。当 token 数为 $N$、隐维为 $d$ 时，密集自注意力中注意力分数的主要计算量随 $N^2d$ 增长，线性投影与 FFN 的计算复杂度则为 $O(Nd^2)$。现有方法主要从两个方面降低计算量：一是减少 token 数量，从而同时降低注意力、MLP 和激活的开销；二是减少注意力连边，仅计算部分 token 对之间的交互。
+视频 Diffusion Transformer（DiT）将时间、空间和条件信息编码为长序列。当 token 数为 $N$、隐维为 $d$ 时，密集自注意力的交互计算主要随 $N^2d$ 增长，线性投影为 $O(Nd^2)$，FFN 为 $O(Ndd_{ff})$；若 FFN 宽度 $d_{ff}$ 与 $d$ 成比例，后者也可简写为 $O(Nd^2)$。现有方法主要从两个方面降低计算量：一是减少部分层处理的 token 数量，可能同时降低这些层的注意力、MLP 和激活开销；二是减少注意力连边，仅计算部分 token 对之间的交互。
 
 近期研究主要关注三个相互关联的问题：如何识别必要的 token 或连接，如何将稀疏模式组织为适合 GPU 执行的布局，以及如何根据提示词、网络层、注意力头和去噪时间步动态调整稀疏模式。
 
@@ -34,6 +34,8 @@ Token merge/prune 方法首先估计可合并的空间或时间单元，再在�
 
 这类方法可以同时降低 attention、FFN 和 activation 的开销，但过早合并可能损害小物体、文字、手部、遮挡关系和快速运动的建模。对于接收轨迹、mask、ControlNet 或局部编辑条件的模型，token map 的变化还需与控制坐标保持一致。
 
+例如，若某一层只将 $N$ 减半，且仍使用同样的 dense attention 和网络宽度，该层的注意力交互项约变为原来的 $1/4$，投影与 FFN 项约变为 $1/2$。这只是该层的计算估算：选择、合并、重排及恢复原长度都有成本，其他未缩短的层也仍需执行；若实现保留完整张量并只用 mask 标记 token，还可能根本没有跳过相应计算。实际延迟和峰值显存应通过完整执行路径测量。
+
 ### 2.2 Training-free Sparse Attention：利用预训练模型中的连接冗余
 
 Sparse Video-Gen 观察到不同 head 分别侧重空间或时间交互，采用 online profiling 对 head 进行分类，并协同设计布局变换与定制 kernel [[2]](#ref-2)。AdaSpa 进一步考虑稀疏模式随 input、layer 和 head 的变化，采用 online precise search、LSE 复用以及 head-adaptive block 预算 [[4]](#ref-4)。RAPID 利用相邻 denoising step 之间 sparsity pattern 的稳定性复用模式，同时保留 inter-step adaptation [[7]](#ref-7)。
@@ -45,6 +47,8 @@ Sparse Video-Gen 观察到不同 head 分别侧重空间或时间交互，采用
 Sparse VideoGen2 指出，当重要 token 分散在序列的不同位置时，GPU 仍可能因 padding 和非连续访存产生额外开销。该方法利用语义聚类与 permutation 将重要 token 重排为较密集的 block，再通过动态 kernel 进行计算 [[3]](#ref-3)。VORTA 在多种 sparse attention 变体之间进行路由，以兼顾局部和长距离交互 [[5]](#ref-5)。VMoBA 则通过 1D/2D/3D block partition、global block selection 和阈值预算，建模不同 head 的时空局部性 [[10]](#ref-10)。
 
 上述方法同时涉及稀疏模式选择和系统实现。若语义选择无法转换为高效的执行布局，收益可能仅停留在理论 FLOPs；若布局规则但 token 选择不准确，则可能损害长程身份一致性、遮挡后的主体重现以及镜头内的关系建模。
+
+**元素稀疏不等于 block 稀疏。** 例如 kernel 以 $16\times16$ 的块为计算单位，只要块内有一个保留连接就执行整个块。若每条连接独立地以 1% 概率保留，一个块被激活的概率为 $1-0.99^{256}\approx92.4\%$：元素密度只有 1%，实际执行块的期望密度却很高。这是说明布局效应的简化例子，并非真实注意力连接独立随机分布的假设。实际应分别统计有效 token 对、被激活的块、块内利用率、padding 和 selector/重排成本，不能把元素密度直接写成 GPU 计算缩减比例。
 
 ### 2.4 可训练稀疏机制与后训练转换
 
@@ -96,7 +100,7 @@ DSA 对 sparse attention、多 GPU 切分、调度和负载均衡进行联合设
 
 1. **稀疏模式具有输入和层次依赖性。** prompt、layer、head、视频长度和 denoising step 均可能改变重要连接的分布。
 2. **实际加速取决于 algorithm、layout 与 kernel 的协同。** 非连续的理想 mask 可能比密度稍高但便于 block 化执行的 mask 更慢。
-3. **不同去噪阶段需要不同的计算预算。** 语义形成、稳定生成和细节恢复阶段对 attention 的需求不同，固定 density 通常难以兼顾各阶段。
+3. **不同去噪阶段可能需要不同的计算预算。** 在所测模型中，敏感性可能随噪声等级、层和输入变化；阶段职责与固定 density 是否足够，应以逐步消融验证，不能假定所有模型都按相同顺序形成语义和细节。
 4. **视频质量需要多维评估。** 除平均图像质量外，还应考察小物体、遮挡、快速运动、镜头变化和长程身份一致性等典型失效现象。
 
 ### 5.2 争议
@@ -123,11 +127,13 @@ frame quality / motion / text / consistency / diversity / failures
 
 评测结果可分为三个层次：
 
-1. **近似保真度**：在相同提示词和随机种子下，相对于密集计算基线的 PSNR、LPIPS、SSIM 或特征差异；
+1. **近似保真度**：在相同提示词、采样配置及尽可能一致的实际随机输入下，相对于密集计算基线的 PSNR、LPIPS、SSIM 或特征差异；
 2. **生成质量**：文本、美学、运动、主体/背景一致性、多样性和人评；
 3. **系统效率**：计入选择操作的预热后 p50/p95、峰值显存、吞吐、通信和单视频能耗。
 
-若仅报告 attention kernel 的加速比，应明确该结果不包含 MLP、VAE、text encoder、聚类和布局转换的耗时。若实验比较的是 50-step dense baseline 与 4-step sparse student，则所得结果反映的是多项技术的组合收益。
+近似保真度的配对比较应尽可能保存并复用初始噪声；随机 sampler 的后续噪声也应对齐或记录。相同 seed 不保证不同设备、kernel 或执行顺序产生相同随机数。即便随机输入一致，少量中间差异也可能随后续去噪放大，因此像素差异只能说明与该密集轨迹的偏离，不能单独判定文本遵循或人类偏好变差；生成质量仍需独立评测。
+
+若报告 attention kernel 的加速比，应明确其计时是否包含 selector、聚类、布局转换等操作；有些实现会把其中部分操作融合进 kernel，不能一概假设已包含或未包含。MLP、VAE 和 text encoder 等其他阶段通常仍需另计。若实验比较的是 50-step dense baseline 与 4-step sparse student，则所得结果反映的是多项技术的组合收益。
 
 ## 7. 开放问题
 

@@ -76,16 +76,16 @@ o_{t+1} &\leftarrow \text{environment}(a_t).
 
 ## 4. 预测与动作生成
 
-WAM 不是给普通 policy 加一个“world”名字。最低条件是：**未来预测在推理阶段参与动作产生或选择** [[1]](#ref-1)。按耦合位置，可以得到四种范式：
+本章采用一个操作性边界：将**推理阶段的未来预测参与动作产生或选择**作为 WAM 的最低条件 [[1]](#ref-1)。不同论文对名称的使用可能更宽；比较时应报告实际信息流，而不是只按名称归类。下表前三种满足这一边界，最后一行是相关但不自动满足该边界的训练方式。
 
 | 范式 | 推理路径 | 典型用途 | 关键验收 |
 |---|---|---|---|
 | Imagine then execute | 候选动作 → rollout → 评分 → 执行 | MPC、规划、风险筛选 | rollout ranking 与真实结果一致 |
 | Video-feature-conditioned action | 预测未来的特征 → action decoder | 将动作免费的视频预训练迁移到机器人 | 特征变化与可执行 action chunk 对齐 |
 | Joint video–action modeling | 一个 backbone 联合预测未来与动作 | 端到端闭环 policy | 视频、动作、状态三者一致，且真机收益成立 |
-| Auxiliary video prediction | policy 训练时附加未来预测损失 | 改善表示和数据效率 | 去掉辅助头后的消融与真实成功率 |
+| Auxiliary video prediction（邻近路线） | 只在 policy 训练时附加未来预测损失；部署时不使用预测 | 改善表示和数据效率 | 去掉辅助损失的消融与真实成功率；单凭训练辅助目标不满足本章的推理期耦合定义 |
 
-实践中还可按系统拓扑归并为两条主路线：**级联路线**让预测器、planner/verifier、policy 保持模块化；**联合路线**在共享模型中同时预测未来和动作。
+实践中还可按系统拓扑归并为两条主路线：**级联路线**让预测器、planner/verifier、policy 保持模块化；**联合路线**在共享模型中同时预测未来和动作。共享 backbone 或同时输出两种结果仍不足以证明预测影响动作：需要检查推理时的信息依赖，或通过遮蔽、替换预测等干预检验动作是否随之改变。
 
 <a id="cascade-joint"></a>
 
@@ -126,6 +126,8 @@ World Action Verifier（WAV）提供了一个可插入这两种级联系统的�
 
 - **ViPRA** 联合预测 future visual observation 与 motion-centric latent action，再用 flow-based decoder 输出连续 action chunks [[21]](#ref-21)。论文把“最高 22 Hz 的系统能力”与实验实际闭环设置区分开：评测最高限制在约 3.5 Hz，有效 action chunk 长 14、执行 7 步后重规划。报告时不能只摘最高频率。
 - **DreamZero / World Action Model** 用 14B autoregressive video diffusion backbone 联合建模未来视频与机器人动作，并把新观测回写 KV cache 形成闭环 [[22]](#ref-22)。作者报告通过推理优化达到约 7 Hz 和 38 倍加速；“zero-shot”只适用于论文指定的任务、机器人和数据设定，不能外推为任意现实任务。
+
+**Praxis-1（2026-11 补充）** 将视频预训练骨干转为分块未来预测器，由动作专家读取视频模型的内部特征并预测机器人动作 [[23]](#ref-23)。作者报告 DROID 微调版本在 RoboLab-120 的 120 个桌面任务、每任务 10 次试验中成功 555/1200（46.2%）；这是特定模拟协议下的结果，不能替代真实机器人在新任务上的验证。其[发布公告](https://runway.com/news/company-news/praxis-1-is-now-available)称代码和权重以 Apache 2.0 发布；本仓库未运行或独立核对全部 checkpoint。该例的关键问题是：未来特征对动作的贡献能否通过移除视频预测、改变输入历史和跨本体对照分离。
 
 联合路线省去多个模块之间的格式转换，并可能让 action token 与 visual dynamics 共享表示；代价是更难定位错误。一个动作成功，可能来自视觉先验、动作头、训练数据偏置或外部控制器；一个视频合理，也不代表 action 可执行。必须做拆头、冻结 backbone、移除预测损失、扰动 proprioception 等消融。
 
@@ -195,7 +197,7 @@ World Action Model 的核心不是给视频模型增加“世界”或“动作�
 
 ## 资料版本 {#source-version}
 
-结构调整：2026-10-15。移入的架构、作者实验数字与开放状态保留原 2026-08-30 资料快照，来源与图稿记录见[原研究日志](../sources/research_20260830_video_world_action_models.md)。本次未重测模型或刷新发布状态。
+结构调整：2026-10-15。移入的架构、作者实验数字与开放状态保留原 2026-08-30 资料快照，来源与图稿记录见[原研究日志](../sources/research_20260830_video_world_action_models.md)。原有条目未重测模型或全面刷新发布状态；Praxis-1 仅按 2026-11-23 官方资料补充，见[核验记录](../sources/research_20261123_interactive_world_updates.md)。
 
 ## 参考文献 {#references}
 
@@ -216,3 +218,5 @@ World Action Model 的核心不是给视频模型增加“世界”或“动作�
 <a id="ref-21"></a>[21] [ViPRA: Video Prediction for Robot Actions](https://openreview.net/forum?id=w3Ik8HUyTT). ICLR. 2026.
 
 <a id="ref-22"></a>[22] [World Action Models are Zero-shot Policies](https://arxiv.org/abs/2602.15922). arXiv:2602.15922. 2026.
+
+<a id="ref-23"></a>[23] [Praxis-1: From Video Pretraining to Robot Control](https://runway.com/research/praxis-1-video-pretraining-to-robot-control). Runway. Technical report, 2026-11; accessed 2026-11-23.

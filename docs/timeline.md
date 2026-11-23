@@ -124,7 +124,7 @@ flowchart TB
 | Genie 3 | 2025-08-05 官方研究发布；未找到论文或正式发表记录 | 实时可交互生成世界的前沿观察（暂定） | Project Genie 是可访问的实验性托管原型；无公开代码/权重 |
 | Matrix-Game 2.0 | 2025-08-18 arXiv v1；预印本，未找到正式发表记录 | 少步 causal diffusion 流式交互的研究里程碑 | 官方仓库仍保留 2.0 实现与权重入口；主线已更新到 3.0 |
 | Marble | 2025-11-12 官方产品发布；未找到论文或正式发表记录 | 显式 3D 世界表示与导出的产品/研究前沿观察（暂定） | 官方称已普遍可用，需账号；无公开代码/权重 |
-| Sora 2 | 2025-09-30 官方发布与系统卡；不是同行评议论文 | 音视频、多镜头和安全治理的历史节点 | 截至 2026-09-20：Web/app 已于 2026-04-26 停用；API 计划于 2026-09-24 停用；无公开代码/权重 |
+| Sora 2 | 2025-09-30 官方发布与系统卡；不是同行评议论文 | 音视频、多镜头和安全治理的历史节点 | 截至 2026-11-23：Web/app 已于 2026-04-26 停用；API 已于 2026-09-24 停用；无公开代码/权重 |
 | GWM-1 | 2025-12-11 官方研究/产品发布；未找到论文或正式发表记录 | 共享底座、独立后训练世界模型家族的前沿观察（暂定） | Worlds/Robotics 仍为申请式 early access；Characters 分支已提供 Web/API；无公开权重 |
 | Cosmos 3 | 2026-06-01 arXiv v1；官方称 technical report，未找到正式发表记录 | Omnimodal 世界模型家族的前沿观察（暂定） | 官方代码、模型卡/权重和托管 demo 可访问 |
 | V-JEPA 2.1 | 2026-03-15 arXiv v1；预印本，未找到正式发表记录 | dense 时空表示的前沿观察（暂定） | 官方代码与预训练 checkpoints 可访问 |
@@ -408,7 +408,7 @@ flowchart TB
 
 ### 2024–2026 视频表示前沿：首次公开与正式状态分列
 
-下表只补表示层的结构性转折，不把 tokenizer 当成新的生成 factorization。`bitstream` 一列中的“是”要求概率模型、熵编码器和可解码码流；仅有更小 tensor、token 数或 nominal bits 时仍为“否”。
+下表只补表示层的结构性转折，不把 tokenizer 当成新的生成 factorization。`bitstream` 一列中的“是”要求真实生成并验证可解码码流；概率模型和熵编码是可选实现。仅有更小 tensor、token 数或 nominal bits 时仍为“否”。
 
 | 首次公开 | 正式状态（截至 2026-08-30） | 代表节点 | 改变的表示轴 | 实际 bitstream 证据 |
 |---|---|---|---|---|
@@ -760,7 +760,7 @@ Sora 在生成路线中提出“视频生成可能通向世界模拟器”的研
 <table>
 <tr>
 <td width="42%"><img src="../assets/timeline/2025-genie3.jpg" alt="Genie 3 实时可交互动态世界概念图"></td>
-<td><strong>2025 — <a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">Genie 3</a></strong> <code>官方研究发布</code> <code>前沿观察（暂定）</code> <code>交互世界</code><br><strong>表示/机制：</strong>官方页面报告从文本生成 720p、24 FPS 的动态世界，并允许通过文本事件改变环境。<br><strong>控制/任务：</strong>官方演示实时导航与数分钟级交互一致性。<br><strong>意义/边界：</strong>2025-08 初始发布为有限研究预览；截止日的 Project Genie 是可访问的实验性托管原型，仍受账号、订阅和地区等条件限制。官方还列出动作空间、多智能体、地理准确性、文字渲染和持续时长等限制。<br><strong>资源：</strong><a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">Official Research Release</a> · <a href="https://deepmind.google/models/genie/">Project</a> · Code：未公开 · Weights：未公开 · <a href="https://labs.google/fx/projectgenie/">Experimental Demo（受访问条件限制）</a></td>
+<td><strong>2025 — <a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">Genie 3</a></strong> <code>官方研究发布</code> <code>前沿观察（暂定）</code> <code>交互世界</code><br><strong>表示/机制：</strong>官方页面报告从文本生成 720p、24 FPS 的动态世界，并允许通过文本事件改变环境。<br><strong>控制/任务：</strong>官方演示实时导航与数分钟级交互一致性。<br><strong>意义/边界：</strong>2025-08 初始发布为有限研究预览；截止日的 Project Genie 是可访问的实验性托管原型，仍受账号、订阅和地区等条件限制。官方还列出动作空间、多智能体、地理准确性、文字渲染和持续时长等限制。<br><strong>资源：</strong><a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">Official Research Release</a> · <a href="https://deepmind.google/models/genie/">Genie 系列当前模型页（现为 Genie 4）</a> · Code：未公开 · Weights：未公开 · <a href="https://labs.google/fx/projectgenie/">Project Genie（当前版本与访问条件以官方为准）</a></td>
 </tr>
 </table>
 
@@ -781,7 +781,7 @@ Sora 在生成路线中提出“视频生成可能通向世界模拟器”的研
 <table>
 <tr>
 <td width="42%"><img src="../assets/timeline/2025-sora2.jpg" alt="Sora 2 多镜头音视频与安全概念图"></td>
-<td><strong>2025 — <a href="https://openai.com/index/sora-2/">Sora 2</a></strong> <code>官方产品发布</code> <code>前沿观察（暂定）</code> <code>可用性：Web/app 已停用；API 待停用</code><br><strong>表示/机制：</strong>官方发布称相较前代改进物理结果、多镜头控制和状态延续，并原生生成对白、环境声和音效。<br><strong>控制/任务：</strong>复杂镜头指令、参考主体与同步音视频。<br><strong>意义/边界：</strong><a href="https://openai.com/index/sora-2-system-card/">系统卡</a>仍记录物理、控制、肖像同意、误导性媒体与来源风险；上述改进为官方自述，不是独立能力证据。截至 2026-09-20，官方帮助页确认 Web/app 已于 2026-04-26 停用，API 计划于 2026-09-24 停用。<a href="https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation">停用时间表</a>区分两类服务。<br><strong>资源：</strong><a href="https://openai.com/index/sora-2-system-card/">System Card</a> · <a href="https://openai.com/index/sora-2/">Project</a> · Code：未公开 · Weights：未公开 · Demo：已下线</td>
+<td><strong>2025 — <a href="https://openai.com/index/sora-2/">Sora 2</a></strong> <code>官方产品发布</code> <code>前沿观察（暂定）</code> <code>可用性：Web/app 与 API 均已停用</code><br><strong>表示/机制：</strong>官方发布称相较前代改进物理结果、多镜头控制和状态延续，并原生生成对白、环境声和音效。<br><strong>控制/任务：</strong>复杂镜头指令、参考主体与同步音视频。<br><strong>意义/边界：</strong><a href="https://openai.com/index/sora-2-system-card/">系统卡</a>仍记录物理、控制、肖像同意、误导性媒体与来源风险；上述改进为官方自述，不是独立能力证据。截至 2026-11-23，官方帮助页确认 Web/app 已于 2026-04-26 停用，API 已于 2026-09-24 停用。<a href="https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation">停用时间表</a>区分两类服务。<br><strong>资源：</strong><a href="https://openai.com/index/sora-2-system-card/">System Card</a> · <a href="https://openai.com/index/sora-2/">Project</a> · Code：未公开 · Weights：未公开 · Demo：已下线</td>
 </tr>
 </table>
 
