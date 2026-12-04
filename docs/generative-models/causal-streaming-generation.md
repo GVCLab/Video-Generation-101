@@ -25,6 +25,8 @@
 
 **章节接口：** 本章负责因果依赖、输出提交、在线条件与响应时限；长度外推与长期退化见[长视频](long-video-generation.md)，逐轮动作驱动的环境协议见[交互式世界生成](../tasks/interactive-world-generation.md)。流式输出和持续交互分别验收。
 
+> **交互原理实验：** [Forcing Atlas：从 Diffusion Forcing 到最新分支](../../assets/forcing-atlas/index.html)（2026-12-04 核验，39 篇核心与相邻论文、8 个可交互实验）。动画是机制示意；逐篇标注来源、核验层级与适用边界。
+
 ## 1. 术语与适用范围
 
 | 概念 | 最小定义 | 它不自动保证什么 |
