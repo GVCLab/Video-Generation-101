@@ -122,11 +122,11 @@ Audit date: 2026-08-29. Scope: Lucas–Kanade through Phenaki, in the exact orde
 ## 14 — VGAN / Generating Videos with Scene Dynamics
 
 - paper_or_report: https://proceedings.neurips.cc/paper_files/paper/2016/hash/04025959b191f8f9de3f924f0940515f-Abstract.html
-- project: https://www.cs.columbia.edu/~vondrick/tinyvideo/
+- project: https://www.cs.columbia.edu/~vondrick/projects/tinyvideo/
 - code: https://github.com/cvondrick/videogan
 - weights: https://drive.google.com/file/d/0B-xMJ5CYz_F9QS1BTE5yWl9aUWs/view?usp=sharing
 - demo: none
-- notes: Official author project, Torch7 implementation, and 1 GB pretrained-model archive. The project page hosts recorded generations, not an interactive demo; the Google Drive link is a legacy download and may require account/access handling.
+- notes: Official author project, Torch7 implementation, and 1 GB pretrained-model archive. Rechecked 2026-12-04: the author project now uses the `/projects/tinyvideo/` path. The project page hosts recorded generations, not an interactive demo; the Google Drive link is a legacy download and may require account/access handling.
 
 ## 15 — MoCoGAN
 

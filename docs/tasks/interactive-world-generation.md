@@ -86,7 +86,7 @@ World Models 与 Dreamer 代表“学动力学供想象和控制”的主线 [[1
 | **Checkpoint / weights** | 指定权重可下载并尝试复现 | 在线 demo 与该权重同规模、同质量、同 license |
 | **Product / platform** | 当前用户可访问的服务能力和约束 | 内部模型细节、稳定版本、研究可复现性 |
 
-Oasis 正是典型分层案例：项目页同时展示更大在线 demo，并开放一个 500M 下缩模型的代码与权重；两者不能合并为“开源了 demo 同款模型” [[8]](#ref-8), [[9]](#ref-9), [[10]](#ref-10)。Genie 3 **模型**面没有等价公开 paper/checkpoint/API，24 FPS、720p 与持续数分钟是 Google DeepMind 当时的官方发布主张 [[12]](#ref-12)；**Project Genie 产品面**则是由 Genie 3 驱动的实验性 web 原型：2026-01-29 首发给美国 Google AI Ultra 成年订阅者，2026-05-19 开始向全球符合条件的 Ultra 成年订阅者逐步扩展，并加入美国地点先行的 Street View grounding [[35]](#ref-35), [[36]](#ref-36)。原 2026 年资料将其定位为原型，单次生成限制 60 秒，且不包含模型展示过的全部能力 [[35]](#ref-35), [[37]](#ref-37)；该说明是历史快照，不代表当前 Genie 4 的产品规格。
+Oasis 正是典型分层案例：项目发布时同时展示更大在线 demo，并宣布开放一个 500M 下缩模型的代码与权重；两者不能合并为“开源了 demo 同款模型” [[8]](#ref-8), [[9]](#ref-9), [[10]](#ref-10)。Genie 3 **模型**面没有等价公开 paper/checkpoint/API，24 FPS、720p 与持续数分钟是 Google DeepMind 当时的官方发布主张 [[12]](#ref-12)；**Project Genie 产品面**则是由 Genie 3 驱动的实验性 web 原型：2026-01-29 首发给美国 Google AI Ultra 成年订阅者，2026-05-19 开始向全球符合条件的 Ultra 成年订阅者逐步扩展，并加入美国地点先行的 Street View grounding [[35]](#ref-35), [[36]](#ref-36)。原 2026 年资料将其定位为原型，单次生成限制 60 秒，且不包含模型展示过的全部能力 [[35]](#ref-35), [[37]](#ref-37)；该说明是历史快照，不代表当前 Genie 4 的产品规格。
 
 ## 2. 环境交互接口
 
@@ -135,7 +135,7 @@ GameNGen 先用 RL agent 收集 DOOM 轨迹，再训练 diffusion model 根据�
 
 DIAMOND 把 diffusion world model 用于 Atari 100k 的 agent training，并在静态 CS:GO 人类游戏数据上训练可玩 neural game engine；正式 NeurIPS 论文报告 mean human-normalized score 1.46，项目页开放代码、agent 与 playable models [[7]](#ref-7), [[30]](#ref-30)。项目也展示了一个关键反例：模型允许连续多次跳跃，agent 可能利用 learned simulator 的规则漏洞；在模型中高分不自动迁移到权威环境。
 
-Oasis 用 spatial autoencoder + latent DiT，结合 Diffusion Forcing 和 dynamic noising 做逐帧键盘条件生成；项目官方报告 20 FPS，同时明确列出远处模糊、不确定对象时序不稳、库存/对象控制不精确和长上下文困难 [[8]](#ref-8)。它公开的 500M artifact 可本地运行，但更大网页 demo 是另一层证据 [[9]](#ref-9), [[10]](#ref-10)。
+Oasis 用 spatial autoencoder + latent DiT，结合 Diffusion Forcing 和 dynamic noising 做逐帧键盘条件生成；项目官方报告 20 FPS，同时明确列出远处模糊、不确定对象时序不稳、库存/对象控制不精确和长上下文困难 [[8]](#ref-8)。官方发布的 500M artifact 面向本地运行，但截至 2026-12-04 原代码仓库返回 404，当前可运行性未重新核验；更大网页 demo 是另一层证据 [[9]](#ref-9), [[10]](#ref-10)。
 
 Matrix-Game 2.0 以约 1200 小时 Unreal/GTA5 数据、frame-level 鼠标键盘条件与少步 causal autoregressive diffusion 推进 streaming；作者报告 25 FPS、分钟级视频，并链接代码与权重 [[13]](#ref-13), [[31]](#ref-31)。这些数字仍是作者指定实现的结果，不能省略硬件、分辨率、chunk 和 deadline 重测。
 
@@ -212,7 +212,7 @@ Sekai2 本身是 2026 数据集报告，不是完成的 interactive model；其�
 | 2024 | Genie | 无动作标签视频中的 latent action | ICML paper | 物理单位、实时通用控制 |
 | 2024–2025 | GameNGen | diffusion 下一帧进入可玩 deadline | ICLR 2025 + project demo | 跨游戏、权威规则状态 |
 | 2024 | DIAMOND | diffusion world 中训练 agent，开放 playable models | NeurIPS + code/weights | 不受 model exploitation |
-| 2024 | Oasis | 端到端 Transformer 实时键盘交互 | project + 500M code/weights + larger demo | 两种 artifact 等价、长程可靠 |
+| 2024 | Oasis | 端到端 Transformer 实时键盘交互 | project + 500M code/weights 发布记录 + larger demo；原代码仓库现返回 404 | 两种 artifact 等价、长程可靠 |
 | 2024–2026 | Genie 2 / Genie 3 / Project Genie | prompt world、counterfactual、分钟级模型 demo；2026-01 美国首发、05 全球扩展原型 | 模型官方页 + Ultra 产品入口；60 秒原型限制 | 公开 paper/checkpoint/API 与独立复现 |
 | 2025–2026 | Matrix 2、Astra、WorldPlay、Vid2World | streaming、异构 action、少步蒸馏、video diffusion causalization | Astra/Vid2World ICLR 2026；WorldPlay ICML 2026；开放面不一 | 公平硬件下统一 latency/action test |
 | 2026 | WorldPack、Infinite、Matrix 3/3.5、ReWorld | 压缩、检索、固定预算、Patch Memory 与回访 | Infinite-World ICML 2026；Matrix 3/3.5 都有代码/部分 5B 权重，3.5 仅 project/report；其余开放面不一 | 任意事件的可靠持久状态 |
@@ -439,7 +439,7 @@ UniSim、DIAMOND、DreamZero、GeniWorld、WorldGym 与 World-In-World 分别从
 
 <a id="ref-8"></a>[8] [Oasis: A Universe in a Transformer](https://oasis-model.github.io/). Decart, Etched, et al. Official project report. 2024.
 
-<a id="ref-9"></a>[9] open-oasis: Inference Script for Oasis 500M [![GitHub: etched-ai/open-oasis](https://img.shields.io/github/stars/etched-ai/open-oasis?style=social)](https://github.com/etched-ai/open-oasis). Etched AI. Official code repository.
+<a id="ref-9"></a>[9] open-oasis: Inference Script for Oasis 500M. Etched AI. [官方发布说明](https://oasis-model.github.io/)。原官方代码仓库 `etched-ai/open-oasis` 于 2026-12-04 复查返回 404，尚未核实新的官方代码地址；发布说明仍可访问，不代表代码当前可下载。
 
 <a id="ref-10"></a>[10] [Etched/oasis-500m](https://huggingface.co/Etched/oasis-500m). Etched. Official model repository.
 

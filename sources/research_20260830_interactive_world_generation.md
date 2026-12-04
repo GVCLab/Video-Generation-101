@@ -354,3 +354,7 @@ The corrected semantics must be unambiguous: a human or policy proposes/selects 
 Mermaid CLI 首次使用默认 Puppeteer 配置时因本机缺少指定版本的 `chrome-headless-shell` 失败；改为显式指定已安装的 Google Chrome 后实际渲染成功。因此这里记录的是最终成功渲染，而不是仅做源码解析。
 
 剩余不确定性有三项：本机缺少 `tesseract`，图中文字以原图人工逐项回读替代 OCR；少数 Google/DeepMind 页面在命令行检查中会 TLS 超时，因此外链结论同时依赖浏览器一手页打开与 API/proceedings 交叉核验；厂商/作者给出的 FPS、分辨率、horizon 与 Matrix 3/3.5 repo 能力未在统一硬件独立复现，正文始终保留 claim 主语和证据等级。
+
+## 2026-12-04 外链复查补记
+
+上表 `etched-ai/open-oasis` 的“通过”为原审计时点的记录。2026-12-04 复查时，原官方 GitHub 代码仓库返回 404；[官方发布说明](https://oasis-model.github.io/)仍可访问，但其中的 View code 仍指向该失效仓库。未核实新的官方代码地址，正文参考文献已改链至发布说明并明确代码不可访问状态；不以第三方 fork 或镜像冒充官方仓库。
