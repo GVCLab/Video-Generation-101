@@ -131,15 +131,17 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 | Lumos-1 [[24]](#ref-24) | LLM-style AR + discrete diffusion，图像/视频统一 token | ICLR 2026 代码、checkpoint、SFT 和 fine-tuning | 统一 token 方便研究，不等于当前最高开放画质 |
 | V-JEPA 2.1 / 2-AC [[25]](#ref-25) | masked latent prediction + action-conditioned latent world model | encoder、configs、checkpoints 和 AC 研究入口 | 输出主要是 latent 表征/规划，不是像素视频生成器 |
 
-### 3.3.1 近期补充：Hy-Nomas（2026-11-23 核验）
+### 3.3.1 Hy-Nomas（2026-11-23 核验）
 
 [Hy-Nomas 技术报告](https://arxiv.org/abs/2610.36729)以多轮文本和相机输入驱动交互式世界生成。[官方代码仓库](https://github.com/Tencent-Hunyuan/Hy-Nomas)列出推理、LoRA 微调及交互演示入口，并指向[模型权重](https://huggingface.co/tencent/Hy-Nomas)和[评测数据](https://huggingface.co/datasets/tencent/Hy-Nomas-Bench)。作者称低显存模式可在单张 RTX 4090 上运行；这是官方配置说明，本仓库尚未下载权重、运行或实测延迟。使用前需分别核对代码、权重、数据及依赖的具体条款和版本，不能由仓库存在推断全部许可或复现性。
 
 本项的入口核验日期独立于本页其他条目的历史冻结日期，不能据此认为其余模型的状态也已刷新。机制与长期交互局限见[交互式世界生成](../docs/tasks/interactive-world-generation.md)。
 
+<a id="vidu-runtime"></a>
+
 ### 3.3.2 Vidu S3（2026-12-14 核验）
 
-[技术报告](https://arxiv.org/abs/2612.05429)介绍 Avatar、Editing 和 Game。[官方仓库](https://github.com/shengshu-ai/Vidu-S3)提供 Avatar 与 Editing 推理代码、浏览器客户端和样例，[权重目录](https://huggingface.co/GensPI/Vidu-S3/tree/main)可查。这里仅核对公开入口，未下载运行或验证 Game 的完整复现流程。
+[技术报告](https://arxiv.org/abs/2612.05429)介绍[角色动作调度](../docs/tasks/digital-human.md#vidu-avatar)、[视频流编辑](../docs/tasks/video-to-video.md#vidu-edit)和[游戏重绘](../docs/tasks/interactive-world-generation.md#vidu-game)。[官方仓库](https://github.com/shengshu-ai/Vidu-S3)提供 Avatar 与 Editing 推理代码、浏览器客户端和样例，[权重目录](https://huggingface.co/GensPI/Vidu-S3/tree/main)可查。这里仅核对公开入口，未下载运行或验证 Game 的完整复现流程。
 
 | 要做的事 | 官方示例配置 | 复现时记录 |
 |---|---|---|

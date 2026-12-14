@@ -17,40 +17,6 @@
 > 2. 再沿同名章节阅读节点卡片，关注“机制改变了什么”，而不是只记模型名。
 > 3. 最后查看节点的四项标签，区分首次公开、正式发表、本页定位和当前开放状态。
 
-<a id="dec-2026"></a>
-
-## 2026 年 12 月进展选读
-
-本次选取 11 月 17 日至 12 月 10 日首次公开的九篇 arXiv 预印本，12 月 14 日核对。日期按首版计，数字来自作者报告，未在本仓库复现。
-
-### 生成前，谁来决定画面怎么动？
-
-给定同一张桌上有两只球的照片，要求“只有红球滚向右侧，镜头跟随”。如果红球始终停在画面中央，单看它的像素坐标，很难判断是球没动，还是镜头跟得准。三种方法让不同环节的决定可以被检查。
-
-| 工作与首发日期 | 生成前做出的决定 | 可以先检查什么 |
-|---|---|---|
-| [MoPlan](https://arxiv.org/abs/2612.10531) · 12-07 | 在首帧坐标系中预测各物体未来四秒的位移，剔除相机运动。生成器先学跟随实测轨迹，再通过轨迹奖励适应预测轨迹 | 比较两只球各自的计划位移，再看生成结果是否执行了计划 |
-| [Program2Video](https://arxiv.org/abs/2612.13678) · 12-08 | 用户或智能体编写视觉程序，编译器将位置、运动、时间、遮挡顺序和相机控制绘成可预览的控制视频 | 只改跟拍开始时间，检查预览中物体运动是否意外改变 |
-| [LynnReal-Omni 2.0](https://arxiv.org/abs/2612.11071) · 12-07 | 导演模型规划分镜、搭建简化的三维场景并调用扩散模型，后者结合姿态、场景代理与音视频参考生成镜头 | 对照分镜和三维预演，检查换镜后红球的运动方向与声音时点 |
-
-**运动速度也可以单独测。** MoPlan 作者在 PisaBench 上比较物体落过真实下落距离一半所用的时间。真实视频中位数为 0.23 秒，Wan2.2-I2V-A14B 为 1.60 秒，加入 MoPlan 后为 0.28 秒。这个结果衡量下落快慢，碰撞、遮挡和多物体相互作用仍需另测。参见[物理一致性](physical-consistency.md)。
-
-### 交互时，用户要等多久？
-
-- [FastFrames](https://arxiv.org/abs/2611.23226)（11-17）把解码和缓存更新也计入延迟。新指令能多快影响下一帧，取决于模型多久接收一次输入。一次生成多帧可以提高吞吐，但块内帧可能都沿用旧指令。
-- [Video Hybrid Attention](https://arxiv.org/abs/2612.13428)（12-08）处理长序列的历史开销。它保留重叠的局部窗口，将移出窗口的多帧共同写入压缩记忆，再按全网特征误差选择替换层。详见[推理加速](generative-models/inference-acceleration.md)。
-- [Vidu S3](https://arxiv.org/abs/2612.05429)（12-03）区分角色互动、输入视频流编辑和游戏渲染。Game 由代码维护玩法，视频模型接收低保真 RGB 画面并重绘。因此，判断碰撞规则是否正确要检查程序状态，判断重绘是否忠实则要对照输入帧。参见[公开配置与权重](../resources/open-models.md)。
-
-### 评测时，一条要求在哪一步丢了？
-
-以“第 3 秒叠化到红球特写”为例。下面是结合三篇工作的排查建议。
-
-1. **查改写。** [Vibrics](https://arxiv.org/abs/2612.12662)（12-08）在看到候选视频前，根据原始要求和参考素材固定评分细则。分别查改写稿与成片，记录“第 3 秒”“叠化”“红球特写”各自是否保留。
-2. **查执行。** [MSBench](https://arxiv.org/abs/2611.29417)（11-22）为每个镜头指定时段、相机状态、内容和转场。作者在 14 个系统中观察到，模型常将渐变转场做成硬切。因此要分开记录切换时间误差、转场类型和主体连续性。
-3. **查评分线索。** [时间方向研究](https://arxiv.org/abs/2612.17284)（12-10）发现，模型判断正放与倒放时可能利用压缩痕迹。若另测红球运动的时间方向，应加入去除编码线索的对照，再解释模型是否理解了运动过程。
-
-更完整的实验记录方式见[评测方法](evaluation.md)。
-
 <details markdown="1">
 <summary><strong>资料口径与收录原则</strong></summary>
 
@@ -474,6 +440,8 @@ flowchart TB
 | 2026-02 → CVPR/ICLR 2026 | [SCD](https://openaccess.thecvf.com/content/CVPR2026/html/Bai_Causality_in_Video_Diffusers_is_Separable_from_Denoising_CVPR_2026_paper.html)；[FlowCache](https://proceedings.iclr.cc/paper_files/paper/2026/hash/85dc8f85ff978b9c606d3b2f5b0da69a-Abstract-Conference.html) | 分离跨帧因果推理/帧内渲染；training-free per-chunk cache/KV 压缩 | architecture 加速与 serving 加速都不自动改变 history exposure |
 | 2025-11 → ICLR 2026 | [MotionStream](https://proceedings.iclr.cc/paper_files/paper/2026/hash/0cece806cd3d1dfad4a893f016ad3d7d-Abstract-Conference.html) | 在线轨迹/相机输入、Self Forcing 与固定窗口汇合 | 官方仓库仍未提供可运行代码/权重；控制遵循不是 world-model 闭环 |
 | 2026-02/05/06 | [Causal Forcing](https://arxiv.org/abs/2602.02214)（ICML 2026 accepted）、[Causal Forcing++](https://arxiv.org/abs/2605.15141)、[Causal-rCM](https://arxiv.org/abs/2606.25473) | flow-map 初始化、相邻时间 consistency 与 TF→SF recipe | step 不总等于 NFE；++ 首 latent frame 仍为 4 steps |
+| 2026-11-17 · preprint | [FastFrames](https://arxiv.org/abs/2611.23226) | [像素解码与 KV 修正](generative-models/inference-acceleration.md#fastframes) | 按一次自回归响应计时 |
+| 2026-12-08 · preprint | [VHA](https://arxiv.org/abs/2612.13428) | [多帧联合写入与离散选层](generative-models/long-video-generation.md#vha) | 不同替换预算分别对照质量和耗时 |
 
 ### 2021–2026 多视角与 4D：从动态重建到 camera × time 生成
 
@@ -860,6 +828,8 @@ Sora 在生成路线中提出“视频生成可能通向世界模拟器”的研
 </tr>
 </table>
 
+在交互与状态评测中，[Vidu S3-Game](tasks/interactive-world-generation.md#vidu-game)（2026-12-03，预印本）将程序推进和视频重绘分开。[时间方向评测](evaluation/world-models.md#arrow-of-time)（2026-12-10，预印本）进一步检查编码痕迹对时间推理判断的影响。
+
 ---
 
 ## 视频基础模型｜2026：原生音视频与多模态创作
@@ -893,6 +863,17 @@ Sora 在生成路线中提出“视频生成可能通向世界模拟器”的研
 <td><strong>2026 — <a href="https://seed.bytedance.com/en/blog/one-take-creation-flexible-referencing-introducing-seedance-2-5">Seedance 2.5</a></strong> <code>官方产品发布</code> <code>前沿观察（暂定）</code> <code>创作模型</code><br><strong>表示/机制：</strong>官方发布称在 Seedance 2.0 的联合音视频架构上强化长叙事、参考生成与局部编辑。<br><strong>控制/任务：</strong>官方规格为单次最长 30 秒、支持多轮延展，最多 30 张图像、10 段视频和 10 段音频参考，并支持时间戳级编辑。<br><strong>意义/边界：</strong>截至 2026-08 是该路线更新节点；复杂物理、多主体与长时状态稳定性仍需独立评测，官方也明示了相关限制。<br><strong>资源：</strong><a href="https://seed.bytedance.com/en/blog/one-take-creation-flexible-referencing-introducing-seedance-2-5">Official Product Release</a> · <a href="https://seed.bytedance.com/seedance2_5">Project</a> · Code：未公开 · Weights：未公开 · <a href="https://jimeng.jianying.com/">Demo（需账号/地区限制）</a> · API：发布页仍标注即将提供</td>
 </tr>
 </table>
+
+### 运动控制与多镜头制作
+
+| 首次公开 | 工作 | 技术章节 |
+|---|---|---|
+| 2026-11-22 · preprint | [MSBench](https://arxiv.org/abs/2611.29417) | [切点、转场与跨镜状态](tasks/story-multishot.md#msbench) |
+| 2026-12-03 · preprint | [Vidu S3](https://arxiv.org/abs/2612.05429) | [动作调度](tasks/digital-human.md#vidu-avatar)与[流式编辑](tasks/video-to-video.md#vidu-edit) |
+| 2026-12-07 · preprint | [MoPlan](https://arxiv.org/abs/2612.10531) | [物体位移预测](tasks/image-to-video.md#moplan)与[物理验证](physical-consistency.md#motion-test) |
+| 2026-12-07 · preprint | [LynnReal-Omni 2.0](https://arxiv.org/abs/2612.11071) | [分镜计划、工具调用与道具状态](agentic-video-generation.md#omni-director) |
+| 2026-12-08 · preprint | [Program2Video](https://arxiv.org/abs/2612.13678) | [视觉程序与控制预览](tasks/controllable-video-generation.md#program2video) |
+| 2026-12-08 · preprint | [Vibrics](https://arxiv.org/abs/2612.12662) | [区分改写遗漏与生成失败](evaluation.md#vibrics) |
 
 ---
 
