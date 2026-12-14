@@ -115,7 +115,7 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 | Open-Sora 2.0 [[13]](#ref-13) | 11B 开放训练栈，图像/视频统一 | checkpoint、训练/推理与数据处理代码 | 作者的成本和 human preference 仍需复现 | 训练面面向多卡集群 | 从数据到 checkpoint 的端到端研究、训练成本消融 |
 | CogVideoX-1.5 [[14]](#ref-14) | expert Transformer + 3D causal VAE；T2V/I2V | 2B/5B/1.5 权重、SAT/Diffusers 推理、LoRA 路线 | 2B Apache 与 5B 自定义许可不同；不是同一许可对象 | Diffusers/offload 可显著降低峰值显存 | 成熟基线、VAE、LoRA、text encoder 和 scheduler 对照 |
 | Step-Video-T2V / TI2V [[15]](#ref-15) | 30B flow-matching DiT + deep-compression VAE + DPO | T2V/Turbo/TI2V 权重和推理 | 一方训练代码未随主仓开放；30B 运行成本高 | 官方推荐 80 GB，204 帧样例约 72–79 GB | 大模型对照、VAE 压缩、DPO 与蒸馏 |
-| Mochi 1 [[16]](#ref-16) | 10B AsymmDiT T2V | 权重、推理、LoRA fine-tuner | 研究 preview，480p 与极端运动有已知限制 | 一方实现约 60 GB；LoRA 建议 80 GB | 简洁可改架构、motion prior、LoRA 与开源许可 |
+| Mochi 1 [[16]](#ref-16) | 10B AsymmDiT T2V | 历史发布含权重、推理、LoRA fine-tuner，原仓库现返回 404 | 研究 preview，480p 与极端运动有已知限制 | 一方实现约 60 GB；LoRA 建议 80 GB | 简洁可改架构、motion prior、LoRA 与开源许可 |
 
 ### 3.3 长视频、控制、编辑与 world model 的可运行分支
 
@@ -136,6 +136,17 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 [Hy-Nomas 技术报告](https://arxiv.org/abs/2610.36729)以多轮文本和相机输入驱动交互式世界生成。[官方代码仓库](https://github.com/Tencent-Hunyuan/Hy-Nomas)列出推理、LoRA 微调及交互演示入口，并指向[模型权重](https://huggingface.co/tencent/Hy-Nomas)和[评测数据](https://huggingface.co/datasets/tencent/Hy-Nomas-Bench)。作者称低显存模式可在单张 RTX 4090 上运行；这是官方配置说明，本仓库尚未下载权重、运行或实测延迟。使用前需分别核对代码、权重、数据及依赖的具体条款和版本，不能由仓库存在推断全部许可或复现性。
 
 本项的入口核验日期独立于本页其他条目的历史冻结日期，不能据此认为其余模型的状态也已刷新。机制与长期交互局限见[交互式世界生成](../docs/tasks/interactive-world-generation.md)。
+
+### 3.3.2 Vidu S3（2026-12-14 核验）
+
+[技术报告](https://arxiv.org/abs/2612.05429)介绍 Avatar、Editing 和 Game。[官方仓库](https://github.com/shengshu-ai/Vidu-S3)提供 Avatar 与 Editing 推理代码、浏览器客户端和样例，[权重目录](https://huggingface.co/GensPI/Vidu-S3/tree/main)可查。这里仅核对公开入口，未下载运行或验证 Game 的完整复现流程。
+
+| 要做的事 | 官方示例配置 | 复现时记录 |
+|---|---|---|
+| Studio 实时交互 | 8 张 NVIDIA GPU，建议每卡至少 32 GB 显存，需 DashScope API 密钥及支持 WebCodecs H.264 的浏览器 | 从输入指令到浏览器显示响应的延迟，另记网络与编解码开销 |
+| CLI 离线生成 MP4 | 4 张 NVIDIA GPU | 总时长、输出帧数和分辨率，单独记录首次下载时间 |
+
+官方估计空缓存首次使用所选模型需约 70–150 GB 磁盘空间。离线导出速度无法直接推算实时操作的等待时间。
 
 ### 3.4 研究框架与模型本体
 
@@ -368,7 +379,7 @@ known_gaps: []
 
 <a id="ref-15"></a>[15] StepFun. [Step-Video-T2V official repository](https://github.com/stepfun-ai/Step-Video-T2V). Accessed 2026-08-30.
 
-<a id="ref-16"></a>[16] Genmo. [Mochi official repository](https://github.com/genmoai/mochi). Accessed 2026-08-30.
+<a id="ref-16"></a>[16] Genmo. Mochi 1 Preview（2026-08-30 核验）。原仓库 `genmoai/mochi`（2026-12-14 链接检查返回 404），另见 [Diffusers 推理文档](https://huggingface.co/docs/diffusers/main/api/pipelines/mochi)。
 
 <a id="ref-17"></a>[17] Lvmin Zhang. [FramePack official repository](https://github.com/lllyasviel/FramePack). Accessed 2026-08-30.
 

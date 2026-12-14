@@ -14,6 +14,8 @@ _Created by Codex and <a href="https://vinthony.github.io/">Xiaodong Cun (Corres
 
 ![Coding Agents 与研究员的职责分工](assets/coding-agents-researcher-workflow.png)
 
+**[近期进展 · 2026 年 12 月](docs/timeline.md#dec-2026)**　如何让物体按计划运动、让视频及时响应操作，以及判断一条指令在哪一步丢失。
+
 ## 使用方法
 
 1. 初次阅读从[视频生成入门](docs/getting-started.md)和[方法分类](docs/generative-models.md)开始。

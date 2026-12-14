@@ -170,7 +170,7 @@ API 验收还应冻结 endpoint、模型版本、seed 语义、上传/保留政�
 |---|---|---|---|
 | LTX-Video（家族） [[24]](#ref-24) [[40]](#ref-40) | 高压缩时空 VAE、DiT、蒸馏与 IC-LoRA；主开发已迁往 LTX-2 | Apache-2.0 仓库；2B/13B 变体、推理、训练/LoRA 与 upscaler 资产按版本列出 | 旧仓库状态不能代表 LTX-2.5 |
 | LTX-2 / 2.5（家族+管线） [[19]](#ref-19) [[25]](#ref-25) | 22B 联合音视频主干；Gemma 4 投影、视频/音频 VAE、upscaler、DFR、关键帧和训练包由编排组合 | 代码、若干权重、LoRA/全参训练工作流、本地 pipeline 与官方 API；v1.3.0 为 2026-08-25 | 2.5 采用自定义社区许可证；年收入不低于 1000 万美元的 Commercial Entity 进行商业使用时须另购许可，纯非商业用途仍可依协议第 2.2 节使用。4K 是 DFR 系统能力 [[26]](#ref-26) |
-| Mochi 1 preview（checkpoint） [[27]](#ref-27) | 10B AsymmDiT 与高压缩 AsymmVAE | Apache-2.0；推理代码、权重和 LoRA trainer | 未发现对应正式论文或完整预训练数据/配方；本地 Python 接口不是托管 API |
+| Mochi 1 preview（checkpoint） [[27]](#ref-27) | 10B AsymmDiT 与高压缩 AsymmVAE | Apache-2.0；历史发布含推理代码、权重和 LoRA trainer，原仓库现返回 404 | 未发现对应正式论文或完整预训练数据/配方；本地 Python 接口不是托管 API |
 | HunyuanVideo（家族） [[28]](#ref-28) [[41]](#ref-41) | 大型视频 DiT、数据与训练基础设施的系统框架 | 官方代码与权重，具体许可证按仓库/权重卡 | “开放”不含训练数据与所有基础设施 |
 | HunyuanVideo-1.5（家族） [[16]](#ref-16) [[29]](#ref-29) | 8.3B、T2V/I2V、3D causal VAE、SSTA、SR；部分 few-step 资产 | 2025-11-20 推理/权重；2025-12-05 训练+LoRA 与 480p I2V step-distilled；2026-11-23 另核到 720p I2V 稀疏蒸馏及 720p/1080p SR 权重文件 | 部分 720p T2V 配置仍标 coming soon；官方总述与具体模型表存在滞后，权重存在不等于完整流程已复现 |
 | Wan / Wan2.2（家族） [[30]](#ref-30) [[11]](#ref-11) | Wan 论文描述 2.1；2.2 分为 T2V-A14B、I2V-A14B、TI2V-5B、S2V-14B、Animate-14B | 2.2 于 2025-07-28 发布推理代码/权重，之后按任务增加 S2V 与 Animate；仓库代码 Apache-2.0 | 没有独立 Wan2.2 正式论文；任务能力不属于一个通用 checkpoint，预训练配方/数据未完整发布 |
@@ -309,7 +309,7 @@ M0–M7 不是按年份自动升级：一个闭源产品可能先达到系统部
 
 <a id="ref-26"></a>[26] LTX-2.x Community License Agreement [![GitHub: Lightricks/LTX-2](https://img.shields.io/github/stars/Lightricks/LTX-2?style=social)](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x). Lightricks. Official license. Effective for LTX-2.5 versions released on or after 2026-08-11.
 
-<a id="ref-27"></a>[27] Mochi Official Repository [![GitHub: genmoai/mochi](https://img.shields.io/github/stars/genmoai/mochi?style=social)](https://github.com/genmoai/mochi). Genmo. Official code, weights, model card, and LoRA trainer. Verified 2026-08-30.
+<a id="ref-27"></a>[27] Genmo. Mochi 1 Preview（2026-08-30 核验）。原仓库 `genmoai/mochi`（2026-12-14 链接检查返回 404），另见 [Diffusers 推理文档](https://huggingface.co/docs/diffusers/main/api/pipelines/mochi)。
 
 <a id="ref-28"></a>[28] [HunyuanVideo: A Systematic Framework For Large Video Generative Models](https://arxiv.org/abs/2412.03603). Weijie Kong, Qi Tian, Zijian Zhang, et al. arXiv preprint. 2024.
 

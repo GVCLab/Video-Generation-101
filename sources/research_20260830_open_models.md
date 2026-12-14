@@ -74,7 +74,7 @@ R = (paper, code, weights, inference, training,
 | Open-Sora 2.0 | [GitHub](https://github.com/hpcaitech/Open-Sora)、[报告](https://arxiv.org/abs/2503.09642) | checkpoint、训练/推理、数据处理、成本边界 |
 | CogVideoX | [GitHub](https://github.com/zai-org/CogVideo) | 2B/5B/1.5、SAT/Diffusers、分模型许可 |
 | Step-Video | [GitHub](https://github.com/stepfun-ai/Step-Video-T2V) | 30B、T2V/Turbo/TI2V、显存、训练缺口 |
-| Mochi | [GitHub](https://github.com/genmoai/mochi) | 10B AsymmDiT、Apache、LoRA、已知限制 |
+| Mochi | 原仓库 `genmoai/mochi`（2026-12-14 链接检查返回 404），另见 [Diffusers 推理文档](https://huggingface.co/docs/diffusers/main/api/pipelines/mochi) | 10B AsymmDiT、Apache、LoRA、已知限制 |
 
 ### 5.2 长视频、控制、编辑与 world model
 

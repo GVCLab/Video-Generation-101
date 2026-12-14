@@ -150,7 +150,7 @@ GitHub 元数据通过 gh api repos/OWNER/REPO 与 gh api repos/OWNER/REPO/conte
 
 - <https://github.com/Lightricks/LTX-Video>
 - <https://github.com/Lightricks/LTX-2>
-- <https://github.com/genmoai/mochi>
+- 原仓库 `genmoai/mochi`（2026-12-14 链接检查返回 404），另见 [Diffusers 推理文档](https://huggingface.co/docs/diffusers/main/api/pipelines/mochi)。
 - <https://github.com/Tencent-Hunyuan/HunyuanVideo>
 - <https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5>
 - <https://github.com/Wan-Video/Wan2.1>
