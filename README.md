@@ -12,6 +12,8 @@ _Created by Codex and <a href="https://vinthony.github.io/">Xiaodong Cun (Corres
 
 手册结构修订日期：**2026-10-15**。各章资料覆盖时间及动态资源状态见条目说明。本次编辑不代表所有模型均已复现或所有资源均已重新下载测试。
 
+![Coding Agents 与研究员的职责分工](assets/coding-agents-researcher-workflow.png)
+
 ## 使用方法
 
 1. 初次阅读从[视频生成入门](docs/getting-started.md)和[方法分类](docs/generative-models.md)开始。
