@@ -328,7 +328,9 @@ AlcheMinT 把 reference image 经同一 VAE 编码，与 video/text tokens 串�
 
 S2VTime 的 reference 由 T2I 合成，时间区间由 GroundingDINO+SAM2 追踪；它测“某个实体何时出现”，不测两个同类身份是否互换。补充材料还承认 VAE 时间下采样与平滑相位导致边界误差，因此时间窗是软控制。
 
-### 7.9 Gloria 与 Vera：长时记忆和身份专用数据成为 2026 前沿
+<a id="79-gloria-vera-2026"></a>
+
+### 7.9 Gloria 与 Vera：长时身份记忆和跨片段身份监督
 
 Gloria 把角色外观压成 content anchors，以 superset anchoring 防复制、以弱 RoPE 区分多 reference；作者报告跨视角、超过 10 分钟的结果 [[27]](#ref-27)。验证应同时画 identity curve、anchor-copy score、shot boundary error 和每分钟 drift，不能只截取最好片段。
 

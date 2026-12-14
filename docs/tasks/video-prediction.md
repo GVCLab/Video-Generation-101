@@ -154,6 +154,8 @@ z_t=E(x_t),\quad
 
 Self Forcing 用自回归 rollout、KV cache、少步 diffusion 和 stochastic gradient truncation 训练 video-level objective，正式发表于 NeurIPS 2025 [[19]](#ref-19)。Diffusion Forcing 则给序列中每个 token 独立噪声等级，使过去不必全部加噪、未来可以逐个或分块生成；它优化的是扩散式序列目标，不能只因为名字相似就写成“scheduled sampling 的扩散版” [[15]](#ref-15)。
 
+**训练时看过未来，部署时还能保持因果吗？** Causal Forcing 从教师和 ODE 初始化入手，使学生训练时面对的历史更接近自回归采样，已有 ICML 2026 接收页 [[25]](#ref-25)。Video-Mirai 则让冻结的非因果编码器读取完整生成序列，产生停止梯度的监督目标，部署时移除这条监督路径 [[24]](#ref-24)。检查时分别画出训练和推理的计算图，确认未来信息仅用于训练目标，不能经条件编码或缓存传给部署端。
+
 <a id="3-rollout"></a>
 
 ## 3. 建模方法
@@ -210,6 +212,10 @@ FramePack 更具体地处理固定 context budget。它按帧重要性压缩输�
 - **因果边界**：某些 anti-drift 变体会先生成远端 section 再填中间段，因而不等于严格按时间顺序输出的在线 causal predictor。
 
 2026 年的 Re2Pix 先预测冻结 foundation representation，再用 latent diffusion 渲染，并用 nested dropout 与 mixed supervision 缩小“真实 representation 训练、预测 representation 测试”的差距 [[29]](#ref-29)。这类 decomposition 很有希望，但 representation target、rendering target 和 rollout utility 必须分别验收。
+
+<a id="91-proceedings"></a>
+
+**预测什么中间量？** PHANTOM 联合预测潜在物理状态和未来 RGB，可先检查物理量，再核对画面。*Envisioning the Future, One Step at a Time* 用自回归扩散预测稀疏点轨迹，在 OWM 上评估多样的长轨迹。这两项工作均发表于 CVPR 2026 [[21]](#ref-21) [[22]](#ref-22)。若要比较轨迹条件和 Re2Pix 的表征条件，可以分别给渲染器输入真实值与预测值，观察误差从预测阶段传入渲染阶段的程度。
 
 ### 3.5 Decision-aware prediction：从观测似然走向可行动状态
 
@@ -271,6 +277,10 @@ a_{t:t+H-1}^*=\arg\max_A\mathbb E\sum_h\gamma^h\hat r_{t+h}.
 
 必须同时给 teacher-forced one-step 与 self-conditioned rollout；否则无法判断改进来自模型本身，还是测试时持续喂 GT。
 
+<a id="92"></a>
+
+**何时更新记忆？** Ring Forcing 通过环形时间结构训练远距检索，作者报告分钟级物体保持 [[26]](#ref-26)。SUNTA 用意外程度触发嵌套时间抽象，作者报告了超出训练长度的滚动结果 [[30]](#ref-30)。比较时要同时固定计算与记忆预算，按遮挡时长报告重现准确率，并单列最差片段。若通过减少运动换来表面稳定，还应检查位移。Stream4D 将前馈 4D 重建奖励、运动先验和感知约束共同用于自回归扩散，可逐项移除以区分几何改善和运动冻结 [[27]](#ref-27)。
+
 <a id="l2"></a>
 
 ### VP2：条件分布、覆盖与校准
@@ -291,11 +301,15 @@ FVD 需要在 feature extractor、clip length、FPS、resolution、preprocessing
 
 同样，用有限样本频率代入事件 NLL 时，$\hat p=0$ 且事件实际发生会得到无穷大，即使模型的真实事件概率并非零。例如 $p=0.1$ 时，独立生成 20 次仍有 $0.9^{20}\approx12.2\%$ 的概率一次都未采到该事件。将概率截断或平滑可以得到有限数值，但会改变评分并引入依赖规则的偏差；必须公开 $K$、平滑或截断参数及零计数比例，不能将它称为模型精确的 NLL。稀有事件应增加样本并检查估计不确定性；若模型可直接计算事件概率，也应区分直接概率与从视频采样得到的近似。
 
+当预测对象是状态分布时，可以先检验轨迹再评画面。GARFIELD 将场景运动学表示成可查询的潜在分布，并接受稀疏约束 [[28]](#ref-28)。建议只给部分时刻的观测，保留其他时刻测覆盖率与区间宽度，避免把已输入的约束点重复当作预测成功的证据。
+
 <a id="l3ood"></a>
 
 ### VP3：OOD、反事实与干预
 
 把外观 shift 与 dynamics shift 分开：新纹理/背景、未见速度/碰撞参数、长尾事件、动作序列、相机扰动。对 action-conditioned 模型执行 matched-state action swap，检查预测差异是否与真实干预后果一致。只在自然视频上“看起来物理”仍属于观察性证据。
+
+PhysInOne 在同一套视觉物理评测中覆盖短期与长期未来帧、物理属性和迁移 [[23]](#ref-23)。分项报告可以识别“短期像素接近，但换材质后运动错误”的情况，闭环收益仍需单独测量。
 
 <a id="l4-utility"></a>
 
@@ -344,28 +358,22 @@ FVD 需要在 feature extractor、clip length、FPS、resolution、preprocessing
 | 2022 | SimVP；Video Diffusion Models；MCVD [[12]](#ref-12), [[13]](#ref-13), [[14]](#ref-14) | 简单架构对照；score-based future；mask 统一多视频条件任务 |
 | 2024 | Diffusion Forcing [[15]](#ref-15) | token-specific noise 统一因果生成、rolling 与 guidance |
 | 2025 | NOVA、CausVid、FramePack、Self Forcing [[16]](#ref-16)-[[19]](#ref-19) | 连续 token AR、因果蒸馏、固定预算历史、rollout-aligned training |
-| 2026 | PHANTOM、trajectory prediction、Causal Forcing 与新预印本前沿 [[21]](#ref-21), [[22]](#ref-22), [[25]](#ref-25) | 联合物理状态、先预测动力学轨迹、正式因果扩散训练；长期记忆/4D reward 仍在快速验证 |
+| 2026 | PHANTOM、trajectory prediction、Causal Forcing 与长程记忆方法 [[21]](#ref-21), [[22]](#ref-22), [[25]](#ref-25) | 联合物理状态、先预测动力学轨迹、正式因果扩散训练；长期记忆与 4D 奖励需分别检查召回和运动幅度 |
 
 <a id="9-2026-frontier"></a>
 
-## 9. 近期方法
+## 9. 如何把预测误差定位到具体阶段
 
-### 9.1 已有正式 proceedings 的方向
+同一段“球进入遮挡区再出现”的视频，可以区分以下故障。下表是建议的对照设计，需固定输入、预测时长和评测器。
 
-PHANTOM 联合推断/预测 latent physical state 与未来 RGB，发表于 CVPR 2026；它把“物理变量是否正确”加入像素之外的显式接口，但论文 benchmark 仍不能推出任意真实世界物理泛化 [[21]](#ref-21)。*Envisioning the Future, One Step at a Time* 用自回归 diffusion 先预测稀疏 point trajectories，并在 OWM 上生成多样长轨迹，发表于 CVPR 2026；它代表“先预测动力学结构，再渲染外观”的证据路线 [[22]](#ref-22)。PhysInOne 则把短/长期 future frame、物理属性与迁移放在同一视觉物理 suite 中，为协议统一提供正式基准 [[23]](#ref-23)。
+| 观察到的现象 | 只改变一项的对照 | 应检查的量 |
+|---|---|---|
+| 第一步就走错方向 | 用实测轨迹替换预测轨迹，保留同一渲染器 | 轨迹误差与重绘位置误差 |
+| 遮挡越久，重现时身份越容易改变 | 固定运动路径，逐步延长不可见时段 | 重新出现时的身份匹配率、缓存占用与检索延迟 |
+| 画面稳定但球停在原地 | 对相同输入分别启用和关闭运动奖励 | 位移幅度、运动起点与背景稳定性 |
+| 离线评测好，在线预测差 | 固定可见前缀，替换未来后缀，检查部署时的首个预测 | 条件编码、缓存和输出是否随不可见后缀改变 |
 
-Causal Forcing 也已有 ICML 2026 正式接收页；它强调 causal teacher/ODE initialization 与自回归生成分布的匹配，不再按只有 arXiv 的前沿计算 [[25]](#ref-25)。
-
-### 9.2 截止冻结日仍为预印本的前沿
-
-- **训练期未来监督而非推理泄漏**：Video-Mirai 用 frozen non-causal foresight encoder 从完成 rollout 构造 stop-gradient target，部署结构保持因果 [[24]](#ref-24)。
-- **分钟级记忆**：Ring Forcing 针对 object permanence 与 memory capacity，让模型训练时从环形时间结构检索远距信息；其分钟级一致性是 2026-08-27 新预印本的作者结果，尚无正式 venue [[26]](#ref-26)。
-- **避免静态奖励冻结运动**：Stream4D 以 feed-forward 4D reconstruction reward、motion prior 和 perceptual anchor 优化自回归 diffusion；截至冻结日是 2026-08-20 预印本 [[27]](#ref-27)。
-- **显式动力学分布**：GARFIELD 将 scene kinematics 写成可查询 latent distribution，可接受稀疏约束；这比单条像素续写更接近可校准 future state。其 arXiv 页由作者标注“accepted to ECCV 2026”，但截至冻结日未核到对应的正式 proceedings/会议页，因此本章仍按 E2 预印本处理 [[28]](#ref-28)。
-- **representation-first rendering**：Re2Pix 先预测 foundation representations，再条件生成像素，直面 GT representation 与 predicted representation 的 train–test gap；截至冻结日仍是预印本 [[29]](#ref-29)。
-- **时间抽象**：SUNTA 以 surprise 触发 nested temporal abstraction，作者报告超训练长度 rollout；需要统一协议下复核 memory、compute 和失败尾部 [[30]](#ref-30)。
-
-这组工作共同把前沿从“下一帧更清楚”推向四个可检验问题：远距状态是否可检索、运动是否被静态画质奖励压死、预测 representation 是否能被稳定渲染、训练期 foresight 是否真正不泄漏到部署。它们不是同一排行榜，也不应把 arXiv 日期写成正式发表 venue。
+若多个阶段同时失败，先检查最早出现偏差的中间量。比如轨迹已经穿过墙壁，渲染器即使忠实画出该轨迹也无法修正状态转移。
 
 ## 10. 实验设计示例
 
@@ -401,6 +409,8 @@ split:  source-video/scene/episode grouped; duplicates audited
 ## 资料版本
 
 手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+
+按原核验日期，Video-Mirai、Ring Forcing（2026-08-27）、Stream4D（2026-08-20）、Re2Pix 和 SUNTA 采用预印本证据。GARFIELD 的 arXiv 页面由作者标注 ECCV 2026 接收，原记录未独立核到会议页，按 E2 预印本处理。
 
 ## 参考文献
 

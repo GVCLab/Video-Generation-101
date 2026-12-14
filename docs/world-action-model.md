@@ -126,8 +126,9 @@ World Action Verifier（WAV）提供了一个可插入这两种级联系统的�
 
 - **ViPRA** 联合预测 future visual observation 与 motion-centric latent action，再用 flow-based decoder 输出连续 action chunks [[21]](#ref-21)。论文把“最高 22 Hz 的系统能力”与实验实际闭环设置区分开：评测最高限制在约 3.5 Hz，有效 action chunk 长 14、执行 7 步后重规划。报告时不能只摘最高频率。
 - **DreamZero / World Action Model** 用 14B autoregressive video diffusion backbone 联合建模未来视频与机器人动作，并把新观测回写 KV cache 形成闭环 [[22]](#ref-22)。作者报告通过推理优化达到约 7 Hz 和 38 倍加速；“zero-shot”只适用于论文指定的任务、机器人和数据设定，不能外推为任意现实任务。
+- **Praxis-1** 将视频预训练骨干转为分块未来预测器，由动作专家读取视频模型的内部特征并预测机器人动作 [[23]](#ref-23)。作者报告 DROID 微调版本在 RoboLab-120 的 120 个桌面任务、每任务 10 次试验中成功 555/1200（46.2%）；这是特定模拟协议下的结果，不能替代真实机器人在新任务上的验证。其[发布公告](https://runway.com/news/company-news/praxis-1-is-now-available)称代码和权重以 Apache 2.0 发布；本仓库未运行或独立核对全部 checkpoint。
 
-**Praxis-1（2026-11 补充）** 将视频预训练骨干转为分块未来预测器，由动作专家读取视频模型的内部特征并预测机器人动作 [[23]](#ref-23)。作者报告 DROID 微调版本在 RoboLab-120 的 120 个桌面任务、每任务 10 次试验中成功 555/1200（46.2%）；这是特定模拟协议下的结果，不能替代真实机器人在新任务上的验证。其[发布公告](https://runway.com/news/company-news/praxis-1-is-now-available)称代码和权重以 Apache 2.0 发布；本仓库未运行或独立核对全部 checkpoint。该例的关键问题是：未来特征对动作的贡献能否通过移除视频预测、改变输入历史和跨本体对照分离。
+对照这三种接口时，先区分潜动作解码、视频与动作联合预测、动作专家读取未来特征。以 Praxis-1 为例，可固定动作专家和训练数据，分别移除视频预测目标、改变输入历史，再按机器人本体报告结果，检验动作收益来自哪一步。
 
 联合路线省去多个模块之间的格式转换，并可能让 action token 与 visual dynamics 共享表示；代价是更难定位错误。一个动作成功，可能来自视觉先验、动作头、训练数据偏置或外部控制器；一个视频合理，也不代表 action 可执行。必须做拆头、冻结 backbone、移除预测损失、扰动 proprioception 等消融。
 
@@ -197,7 +198,7 @@ World Action Model 的核心不是给视频模型增加“世界”或“动作�
 
 ## 资料版本 {#source-version}
 
-结构调整：2026-10-15。移入的架构、作者实验数字与开放状态保留原 2026-08-30 资料快照，来源与图稿记录见[原研究日志](../sources/research_20260830_video_world_action_models.md)。原有条目未重测模型或全面刷新发布状态；Praxis-1 仅按 2026-11-23 官方资料补充，见[核验记录](../sources/research_20261123_interactive_world_updates.md)。
+结构调整：2026-10-15。移入的架构、作者实验数字与开放状态保留原 2026-08-30 资料快照，来源与图稿记录见[原研究日志](../sources/research_20260830_video_world_action_models.md)。原有条目未重测模型或全面刷新发布状态；Praxis-1 的实验和发布信息依据 2026-11-23 核验的官方资料，见[核验记录](../sources/research_20261123_interactive_world_updates.md)。
 
 ## 参考文献 {#references}
 

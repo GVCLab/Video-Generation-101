@@ -195,9 +195,11 @@ AMT 首先构建端点特征间的**双向 all-pairs correlation volumes**，用
 
 Transformer 的优势是长程匹配与内容自适应聚合；代价取决于 token 数、窗口、分辨率和 attention 实现。不能从“用了 Transformer”直接推出更快、更省显存或支持任意时间。尤其 VFIformer 明确只原生生成 midpoint。
 
-### 6.2 2026 的 SSM/Mamba 前沿
+<a id="62-2026-ssmmamba"></a>
 
-MGMVFI 把 optical flow 用作 Motion-Guided Serialization：先把两端特征采样到运动对齐的中间网格，再让选择性状态空间模型沿更符合轨迹的一维顺序扫描，并以 contextual synthesis 缓解错误 flow [[21]](#ref-21)。截至冻结日，该工作为 2026-08-24 arXiv v1，作者标注 ECCV 2026；在正式 proceedings 可独立核验前，应写成“最新预印本/作者 venue 声明”，不写成已建立共识。
+### 6.2 用光流决定状态空间模型的扫描顺序
+
+MGMVFI 把 optical flow 用作 Motion-Guided Serialization：先把两端特征采样到运动对齐的中间网格，再让选择性状态空间模型沿更符合轨迹的一维顺序扫描，并以 contextual synthesis 缓解错误 flow [[21]](#ref-21)。截至冻结日，该工作为 2026-08-24 arXiv v1，作者标注 ECCV 2026；在正式 proceedings 可独立核验前，本章按预印本处理，性能结论仍需独立复现。
 
 <a id="7-vfi"></a>
 
@@ -231,15 +233,15 @@ LDF-VFI 以自回归 diffusion transformer 处理完整插值序列，在 chunk 
 
 它在 CVPR 2026 正式页与代码中把 $2\times$ 到 $16\times$ 插值、SNU-FILM-entire 与 X4K-entire 作为序列证据。这个协议不能与单个 triplet 的 PSNR 横向混排行：前者还承担跨帧一致性和递归误差。
 
-### 7.4 2026 年 7–8 月：速度与混合先验成为下一步
+<a id="74-2026-78"></a>
 
-| 工作 | 冻结日状态 | 机制变化 | 当前证据边界 |
-|---|---|---|---|
-| **SPEED** [[19]](#ref-19) | arXiv 2026-07；作者标注 ACM MM 2026 | 一步 pixel diffusion、动态 patch scale、只更新噪声查询的 attention | 作者报告的速度/显存/LPIPS 绑定其硬件与实现；正式会场页尚未在本次注册表中独立核验 |
-| **SNM-VFI** [[20]](#ref-20) | arXiv 2026-08；作者标注 ECCV Workshop | 预训练 flow 产生对称非线性中间先验与置信图，再引导预训练 video diffusion；无需任务特定训练 | training-free 指组合阶段，不表示 flow/diffusion 基模没训练，也不保证端点绝对忠实 |
-| **MGMVFI** [[21]](#ref-21) | arXiv 2026-08；作者标注 ECCV 2026 | flow-guided serialization + Mamba + context synthesis | 是重建/SSM 路线，不是 diffusion；venue 与 SOTA 主张待正式页和独立复现 |
+### 7.4 一步生成与光流引导分别解决什么问题？
 
-最新工作共同表明：未来不是“flow 或生成模型二选一”，而是用 flow 提供密集对应与置信度，用生成先验处理不可见区域，再以专用架构降低 diffusion 成本。
+**降低去噪成本。** SPEED 采用一步像素扩散，动态调整 patch 尺度，并让注意力只更新噪声查询 [[19]](#ref-19)。测量时要固定硬件、输出尺寸和插值倍数，同时记录延迟、显存与 LPIPS。论文为 2026-07 预印本，作者标注 ACM MM 2026，原核验记录未独立确认正式会场页。
+
+**处理遮挡与不可靠对应。** SNM-VFI 用预训练光流构造对称的非线性中间运动先验和置信图，再引导预训练视频扩散模型 [[20]](#ref-20)。组合阶段无需任务专用训练，两个基础模型仍依赖预训练。作者在 2026-08 预印本中标注 ECCV Workshop。可按置信度分区，分别检查可见区域的端点对应和新显露区域的生成质量。
+
+对比第 6.2 节的 MGMVFI，光流在这里承担的是扩散引导，前者则用它改变特征扫描顺序。比较两者时可固定同一段大运动遮挡视频，追踪光流错误如何传到中间帧。
 
 <a id="8-loss"></a>
 

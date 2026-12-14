@@ -245,7 +245,7 @@ VBVR 将 100 万训练 clips、任务专用规则 scorer、ID/OOD 拆分和 scal
 - VGI-Bench 进一步测试输入敏感性、过程有效性和去噪中的自我修正 [[36]](#ref-36)。
 - VBVR-Pro 复用并重写 VBVR 的 150 个任务，再新增 150 个，把图像、视频、交错生成、可验证 reward、多任务 RL 与机制探针放到同一平台比较 [[48]](#ref-48)。
 
-这一步把研究推向一个更现实的结论：近期最强方案往往不是“一个视频模型一次性想完”，而是让生成、选择、验证和重规划形成系统。
+要判断推理发生在哪一步，可以固定视频生成器，分别关闭候选选择、外部验证与重规划，比较任务成功率和总采样成本。
 
 ### 6.8 2026 年 7—8 月：视觉轨迹、因果缺口与未见规则对照
 
@@ -635,7 +635,7 @@ VBVR 的直接背景并不是单一论文，而是四股工作在 2025 年末汇
 
 ### 路线 A：把“会做题”升级为“过程可证”
 
-近期最可复现的方向是扩展程序化任务，但把完整状态图、合法操作、必要步骤和守恒量一起发布。目标不是再造一个更大的总分，而是让每个错误能归因到 perception、planning、execution、memory 或 rendering。
+程序化任务可以连同完整状态图、合法操作、必要步骤和守恒量一起发布。复测时逐步比对执行轨迹，定位错误最先出现在感知、规划、执行、记忆还是渲染环节。
 
 **验收标准**：scorer 与多人判断 $\rho\gt0.9$；终态正确但过程错误可以单独识别；未见规则与未见渲染风格分别报告。
 
@@ -686,7 +686,7 @@ VBVR 的直接背景并不是单一论文，而是四股工作在 2025 年末汇
 9. **Video Models Reason Early 与 Seriality Gap**：理解早期计划承诺、有效串行深度和计算上限 [[26]](#ref-26) [[44]](#ref-44)。
 10. **CollabVR 与 VLMs are Good Teachers**：比较外部反馈闭环与测试时参数适应 [[28]](#ref-28) [[31]](#ref-31)。
 11. **OpenCoF 与 Hierarchical Denoising**：看统一 token 和层级搜索的架构方向 [[33]](#ref-33) [[34]](#ref-34)。
-12. **VGI-Bench 与 VBVR-Pro**：用最新综合评测和多任务扩展回看原始愿景 [[36]](#ref-36) [[48]](#ref-48)。
+12. **VGI-Bench 与 VBVR-Pro**：对照综合评测与多任务扩展的覆盖范围 [[36]](#ref-36) [[48]](#ref-48)。
 
 完整检索、版本核验和前后向引用审计见 [video reasoning 文献与引用审计](../sources/research_20260829_video_reasoning_vbvr.md)。GVCLab 的早期清单 [Awesome-Reasoning-via-VDM](https://github.com/GVCLab/Awesome-Reasoning-via-VDM) 已完成内容迁移：六项工作由本章既有条目承接，VMEvalKit 按历史别名归入 VBVR-EvalKit，MiniVeo3-Reasoner 与 DiffThinker 作为新增或相邻路线补入；逐项映射见[融合审计](../sources/integration_20260902_awesome_reasoning_via_vdm.md)。持续更新的社区目录可参考 Awesome Video Reasoning [![GitHub: Video-Reason/Awesome-Video-Reasoning](https://img.shields.io/github/stars/Video-Reason/Awesome-Video-Reasoning?style=social)](https://github.com/Video-Reason/Awesome-Video-Reasoning)，但目录用于发现文献，具体数字仍应回到论文正文和官方代码核验 [[38]](#ref-38)。
 

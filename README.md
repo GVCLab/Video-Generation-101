@@ -40,7 +40,7 @@ _Created by Codex and <a href="https://vinthony.github.io/">Xiaodong Cun (Corres
 
 ## 技术说明与实验示例
 
-[Forcing Atlas：交互原理实验室](assets/forcing-atlas/index.html)梳理 Diffusion Forcing、Self Forcing 及近期分支，提供噪声、历史、滚动窗口、梯度、蒸馏、缓存、推测与规划的 8 个动画实验；39 篇论文核验至 2026-12-04。
+[Forcing Atlas：交互原理实验室](assets/forcing-atlas/index.html)梳理 Diffusion Forcing、Self Forcing 及其训练与推理分支，提供噪声、历史、滚动窗口、梯度、蒸馏、缓存、推测与规划的 8 个动画实验；39 篇论文核验至 2026-12-04。
 
 正文区分作者报告、本仓库复现、方法解释和建议实验。未经运行的实验设计均作为示例使用，不能当作已发布基准或实测结果。比较结果时，需同时记录模型版本、数据、硬件、采样预算和指标实现。符号、术语及记录模板见[手册使用说明](docs/manual-guide.md)。
 

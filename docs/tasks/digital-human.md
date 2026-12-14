@@ -131,13 +131,15 @@ L_{\mathrm{total}}=L_{\mathrm{lookahead}}+L_{\mathrm{compute}}+L_{\mathrm{buffer
 | 2026 | StreamAvatar、InfinityHuman、AudioAvatar，CVPR 2026 [[29]](#ref-29), [[30]](#ref-30), [[31]](#ref-31) | 分别面向流式交互、长时音频全身、个性化全身 | 正式 CVF 论文；开源状态必须逐项目核验 |
 | 2026 | SpeakerVid-5M，ICLR 2026 [[32]](#ref-32) | 数据/benchmark：独白、倾听、双人和多轮对话 | 正式论文；报告约 5.2M clips、8,743+ 小时及 VidChatBench |
 
-### 5.1 2026 年候选必须分开写“论文存在”和“资产可用”
+<a id="51-2026"></a>
+
+### 5.1 按驱动方式与权重版本选择复现入口
 
 - **Hallo-Live**：文本驱动的流式联合音视频人物生成，采用异步双流扩散和偏好引导蒸馏；不是仅以外部音频驱动肖像的模型。arXiv 初版 2026-04-26；官方仓库提供推理、训练、合成 prompts 和阶段检查点，并标注 ACM Multimedia 2026 接收。冻结日尚未用正式 proceedings 独立核实该 venue，故正文仍以预印本 + 作者仓库记录 [[33]](#ref-33), [[34]](#ref-34)。
 - **AptAvatar**：arXiv 初版 2026-07-27。仓库 checklist 与正文对权重状态表述不一致，示例命令仍有占位符；保守记录为“推理代码可见、完整权重不可确认” [[35]](#ref-35), [[36]](#ref-36)。
 - **Omni-LiveAvatar**：arXiv 初版 2026-08-07；论文摘要写 code available，但官方仓库的 code/checkpoint 仍为 TODO。冻结日按“论文/项目页，无可复现代码权重”处理 [[37]](#ref-37), [[38]](#ref-38)。
 - **LongCat-Video-Avatar 1.5**：音频驱动的人物视频生成系统，使用 Whisper Large 音频编码、偏好优化与步数蒸馏 [[39]](#ref-39)。推理代码在 LongCat-Video 主仓库中发布，模型权重由该仓库链接的模型卡提供；部署时记录具体 Avatar 版本 [[40]](#ref-40)。
-- **EfficientSync、DynaForcing、OmniMate** 等临近冻结日的新预印本只作为前沿信号，不把尚未经过正式 proceedings 或充分复现的结论写入主线 [[50]](#ref-50), [[51]](#ref-51), [[52]](#ref-52)。
+- **EfficientSync、DynaForcing、OmniMate** 在原核验记录中采用预印本证据，复现前还需分别确认实现、权重和运行配置 [[50]](#ref-50), [[51]](#ref-51), [[52]](#ref-52)。
 
 <a id="vidu-avatar"></a>
 

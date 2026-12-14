@@ -193,7 +193,7 @@ ControlNet 的经典做法是冻结预训主干，用可训分支编码结构条
 
 Inference guidance 通常为每个扩散步定义条件误差 $L_C(z_t)$，用 $\nabla_{z_t}L_C$ 或条件/无条件分支差值改变更新方向。Peekaboo 在 masked attention 中施加时空区域控制，无需额外训练且不增加作者设置下的推理延迟 [[8]](#ref-8)。PoseAnything 的 Subject and Camera Motion Decoupled CFG 则把主体与相机信息放入不同 CFG anchors，避免 pose 跟着镜头一起漂 [[30]](#ref-30)。
 
-**时间逻辑约束（2026-11-23 核验）** [Temporal Specification Guidance](https://arxiv.org/abs/2610.20822) 将实体出现、状态变化、先后和持续时间写成时间逻辑约束，用视频—文本 attention 轨迹构造可微的规格分数，并以梯度产生 attention 偏置；该实现不需重训生成器，也不对整个视频 Transformer 反传。作者在 220 条提示、11 类时间约束和五个模型的协议中报告，比仅使用 CFG 的规格满足率提高 9.5–20 个百分点。该结果由均匀抽取 21 帧后交给视觉语言模型判断，仍需检查采帧漏掉短事件及裁判误判；作者表中延迟约为基线的 1.45–3.49 倍，不能把“额外显存小”写成“无推理成本”。这是预印本作者结果，尚未在本仓库复现；时间逻辑是否被满足也仍依赖概念识别和规格本身正确。
+如果要求“杯子先落地，随后水才溅起”，仅让两个概念都出现仍会漏掉先后关系。[Temporal Specification Guidance](https://arxiv.org/abs/2610.20822) 将实体出现、状态变化、先后和持续时间写成时间逻辑约束，用视频—文本 attention 轨迹构造可微的规格分数，并以梯度产生 attention 偏置；该实现不需重训生成器，也不对整个视频 Transformer 反传。作者在 220 条提示、11 类时间约束和五个模型的协议中报告，比仅使用 CFG 的规格满足率提高 9.5–20 个百分点。该结果由均匀抽取 21 帧后交给视觉语言模型判断，仍需检查采帧漏掉短事件及裁判误判；作者表中延迟约为基线的 1.45–3.49 倍，不能把“额外显存小”写成“无推理成本”。上述预印本数据于 2026-11-23 核验，尚未在本仓库复现；时间逻辑是否被满足也仍依赖概念识别和规格本身正确。
 
 | 注入方式 | 需要重训 | 主要优势 | 最常见假象 | 必做消融 |
 |---|---:|---|---|---|
@@ -349,7 +349,9 @@ FlashMotion 的正式 CVPR 2026 证据支持“few-step trajectory control 需�
 
 <a id="84-offline-fixed-cliponline-4d-stream"></a>
 
-### 7.4 Offline fixed clip→online 4D stream：仍是待独立复现的预印本前沿
+<a id="74-offline-fixed-cliponline-4d-stream"></a>
+
+### 7.4 从固定长度片段到在线 4D 控制
 
 4DStreamCtrl 将 camera motion、object trajectories 和 depth 统一成 3D point-track representation，用可时间分离的 Geometric Motion Head 接入预训 VDM，并蒸馏为四步因果流式 student [[35]](#ref-35)。作者报告 480p、20 FPS、单高端 GPU 和数百帧一致；这些数字属于**预印本作者协议下的自报结果**，冻结日项目页仍未公开论文与代码下载，因而不能当作已独立复现的实时世界模型 [[45]](#ref-45)。
 

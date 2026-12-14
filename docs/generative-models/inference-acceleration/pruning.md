@@ -165,7 +165,7 @@ V.I.P. 还指出一项评测问题：较高的 dynamic degree 可能掩盖 consi
 2. 再读 ICMD/VDMini，理解结构敏感性与 appearance/motion 双恢复目标 [[2]](#ref-2)。
 3. 对照 MobileVD 与 V.I.P.，理解移动端系统级设计和偏好式恢复的差异 [[3]](#ref-3) [[4]](#ref-4)。
 4. 阅读 Mobile Video DiT 和 Neodragon，考察 channel/head/block 剪枝与 NPU 部署 [[5]](#ref-5) [[6]](#ref-6)。
-5. 最后阅读 FastLightGen 与 PARE，了解 size×step 联合优化和动态结构的最新进展 [[7]](#ref-7) [[8]](#ref-8)。
+5. 最后阅读 FastLightGen 与 PARE，比较模型规模与采样步数的联合优化，以及动态结构的适用条件 [[7]](#ref-7) [[8]](#ref-8)。
 6. 评测时同时阅读 VBench 与 FVD content-bias 分析，不以总分替代失败诊断 [[9]](#ref-9) [[10]](#ref-10)。
 
 

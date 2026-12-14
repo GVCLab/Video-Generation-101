@@ -98,7 +98,7 @@ captioner 不是中性标注工具，而是第二个学习系统。SkyReels-V2 �
 | generator | AR/masked/diffusion/flow factorization/objective；U-Net、full/factorized/sparse/linear/hybrid Video DiT backbone | 质量—延迟、条件融合、可缓存性、长时漂移 | “Transformer”“flow”或“linear”单标签 |
 | decoder | 单阶段或分层 VAE、tile decode、细节模块 | 实际分辨率、边界伪影、峰值显存 | base latent 的名义尺寸 |
 
-tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切换、细线与文字、人脸、循环重编码、长片漂移和音画对齐；还应把 tokenizer 重建与下游 generator 质量拆开归因。没有可解码的实际 bitstream 时，只报告 latent/token 的精确 shape、dtype、时空网格及元素/token 数，不报告实测 bpp 或 bitrate；固定精度编码也可形成位流。完整定义、预算口径与对照实验见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。2026 年的 V-RAE 与 VideoRAE 预印本进一步主张 latent 应同时服务语义可学习性与生成，而非只追求像素重建 [[9]](#ref-9) [[10]](#ref-10)；这是值得验证的前沿假设，不是已经形成的正式共识。
+tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切换、细线与文字、人脸、循环重编码、长片漂移和音画对齐；还应把 tokenizer 重建与下游 generator 质量拆开归因。没有可解码的实际 bitstream 时，只报告 latent/token 的精确 shape、dtype、时空网格及元素/token 数，不报告实测 bpp 或 bitrate；固定精度编码也可形成位流。完整定义、预算口径与对照实验见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。2026 年的 V-RAE 与 VideoRAE 预印本进一步主张 latent 应同时服务语义可学习性与生成，而非只追求像素重建 [[9]](#ref-9) [[10]](#ref-10)。检验这一假设时，可先比较真实视频经编码和解码后的损失，再固定生成器架构、数据与训练预算，分别训练并比较生成结果。若重建占优而生成落后，应继续检查潜变量尺度、序列长度与优化难度。
 
 架构命名也不能替代机制分解。例如 Wan2.2-A14B 的 MoE 专家按去噪时间 $\tau$ 阶段路由，而 TI2V-5B 使用更紧凑的 VAE 表示；两者属于同一产品家族，但不是同一 checkpoint 的两个开关 [[11]](#ref-11)。Expert AdaLN、MMDiT/dual→single stream 和 noise-time MoE 也分别属于模态归一化、条件融合与专家路由，不能因都出现“expert/stream”就合并。详细五轴分类与公式见[生成模型路线](generative-models.md)，表示层的量化与 codec 边界见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)，骨干内部与执行层分账见[Video DiT 专章](generative-models/video-dit-backbones.md)。
 
@@ -114,6 +114,8 @@ tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切�
 
 验收不能只报总偏好胜率。至少分解为文本事实、动作幅度、时序顺序、镜头遵循、主体一致、物理约束、安全和多样性；还要做 reward hacking、模式收缩、拒答率和不同人群偏差测试。2026 年的系统化视频后训练仍主要是预印本证据 [[13]](#ref-13)，应保留独立复现空白。
 
+比较运动奖励、偏好优化和难例回流时，记录奖励数据来源、标注者、采样策略及样本是否由当前策略产生 [[2]](#ref-2) [[13]](#ref-13)。若平均奖励提高，应再按动作类别检查运动幅度、输出多样性和安全相关失败，区分真正改善与模式收缩。
+
 后训练的反馈来源、优化时点、reference policy、去噪轨迹信用分配、离线/在线边界和独立验收矩阵见[视频后训练与对齐专章](generative-models/video-post-training-alignment.md)。
 
 ### 5.2 蒸馏与部署优化
@@ -121,6 +123,8 @@ tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切�
 “蒸馏版”可能改变步数、CFG、模型大小、因果方向或输出分布，不能与 base checkpoint 混报。CausVid 把双向 teacher 蒸馏成少步因果 student，展示了质量、时间 factorization 和部署优化的耦合 [[14]](#ref-14)；LTX、HunyuanVideo-1.5、Wan 与 MAGI 又各自发布了不同粒度的蒸馏或任务资产。
 
 每个部署变体至少单列：teacher、student、目标函数、sampling steps 与 hook 得到的真实 NFE、guidance、精度、量化、分辨率/帧数、峰值显存、首帧延迟、稳态吞吐和质量损失。若声称 streaming，还要冻结 commit 单元/hash、lookahead、revision、条件生效点、backpressure 与 cache reset；只报“实时”而没有硬件、batch、预热、编解码、负载、尾延迟和恢复口径，不构成系统结论。
+
+因果块生成要分别核对四个环节。[Diffusion Forcing](generative-models/causal-streaming-generation.md#ref-1) 改变噪声配置，CausVid 训练少步学生 [[14]](#ref-14)，[SCD](generative-models/causal-streaming-generation.md#ref-26) 拆分因果计算与去噪，[FlowCache](generative-models/causal-streaming-generation.md#ref-27) 复用特征并压缩 KV。检查编解码器和生成器能否读取未来、已提交帧的哈希是否变化，再在服务端记录持续时长、尾延迟、缓存和外存占用及故障恢复。详见[因果与流式生成](generative-models/causal-streaming-generation.md)。
 
 ### 5.3 SR、插帧与 refinement
 
@@ -189,17 +193,18 @@ API 验收还应冻结 endpoint、模型版本、seed 语义、上传/保留政�
 
 <a id="8-2026"></a>
 
-## 8. 近期方法
+## 8. 如何区分基础权重与完整管线的贡献
 
-| 方向 | 2026 信号 | 需要的确认 |
+以“能生成带对白的高清连续镜头”为例，先记录调用的是基础权重、任务适配器还是托管服务。固定输入与模型版本，逐项保留中间结果，再决定能力归属。
+
+| 对照 | 保存什么 | 可以回答的问题 |
 |---|---|---|
-| 从“重建好”到“可生成的 latent” | V-RAE、VideoRAE 尝试让 representation 同时保留感知与语义结构 [[9]](#ref-9) [[10]](#ref-10) | 同 generator、同数据、同训练预算的 tokenizer 替换实验 |
-| 原生音视频成为主路径 | LTX-2 与 Ovi 展示双流交互，H3 披露单流联合建模；Seedance 2.0 展示产品级 A/V 能力 | 事件同步、说话人一致、跨镜头声音状态和单模态干预 |
-| 后训练从单一 SFT 变为行为闭环 | 运动 reward、DPO/RL、难例回流与系统化 post-train 增多 [[2]](#ref-2) [[13]](#ref-13) | reward 数据、标注者、on/off-policy、模式收缩与安全副作用 |
-| 因果块与少步 student 服务长视频 | Diffusion Forcing、CausVid、SCD、FlowCache 与 streaming serving 分别改动 noise、训练历史、架构、cache 和系统层 [[14]](#ref-14) [[35]](#ref-35) | codec/generator/commit/SLO 四层 future-leak、hash、horizon、尾延迟、缓存/外存和恢复证据 |
-| 模型发布转向可编排包 | DFR、任务权重、LoRA、upscaler、API-compatible serving 被一起交付 | 锁定 manifest 后的端到端复现；模块消融和许可证传递 |
+| 基础权重与任务权重、LoRA | 组件清单、训练或适配配置、同种子画面 | 改善是否依赖特定适配器？ |
+| DFR 管线中超分前后 | 基础输出、放大结果、各阶段分辨率和耗时 | 细节由基础生成器产生，还是后处理补入？ |
+| 只替换音频或视频条件 | 原始音轨、镜头切点、说话人身份和事件时刻 | 音画同步能否跨镜头保持？ |
+| 本地推理与兼容 API 的服务 | 请求参数、服务版本、实际可见的处理环节 | 哪些结果能在本地重现，哪些只能归于服务？ |
 
-这些方向多数仍以预印本、技术报告或官方 release 为主。2026 的“前沿”表示证据新、系统影响大，不表示已经通过多年同行检验。
+例如，Seedance 2.0 的产品演示可用于检查输出效果 [[39]](#ref-39) [[42]](#ref-42)。若服务未暴露中间结果，就把不可分离的贡献留在系统层。发布时将各组件的版本、权重来源、许可和依赖写入同一份清单。
 
 ## 9. 发布与部署条件
 
