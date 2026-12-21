@@ -95,7 +95,7 @@ o_{t+1} &\leftarrow \text{environment}(a_t).
 
 _图 1：World–Action Modeling 的两条系统路线。AI-generated scientific schematic；生成提示、迭代记录、SHA-256、尺寸与视觉检查见[研究日志](../sources/research_20260830_video_world_action_models.md)。_
 
-顺序化文字替代：
+图示流程说明：
 
 1. 左侧级联系统先从当前观测与目标预测 $K$ 个候选未来。
 2. planner/reward/IDM 和 action verifier 分别检查任务价值、状态合理性与动作可达性，再选出动作块；同一预测器也可离线产生合成轨迹训练 policy。
@@ -155,7 +155,7 @@ World Action Verifier（WAV）提供了一个可插入这两种级联系统的�
 
 ### 4.5 按接口选择系统组件
 
-| 接口或用途 | 本章关注 | 机制与规格的主责入口 |
+| 接口或用途 | 本章关注 | 机制与规格的主要讲解入口 |
 |---|---|---|
 | 动作条件预测 | 候选动作的视觉后果、反事实分支；预测器不自带规划器 | [动作条件预测](tasks/action-conditioned-prediction.md) |
 | 潜空间想象 | rollout 速度、搜索或 actor–critic；检查 latent 遗漏与模型利用 | [状态与动力学](world-models.md#2)；潜空间规划与像素重建目标分别判断 |

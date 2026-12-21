@@ -28,7 +28,7 @@ p_\psi(z\mid h,c)\,\mathrm dz,
 
 _图 1：在开放式预测中，读取待预测真实未来的 posterior 只用于训练或诊断；部署预测从不读取隐藏未来的 prior 采样。若新观测随后真实到达，过滤式模型可以用当前已观测数据进行 posterior 校正，再继续预测。生成“左/右/停”三个样本还不够，必须继续检查 latent 使用、prior gap、有效覆盖和频率校准。_
 
-顺序化文字替代：训练时，历史和训练样本中的真实未来进入 posterior，得到用于解释该未来的 $z$；部署预测时，从不看隐藏未来的 generative prior（固定或 learned）多次采样不同 $z$，新观测真实到达后可再做过滤校正。二者通过 KL 对齐，并共享 decoder。decoder 可产生 left、right、stop 等分支，但只有当改变 $z$ 会改变持续事件、prior 样本接近 posterior 能力、样本覆盖合法 mode 且频率匹配真实概率时，才有“学到未来分布”的证据。挑出 100 个样本里最锐利的一个不满足这些条件。
+图示流程说明：训练时，历史和训练样本中的真实未来进入 posterior，得到用于解释该未来的 $z$；部署预测时，从不看隐藏未来的 generative prior（固定或 learned）多次采样不同 $z$，新观测真实到达后可再做过滤校正。二者通过 KL 对齐，并共享 decoder。decoder 可产生 left、right、stop 等分支，但只有当改变 $z$ 会改变持续事件、prior 样本接近 posterior 能力、样本覆盖合法 mode 且频率匹配真实概率时，才有“学到未来分布”的证据。挑出 100 个样本里最锐利的一个不满足这些条件。
 
 ### 1.1 五问分类门
 
@@ -166,7 +166,7 @@ Improved Conditional VRNNs 将一部分模糊定位为 hierarchy 与 likelihood 
 | 结构 | 主要表达 | 代表节点 | 常见失败 | 必须做的干预 |
 |---|---|---|---|---|
 | sequence/global $z_g$ | 身份、背景、整体意图 | SV2P | 一次采样锁死长视频，新事件不足 | 跨整段 swap $z_g$，检查身份与事件是否分离 |
-| per-step $z_t$ | 持续出现的局部分叉 | SVG-LP、VRNN | 无时序先验时抖动，AR 漂移 | 单步/连续区间替换 $z_t$，看时间支持范围 |
+| per-step $z_t$ | 持续出现的局部分叉 | SVG-LP、VRNN | 无时序先验时抖动，AR 漂移 | 单步/连续区间替换 $z_t$，看时间作用范围 |
 | deep hierarchy $z_t^{1:L}$ | 多尺度随机因素和 richer posterior | Improved VRNN、GHVAE | 高层被低层/decoder 绕过 | per-level KL、active units、逐层 ablation |
 | temporal hierarchy | 慢计划与快细节 | CW-VAE、VPR | fixed clock 错过事件；event gate 过拟合 | 改 clock/event threshold，比较 boundary 与 rollout |
 | static/dynamic 或 appearance/motion | 内容与运动的结构先验 | S3VAE、SLAMP | 命名不等于可识别解耦 | swap、反事实、probe、遮挡/相机运动测试 |
@@ -421,7 +421,7 @@ compute: params; active FLOPs; train FLOPs; wall-clock; hardware; memory
 
 <a id="91-forking-squares-v1"></a>
 
-### 9.1 机制集 合成分叉方块数据示例
+### 9.1 机制实验：合成分叉方块数据示例
 
 - 64×64；8 context + 24 future。
 - 同一 prefix 的 64 个重复未来完全共享前 8 帧；prefix 中有可见 cue $g\in\lbrace\text{cyan},\text{amber},\text{violet}\rbrace$，对应 **left/right/stop** 真分布分别为 $(0.6,0.3,0.1)$、$(0.2,0.7,0.1)$、$(0.1,0.2,0.7)$。三种 cue 在 split 内平衡，模型不得读取未来随机数。
@@ -480,7 +480,7 @@ compute: params; active FLOPs; train FLOPs; wall-clock; hardware; memory
 |---|---|---|---|
 | 所有 seed 几乎相同 | collapse、旁路太强 | per-level KL + intervention + active units | “数据本来确定” |
 | posterior 好、prior 差 | prior–posterior gap | Q 与 prior 并排、mode JS、hidden-future test | “decoder 不够大” |
-| seed 不同但只抖纹理 | $z$ 未承载结构事件 | event classifier、时间支持、轨迹 probe | “多样性已解决” |
+| seed 不同但只抖纹理 | $z$ 未承载结构事件 | event classifier、时间作用范围、轨迹 probe | “多样性已解决” |
 | 长期越来越随机 | prior 时序相关不足、exposure gap | horizon curves、overshooting ablation | “短片分数高即可长推” |
 | 图像锐利但事实漂移 | adversarial/perceptual 补了纹理 | identity/count/state/condition audit | “感知分数高即更准确” |
 | object slot 频繁换 ID | assignment/occlusion/birth-death 失败 | tracking ID、count、遮挡恢复 | “对象模型更可解释” |
@@ -503,7 +503,7 @@ compute: params; active FLOPs; train FLOPs; wall-clock; hardware; memory
 3. 用第 3–5 节定位 latent placement、uncertainty type 与 collapse/gap。
 4. 按第 7 节的问题链读 paper，而不是按 best-of-100 排榜。
 5. 用第 8 节重建 protocol manifest；协议不同的数字不横排。
-6. 先跑 合成分叉方块数据示例 证伪接口，再决定是否进入 VP² 或真实视频。
+6. 先跑合成分叉方块数据示例证伪接口，再决定是否进入 VP² 或真实视频。
 
 检索式、首次公开/正式状态、作者协议、近似项排除与教学图生成记录见[专项研究轨迹](../../sources/research_20260830_variational_video_generation.md)。
 

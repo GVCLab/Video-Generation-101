@@ -102,7 +102,7 @@ E(a_{1:H};z_t,s_t,z_g)
 
 **图注：** 上半部分是 representation objective，不要求 RGB decoder；右侧四项是经验性的防坍塌监测与机制。下半部分才加入动作序列、latent world predictor、目标/价值和 receding-horizon control。最右证据阶梯强调：linear probe、future latent accuracy、action intervention 与 closed-loop return 是四项递进声明，JEPA 连接它们，但不自动保证后三级。
 
-**图的顺序化文字替代：**
+**图示流程说明：**
 
 1. 视频被分成可见 context tube 与 masked target tube；context encoder 产生 $z_C$，EMA target encoder 产生 stop-gradient 的 $z_T$。
 2. predictor 使用 $z_C$ 与 mask-position token 预测 $\hat z_T$，latent loss 只比较 $\hat z_T$ 和 $z_T$；可选 pixel decoder 从 $\hat z_T$ 解码可视化，不进入基础目标。

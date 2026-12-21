@@ -17,7 +17,7 @@
 1. 区分 video inpainting、object removal、completion / outpainting、masked V2V editing 与 generative fill；
 2. 解释为什么可靠系统通常先传播可见像素，再生成真正不可见的 residual holes；
 3. 把 STTN、FuseFormer、E²FGVI、ProPainter、diffusion 与 Video DiT 放进同一条机制谱系，而不是只背论文名；
-4. 写出 mask、flow、置信度、重建、时序和已知区保护的 张量规格；
+4. 写出 mask、flow、置信度、重建、时序和已知区保护的张量规格；
 5. 设计包含 DAVIS / YouTube-VOS、受控 mask、长视频、scene cut、mask 外误差、人评和成本的公平协议；
 6. 识别“画面自然”“对象真的消失”“副作用被消除”“物理后果合理”四个逐级增强、但不能互相替代的证据命题。
 
@@ -74,7 +74,7 @@ m_{\text{obj}}
 
 **图注：** 这是“先传播可见内容、再补残余洞”的一种组合式管线，不是所有 video inpainting 方法的必经顺序；直接生成或联合优化的方法也存在。图中的 `MASK QUALITY` 是对输入 mask 覆盖、边界和时间连续性的诊断，不是输出保护证据；`OUTSIDE-MASK ERROR` 才直接检验已知区是否被改动。该图由 AI 生成，prompt、文件哈希、尺寸与原图视觉检查见[研究记录](../../sources/research_20260830_video_inpainting.md)。
 
-**图的顺序化文字替代：**
+**图示流程说明：**
 
 1. 输入是连续视频帧与逐帧 hole mask；mask 外为已知像素。
 2. 若使用跨帧传播，可估计或补全 flow，并用置信度、越界和遮挡规则筛选参考像素。
@@ -170,7 +170,7 @@ m_z\odot z^{\text{gen}}_{k-1}
 
 ### 3.5 训练损失不是一个总分
 
-不同论文不会同时使用下列全部项，但可用这张账本检查监督落在哪里：
+不同论文不会同时使用下列全部项，但可用这张记录表检查监督落在哪里：
 
 ```math
 \mathcal L
@@ -428,7 +428,7 @@ E_{\text{out}}
 - 记录自动 segmentation、人工修改、dilation 和 effect expansion；
 - scene cut 前后拆 shot，除非方法明确建模跨镜头语义而非像素 correspondence。
 
-### 运行账本
+### 运行记录表
 
 - flow / segmentation / VLM / diffusion / decoder 各自版本与权重；
 - window、stride、overlap、reference sampling、seed、NFE、guidance；

@@ -1,12 +1,12 @@
 <!-- markdownlint-disable MD033 -->
 
+# 视频生成技术发展索引
+
 按首次公开时间整理生成机制、视频基础模型和世界模型的代表工作。
 
 **前置知识：** 生成模型分类。
 
 **使用步骤：** 按技术问题定位历史节点 → 区分首发与正式发表时间 → 通过原始论文进入机制和实验细节。
-
-# 视频生成技术发展索引
 
 本页不把视频生成史排成一条“旧模型被新模型替代”的队伍，而是追踪三条长期并行、彼此借力的技术主线：**表示与生成机制、视频基础模型与创作、World Model 与行动闭环**。应用层承接三条主线的成果，验证框架则横向检查每个能力主张是否站得住。
 
@@ -108,7 +108,7 @@ flowchart TB
 
 > **例：** “2025 年首次公开 + 仍是预印本 + 本页视为研究里程碑 + 代码和权重已开放”完全可以同时成立。四句话分别回答时间、发表、编辑定位和开放范围。
 
-> **能力证据另看一层：** 官方自述、作者实验、开放工件、独立复现和现实闭环实测必须分别标注；“正式发表”或“目前可用”都不能自动替代能力验证。
+> **能力证据另看一层：** 官方自述、作者实验、公开的代码、权重等材料、独立复现和现实闭环实测必须分别标注；“正式发表”或“目前可用”都不能自动替代能力验证。
 
 <details markdown="1">
 <summary><strong>查看 2025–2026 节点的四项标签与开放状态</strong></summary>
@@ -135,7 +135,7 @@ flowchart TB
 | MiniMax H3 | 2026-07-31 官方发布；2026-08-03 开放基础模型；未找到同行评议论文 | 全模态音视频和部分开放系统的前沿观察（暂定） | 两个 H3-Base checkpoint 与代码可用，本地基础流程为 768p；Context-IR 与 2K regeneration 仍依赖托管 API |
 | Seedance 2.5 | 2026-07-31 官方产品发布；未找到论文或正式发表记录 | 长叙事、多参考与时间戳编辑的前沿观察（暂定） | 官方称已在即梦/Doubao Pro 逐步上线；发布页仍称 API 即将提供；无公开权重 |
 | Dual-IPO / BranchGRPO | ICLR 2026 正式 proceedings | 奖励模型—生成器迭代与去噪轨迹信用分配的研究里程碑 | 正式论文页可访问；本表未把论文实验等同于通用后训练 recipe 或独立复现 |
-| LAMP / FlashMotion / BulletTime | CVPR 2026 正式 proceedings | 语言到运动程序、少步轨迹控制与时间—视角解耦的前沿观察（暂定） | 各论文与补充材料入口可访问；工件范围逐项核验，三者不是一个统一控制系统 |
+| LAMP / FlashMotion / BulletTime | CVPR 2026 正式 proceedings | 语言到运动程序、少步轨迹控制与时间—视角解耦的前沿观察（暂定） | 各论文与补充材料入口可访问；相关材料范围逐项核验，三者不是一个统一控制系统 |
 | NAVA / Ripple | 2026-05-28、2026-07-29 arXiv v1；均为预印本 | 原生 AV 对齐与带跨模态记忆的流式联合生成前沿观察（暂定） | NAVA 项目样例与两篇预印本可访问；未把作者同步/速度结果写成开放权重或独立性能 |
 | 4DStreamCtrl | 2026-08-26 arXiv v1，2026-08-27 v2；预印本 | 相机、对象、深度与因果流式统一的最新前沿观察（暂定） | arXiv PDF/源码可访问；未在一手记录中确认官方代码或权重，20 FPS/长序列为作者协议结果 |
 | SeedVR2 / FlashVSR / DGAF-VSR / STCDiT / DTG-Restore | SeedVR2 为 ICLR 2026 正式 proceedings；其余四项为 CVPR 2026 正式 proceedings | 一步对抗后训练、streaming、aligned evidence、结构锚定与 training-free refinement 的视频退化修复专题汇总 | 论文入口可访问；本页不把不同数据、退化、硬件和感知协议下的作者结果合并成统一排名 |
@@ -147,7 +147,7 @@ flowchart TB
 <details markdown="1">
 <summary><strong>横向专题（可选）：2017–2026 视频退化修复谱系</strong></summary>
 
-这条谱系不等同于视频编辑：输入 $Y$ 是同一真实视频 $X$ 经未知或已知退化算子后的观测，目标是恢复 $X$，不是按指令改变事件。它也不等同于 inpainting：全帧通常仍有低质证据，并不存在一张天然的 mask 外硬保护区。下表只保留改变任务定义或系统边界的节点；逐篇 代表方法分析、公式、指标和 退化恢复对照实验 见[专章](tasks/video-restoration.md)。
+这条谱系不等同于视频编辑：输入 $Y$ 是同一真实视频 $X$ 经未知或已知退化算子后的观测，目标是恢复 $X$，不是按指令改变事件。它也不等同于 inpainting：全帧通常仍有低质证据，并不存在一张天然的 mask 外硬保护区。下表只保留改变任务定义或系统边界的节点；逐篇代表方法分析、公式、指标和退化恢复对照实验见[专章](tasks/video-restoration.md)。
 
 | 阶段 | 代表节点 | 规格变化 | 仍未解决 |
 |---|---|---|---|
@@ -348,7 +348,7 @@ flowchart TB
 
 ## 生成机制 → 视频基础模型｜2017–2026：视觉 Token 与视频语言模型
 
-早期节点主要把视频编码为离散符号，再使用语言模型式自回归或 masked prediction；2024 年后又出现连续兼容 latent、自适应预算和结构化表示。需要特别注意：连续/离散/结构化属于 **representation**，autoregressive/masked 属于 **factorization**，diffusion/flow/重建损失属于 **objective 或 decoder 路径**；MAGVIT 的离散 code 与 Sora/DiT 的连续 latent patch 并不是同一种“token”。完整术语和记账规格见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。
+早期节点主要把视频编码为离散符号，再使用语言模型式自回归或 masked prediction；2024 年后又出现连续兼容 latent、自适应预算和结构化表示。需要特别注意：连续/离散/结构化属于 **representation**，autoregressive/masked 属于 **factorization**，diffusion/flow/重建损失属于 **objective 或 decoder 路径**；MAGVIT 的离散 code 与 Sora/DiT 的连续 latent patch 并不是同一种“token”。完整术语和记录规格见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。
 
 <table>
 <tr>
@@ -428,7 +428,7 @@ flowchart TB
 
 ### 2024–2026 因果、流式与实时：四层规格怎样汇合
 
-这条谱系横跨 factorization、训练历史、architecture、cache 与 serving，不是新的单一 objective。causal codec、causal generator、streaming commit 与 real-time SLO 也不能相互继承；详细的逐位置噪声、commit/backpressure、开放时长、作者速度口径和 流式生成对照实验 见[因果流式专章](generative-models/causal-streaming-generation.md)。
+这条谱系横跨 factorization、训练历史、architecture、cache 与 serving，不是新的单一 objective。causal codec、causal generator、streaming commit 与 real-time SLO 也不能相互继承；详细的逐位置噪声、commit/backpressure、开放时长、作者速度口径和流式生成对照实验见[因果流式专章](generative-models/causal-streaming-generation.md)。
 
 | 首次公开 → 正式状态 | 节点 | 改变的层 | 证据边界 |
 |---|---|---|---|
@@ -445,19 +445,19 @@ flowchart TB
 
 ### 2021–2026 多视角与 4D：从动态重建到 camera × time 生成
 
-这条谱系有两条不能混写的起点：动态场景重建从已捕获观测恢复可渲染状态，4D generation 则要为未见视角、时间或整段动态生成内容。普通 camera-controlled video 只覆盖 camera–time 平面的一条路径；同刻多视角、完整 query grid 和显式状态需要额外几何证据。详细的任务定义、五条技术路线和 视角与时间网格实验 见[多视角与 4D 专章](tasks/multiview-4d-generation.md)。
+这条谱系有两条不能混写的起点：动态场景重建从已捕获观测恢复可渲染状态，4D generation 则要为未见视角、时间或整段动态生成内容。普通 camera-controlled video 只覆盖 camera–time 平面的一条路径；同刻多视角、完整 query grid 和显式状态需要额外几何证据。详细的任务定义、五条技术路线和视角与时间网格实验见[多视角与 4D 专章](tasks/multiview-4d-generation.md)。
 
 | 首次公开 → 正式状态 | 节点 | 规格转折 | 未解决与证据边界 |
 |---|---|---|---|
 | 2020 → CVPR/ICCV 2021 | [D-NeRF](https://openaccess.thecvf.com/content/CVPR2021/html/Pumarola_D-NeRF_Neural_Radiance_Fields_for_Dynamic_Scenes_CVPR_2021_paper.html)；[Nerfies](https://openaccess.thecvf.com/content/ICCV2021/html/Park_Nerfies_Deformable_Neural_Radiance_Fields_ICCV_2021_paper.html) | canonical state + deformation 支持 novel view/time | per-scene optimization、pose 与 topology |
-| 2023 → ICML 2023 | [MAV3D](https://proceedings.mlr.press/v202/singer23a.html) | T2V score distillation 首次把文字提升为 dynamic 3D state | SDS 成本、教师偏置与工件边界 |
+| 2023 → ICML 2023 | [MAV3D](https://proceedings.mlr.press/v202/singer23a.html) | T2V score distillation 首次把文字提升为 dynamic 3D state | SDS 成本、教师偏置与相关材料边界 |
 | 2023 → ICLR/CVPR 2024 | [Consistent4D](https://openreview.net/forum?id=sPUrdFGepF)；[4D-GS](https://openaccess.thecvf.com/content/CVPR2024/html/Wu_4D_Gaussian_Splatting_for_Real-Time_Dynamic_Scene_Rendering_CVPR_2024_paper.html)；[Align Your Gaussians](https://openaccess.thecvf.com/content/CVPR2024/html/Ling_Align_Your_Gaussians_Text-to-4D_with_Dynamic_3D_Gaussians_and_Composed_CVPR_2024_paper.html) | video-to-4D consistency 与显式 dynamic Gaussian 汇合 | 实时渲染不等于实时构建；对象/场景范围有限 |
 | 2024 → NeurIPS 2024 | [4Real](https://proceedings.neurips.cc/paper_files/paper/2024/hash/50358459632f7fc1c7e9f9f0ad0cc026-Abstract-Conference.html) | 真实视频 prior 推动 scene-level photorealistic text-to-4D | staged、per-scene pipeline |
 | 2024 → ICLR 2025 | [4DiM](https://openreview.net/forum?id=d2UrCGtntF)；[SV4D](https://proceedings.iclr.cc/paper_files/paper/2025/hash/5297e56ac65ba2bfa70ee9fc4818c042-Abstract-Conference.html)；[GenXD](https://proceedings.iclr.cc/paper_files/paper/2025/hash/ee2841db84cd09a5f6e3e313ce3d79d9-Abstract-Conference.html) | camera/time 条件、multi-frame/multi-view diffusion 与可变条件视图进入统一模型 | 固定窗口、数据稀缺与 query 顺序一致性 |
 | 2024 → CVPR 2025 | [CAT4D](https://openaccess.thecvf.com/content/CVPR2025/html/Wu_CAT4D_Create_Anything_in_4D_with_Multi-View_Video_Diffusion_Models_CVPR_2025_paper.html)；[4Real-Video](https://openaccess.thecvf.com/content/CVPR2025/html/Wang_4Real-Video_Learning_Generalizable_Photo-Realistic_4D_Video_Diffusion_CVPR_2025_paper.html) | camera-time grid→deformable state；可泛化 4D video diffusion | 生成网格偏差可能被状态优化固化 |
 | 2025 → ICCV 2025 | [SV4D 2.0](https://openaccess.thecvf.com/content/ICCV2025/html/Yao_SV4D_2.0_Enhancing_Spatio-Temporal_Consistency_in_Multi-View_Video_Diffusion_for_ICCV_2025_paper.html)；[Free4D](https://openaccess.thecvf.com/content/ICCV2025/html/Liu_Free4D_Tuning-free_4D_Scene_Generation_with_Spatial-Temporal_Consistency_ICCV_2025_paper.html) | 大运动/遮挡、渐进 3D→4D 与免微调单图场景 | 未见区域不确定性和跨域几何 |
-| 2026 → CVPR 2026 | [4C4D](https://openaccess.thecvf.com/content/CVPR2026/html/Zhou_4C4D_4_Camera_4D_Gaussian_Splatting_CVPR_2026_paper.html)；[DGGT](https://openaccess.thecvf.com/content/CVPR2026/html/Chen_DGGT_Feedforward_4D_Reconstruction_of_Dynamic_Driving_Scenes_using_Unposed_CVPR_2026_paper.html)；[MoRel](https://openaccess.thecvf.com/content/CVPR2026/html/Kwak_MoRel_Long-Range_Flicker-Free_4D_Motion_Modeling_via_Anchor_Relay-based_Bidirectioanl_CVPR_2026_paper.html)；[4DSurf](https://openaccess.thecvf.com/content/CVPR2026/html/Wu_4DSurf_High-Fidelity_Dynamic_Scene_Surface_Reconstruction_CVPR_2026_paper.html) | 极稀疏相机、pose-as-output、长时 anchor 与 surface consistency | 域特定、构建/更新/渲染仍需分账 |
-| 2026-05/07/08 → 预印本 | [Full-4D](https://arxiv.org/abs/2605.25500)；[MV-Forcing](https://arxiv.org/abs/2607.05376)；[Stream4D](https://arxiv.org/abs/2608.19556)；[4DStreamCtrl](https://arxiv.org/abs/2608.25479) | full-scope grid、长时多视角 self-forcing、动态 4D reward 与在线 3D 控制 | 正式发表、开放工件与 SLO 均需逐项复核 |
+| 2026 → CVPR 2026 | [4C4D](https://openaccess.thecvf.com/content/CVPR2026/html/Zhou_4C4D_4_Camera_4D_Gaussian_Splatting_CVPR_2026_paper.html)；[DGGT](https://openaccess.thecvf.com/content/CVPR2026/html/Chen_DGGT_Feedforward_4D_Reconstruction_of_Dynamic_Driving_Scenes_using_Unposed_CVPR_2026_paper.html)；[MoRel](https://openaccess.thecvf.com/content/CVPR2026/html/Kwak_MoRel_Long-Range_Flicker-Free_4D_Motion_Modeling_via_Anchor_Relay-based_Bidirectioanl_CVPR_2026_paper.html)；[4DSurf](https://openaccess.thecvf.com/content/CVPR2026/html/Wu_4DSurf_High-Fidelity_Dynamic_Scene_Surface_Reconstruction_CVPR_2026_paper.html) | 极稀疏相机、pose-as-output、长时 anchor 与 surface consistency | 域特定、构建/更新/渲染仍需分别统计 |
+| 2026-05/07/08 → 预印本 | [Full-4D](https://arxiv.org/abs/2605.25500)；[MV-Forcing](https://arxiv.org/abs/2607.05376)；[Stream4D](https://arxiv.org/abs/2608.19556)；[4DStreamCtrl](https://arxiv.org/abs/2608.25479) | full-scope grid、长时多视角 self-forcing、动态 4D reward 与在线 3D 控制 | 正式发表、公开的代码、权重等材料与 SLO 均需逐项复核 |
 
 ---
 
@@ -608,7 +608,7 @@ flowchart TB
 
 ### 开放集视频个性化支线｜2022–2026：从每主体适配到多参考绑定
 
-这条支线的参考图**不占输出时间轴**：目标是让测试时未见主体在新场景、动作和组合中保持身份，而不是复制首帧或修改既有视频。下表只标规格转折；完整论文、正式年份、开放工件与反证协议见[开放集视频个性化](tasks/personalized-video-generation.md)。
+这条支线的参考图**不占输出时间轴**：目标是让测试时未见主体在新场景、动作和组合中保持身份，而不是复制首帧或修改既有视频。下表只标规格转折；完整论文、正式年份、公开的代码、权重等材料与反证协议见[开放集视频个性化](tasks/personalized-video-generation.md)。
 
 | 时间 | 代表节点 | 规格转折 | 仍需保留的边界 |
 |---|---|---|---|
@@ -798,7 +798,7 @@ Sora 在生成路线中提出“视频生成可能通向世界模拟器”的研
 
 ## World Model｜2026：世界—动作系统与可规划表征
 
-本节全部是截止日的 **前沿观察（暂定）**。预印本、workshop camera-ready、开源工件和托管演示是不同证据，不使用一个“已发布”统称。
+本节全部是截止日的 **前沿观察（暂定）**。预印本、workshop camera-ready、开源相关材料和托管演示是不同证据，不使用一个“已发布”统称。
 
 <table>
 <tr>

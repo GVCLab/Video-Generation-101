@@ -179,7 +179,7 @@ Inference-Time Scaling for Joint Audio-Video Generation 已发表于 TMLR 2026�
 | 2023 | TPoS / MM-Diffusion | A2V 对照 / 联合扩散起点 | 低分辨率与窄域，不代表开放域 frontier |
 | 2024 | VideoPoet / Seeing and Hearing / Movie Gen | 统一 token、多任务；推理耦合；staged V2A | 三者均不能仅凭“多模态”写成原生联合 backbone |
 | 2025 | MMAudio / AV-Link / JointDiT | V2A、双向条件框架、I2SV 联合 DiT 分流 | 任务定义优先于题名中的 joint/unified |
-| 2025–2026 | JavisDiT / Ovi / LTX-2 | 双支路联合主干 | 正式论文、预印本与持续更新仓库分开记账 |
+| 2025–2026 | JavisDiT / Ovi / LTX-2 | 双支路联合主干 | 正式论文、预印本与持续更新仓库分开记录 |
 | 2026 | Harmony / NAVA / OmniVAE / H3 | 跨任务监督、align-then-fuse、对齐 codec、单流 packed | NAVA/OmniVAE 为预印本；H3 为官方发布 |
 | 2026 | ITS / Ripple / VABench | 搜索扩展、流式记忆、系统化评测 | ITS 为正式 TMLR；Ripple 为未开放预印本 |
 
@@ -227,7 +227,7 @@ Ripple 把滑窗之外的历史压缩进 AV recurrent memory；ITS 则不保存�
 
 ## 6. 数据与编解码
 
-### 6.1 数据账本
+### 6.1 数据记录表
 
 每个训练片段至少记录：
 
@@ -328,7 +328,7 @@ ITS 论文在其协议中发现：只用文本—视频 verifier 会提高文本
 | 错误地“逢动必响” | 正配对捷径 | 静默动作与画外声负例 | diegetic 标签、silence/off-screen 数据 |
 | 长时身份/音色漂移 | 有限窗口与 memory 污染 | 30/60 秒、插入无关片段 | 可失效 memory、reset 与 long-horizon 训练 |
 | 总分高但样片怪异 | verifier hacking | 独立盲评与未优化指标 | 多 verifier、held-out evaluator、预算上限 |
-| 产品与本地复现差距大 | hosted preprocessing/upscale | 分别调用/跳过每个服务模块 | 报告 发布内容，不混写版本 |
+| 产品与本地复现差距大 | hosted preprocessing/upscale | 分别调用/跳过每个服务模块 | 报告发布内容，不混写版本 |
 
 <a id="10-20252026-frontier"></a>
 
@@ -352,7 +352,7 @@ ITS 论文在其协议中发现：只用文本—视频 verifier 会提高文本
 | NAVA | 预印本 | 完整代码、训练、权重、模型卡 | 6.3B Align-then-Fuse | 全量数据不可得、训练成本高 |
 | OmniVAE | 预印本 | 代码与模型入口 | codec/下游小型实验 | 尚非大规模联合生成器结论 |
 | ITS-AVGen | TMLR 2026 | 项目与代码 | JavisDiT/MMDisCo 搜索 | 多候选开销与 verifier 依赖 |
-| Ripple | 预印本 | 未核验官方工件 | 只能审读作者协议 | 实时/长时尚不能独立复现 |
+| Ripple | 预印本 | 未核验官方相关材料 | 只能审读作者协议 | 实时/长时尚不能独立复现 |
 | MiniMax H3 | 官方发布/模型卡 | 两个 H3-Base checkpoint 与代码 | 本地 768p Base | Context-IR、2K regenerate、稀疏 attention 未开 |
 
 证据等级解释：正式发表说明入口经同行评议，不保证结论已独立复现；预印本结果写“作者报告”；官方发布只支持提供方披露。每次升级都应按 checkpoint、commit 与日期重新冻结。

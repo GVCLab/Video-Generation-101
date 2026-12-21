@@ -14,10 +14,10 @@
 读完本章，应当能够：
 
 1. 区分 source-video VVT、pose-driven try-on animation、image VTON、通用 V2V、人物动画与 3D 试衣；
-2. 写出人物视频、目标服装、多视图、动态编辑域、姿态/解析/指令与输出时间轴都不含糊的 张量规格；
+2. 写出人物视频、目标服装、多视图、动态编辑域、姿态/解析/指令与输出时间轴都不含糊的张量规格；
 3. 用人物/体型、目标服装、场景、时序交互和系统五本账解释“什么必须保持、什么允许变化”；
 4. 解释 flow/warp、图像模型加视频引导、latent diffusion、video DiT、pose/3D/detail、长视频 memory、MLLM/reward 与交互控制八条路线；
-5. 按“首次公开—正式发表—工件实际开放”而不是宣传顺序提取 2019–2026 里程碑；
+5. 按“首次公开—正式发表—相关材料实际开放”而不是宣传顺序提取 2019–2026 里程碑；
 6. 识别 paired reconstruction、unpaired transfer、源服装泄漏、正面筛选和合成 benchmark 带来的证据偏差；
 7. 设计服装、人物、背景、遮挡/重现、窗口 seam、长程漂移和端到端延迟的可证伪评测；
 8. 说明视觉试衣为什么不能证明真实尺码、舒适度、压力、面料物理或退货率下降。
@@ -158,11 +158,11 @@ TTFF=t_{decode\ input}+t_{parse/pose/mask}+t_{lookahead}
 
 ## 3. 处理流程
 
-![视频虚拟试衣守恒契约流程图。人物源视频、目标服装与可选姿态或遮罩进入对应、遮挡推理、时序传播和合成四步；人物与体型、目标服装、场景三本独立账本共同约束输出；最终分别检查贴合、服装细节、人物、背景与时序。下方展示细节涂抹、身体漂移、背景泄漏、接缝闪烁和遮挡失败五类反例。](../../assets/diagrams/video-virtual-try-on-conservation-contract.png)
+![视频虚拟试衣守恒契约流程图。人物源视频、目标服装与可选姿态或遮罩进入对应、遮挡推理、时序传播和合成四步；人物与体型、目标服装、场景三本独立记录表共同约束输出；最终分别检查贴合、服装细节、人物、背景与时序。下方展示细节涂抹、身体漂移、背景泄漏、接缝闪烁和遮挡失败五类反例。](../../assets/diagrams/video-virtual-try-on-conservation-contract.png)
 
-**图 1：VVT 不是一条平均损失，而是多账本硬规格。** `CORRESPOND` 负责把参考服装结构映射到每帧人体；`OCCLUDE` 决定手、头发、包与衣物的前后层次；`PROPAGATE` 在转身、遮挡和窗口间维持状态；`SYNTHESIZE` 只在动态支持域内产生合理像素。蓝/橙/绿三本账分别记录人物/体型、目标服装和场景；右侧五道门不可互相抵消。生成/修正意图、尺寸、SHA-256 与灰度验收见[研究日志](../../sources/research_20260830_video_virtual_try_on.md#11-teaching-visual-record)。
+**图 1：VVT 不是一条平均损失，而是多记录表硬规格。** `CORRESPOND` 负责把参考服装结构映射到每帧人体；`OCCLUDE` 决定手、头发、包与衣物的前后层次；`PROPAGATE` 在转身、遮挡和窗口间维持状态；`SYNTHESIZE` 只在动态支持域内产生合理像素。蓝/橙/绿三本账分别记录人物/体型、目标服装和场景；右侧五道门不可互相抵消。生成/修正意图、尺寸、SHA-256 与灰度验收见[研究日志](../../sources/research_20260830_video_virtual_try_on.md#11-teaching-visual-record)。
 
-**顺序化文字替代：** 人物视频和目标服装先与可选 pose/mask 一起进入对应估计；系统再判断每帧可见区域与遮挡顺序，把服装状态跨帧和窗口传播，最后在动态编辑域合成。输出依次检查贴合、服装细节、人物/体型、背景和时序；出现细节模糊、身体重绘、背景泄漏、接缝闪烁或遮挡顺序错误，任何一项都判失败。
+**图示流程说明：** 人物视频和目标服装先与可选 pose/mask 一起进入对应估计；系统再判断每帧可见区域与遮挡顺序，把服装状态跨帧和窗口传播，最后在动态编辑域合成。输出依次检查贴合、服装细节、人物/体型、背景和时序；出现细节模糊、身体重绘、背景泄漏、接缝闪烁或遮挡顺序错误，任何一项都判失败。
 
 <a id="4-image-vton"></a>
 
@@ -351,7 +351,7 @@ UniVVT 用 Qwen3-VL perceiver、semantic bridge 与 Wan2.1-Fun-Control，推理�
 
 InstructVVT 进一步用自然语言指向目标人物与服装语义。训练包含约 100K CatVTON 图 triplet、10K MagicTryOn ViViD 视频 triplet 和 TripVVT-10K；其中 10K generated video 没有额外质量过滤。79.4% 是四方法 shortlist 的 first-place vote，不是表内所有方法的胜率。reward 与人工的 Spearman 只有 0.368，说明可作为优化信号但远非可靠 oracle [[28]](#ref-28), [[37]](#ref-37)。
 
-三段 supervised training 各用 8 张 H100，RL 阶段则用 40 张 H100；论文没有给出推理采样步数与端到端 latency。Full RL 相比 no-RL 的 VFID-R 与 CLIP-F 还略退，因此只能说“多数账本改善”，不能写成全面 Pareto 改进。
+三段 supervised training 各用 8 张 H100，RL 阶段则用 40 张 H100；论文没有给出推理采样步数与端到端 latency。Full RL 相比 no-RL 的 VFID-R 与 CLIP-F 还略退，因此只能说“多数记录表改善”，不能写成全面 Pareto 改进。
 
 ### 8.7 LiveVVT：实时主张必须拆成缓冲、前视与预处理
 
@@ -366,9 +366,9 @@ VITON-HD 与 DressCode 是高分辨率 image VTON 数据祖先，适合学习单
 1. **同衣服 paired reconstruction：** 源视频与 ground truth 穿同一件衣服；像素指标可算，但复制 source garment 是捷径；
 2. **真实跨衣服 capture：** 同一人物/动作在不同衣服下复拍；最接近目标，却很难严格同步；
 3. **合成 cross-garment triplet：** 用图像/视频生成器制造不同衣服 source；规模大，但带 teacher bias；
-4. **unpaired transfer：** 任意目标衣服，无像素 ground truth；必须依赖分账指标与人工评测。
+4. **unpaired transfer：** 任意目标衣服，无像素 ground truth；必须依赖分项指标与人工评测。
 
-### 9.1 核心数据账本
+### 9.1 核心数据记录表
 
 | 数据 | 规模/协议 | 能证明什么 | 不能证明什么 |
 |---|---|---|---|
@@ -407,7 +407,7 @@ Paired reconstruction 以真实目标视频为参考；只有输出与该参考�
 
 ### 10.2 五本账的最小指标组
 
-| 账本 | 自动诊断 | 人工/规则诊断 | 受控破坏 |
+| 记录表 | 自动诊断 | 人工/规则诊断 | 受控破坏 |
 |---|---|---|---|
 | 目标服装 | garment crop DINO/CLIP retrieval；OCR；edge/line；VGID 类指标 | 类别、领袖下摆、logo/文字、面料、前后视图 | 单帧换 logo、改纹理、遮挡后重现 |
 | 人物/体型 | face/ID、body silhouette、skin/hair/hand、pose/flow | 人脸、肩腰比例、四肢、非目标人物 | 体型膨胀、脸替换、皮肤暴露 |
@@ -535,7 +535,7 @@ evaluator_versions: ...
 
 截至冻结日：SwiftTry 的训练/推理/评测、权重和 TikTokDress 是较完整公开面；ViViD 有 inference、weights、dataset，但 README 没有完整训练入口；CatV2TON 有 inference/eval/weights，没有训练代码；3DV-TON 的核心 textured-3D guidance pipeline 仍 TODO；KeyTailor 只确认 ViT-HD 已发布；TripVVT 有 data/benchmark、没有模型代码/权重；LiveVVT 官方仓仍是占位。全量逐项快照见[研究日志](../../sources/research_20260830_video_virtual_try_on.md#9-artifact-status-at-the-freeze-date)；中央[引用与代码索引](../bibliography.md)的 VVT 专区留待跨页整合时生成。
 
-工件开放度不是质量分，但决定一个 claim 能否独立复核。项目页动图、`Code coming soon` 和 inference-only release 不能写成“完整开源”。
+相关材料开放度不是质量分，但决定一个 claim 能否独立复核。项目页动图、`Code coming soon` 和 inference-only release 不能写成“完整开源”。
 
 ## 13. 物理与应用限制
 

@@ -30,13 +30,13 @@ $h_t$ 可以是 LSTM feature map、Transformer KV、deterministic–stochastic s
 | **流式输出** | 全片结束前持续发出可播放结果 | rolling window、KV cache、异步 VAE | 不自动满足目标播放速度或 deadline |
 | **实时 deadline** | 在声明的负载和缓冲策略下满足播放时限 | 端到端调度、缓冲与恢复 | 平均 FPS、论文中的 causal 或“无限长”都不能单独证明 |
 
-还要明确两个不同的时间刻度：外层的 **commit** 决定何时把一帧或一块纳入已提交的历史；内层的 diffusion/flow solver step 只是在求一个条件样本。已提交内容是否允许修订需由协议声明。做了 20 次去噪，不等于时间向前递归了 20 帧。严格 token/frame/chunk AR 的进一步分类见[自回归生成](autoregressive-generation.md)，系统期限和缓存账本见[因果流式生成](causal-streaming-generation.md)。
+还要明确两个不同的时间刻度：外层的 **commit** 决定何时把一帧或一块纳入已提交的历史；内层的 diffusion/flow solver step 只是在求一个条件样本。已提交内容是否允许修订需由协议声明。做了 20 次去噪，不等于时间向前递归了 20 帧。严格 token/frame/chunk AR 的进一步分类见[自回归生成](autoregressive-generation.md)，系统期限和缓存记录表见[因果流式生成](causal-streaming-generation.md)。
 
 ![现代视频基础系统六层堆栈：数据与治理进入连续 latent 或离散 token 表示，生成骨干在全序列双向去噪与滚动帧/块递归之间选择；后训练可叠加偏好对齐、self/causal forcing、蒸馏或判别器，之后解码、超分、音频同步并部署验收；图中特别区分递归状态更新与 loss，以及 GAN 生成器、codec 对抗损失和对抗蒸馏三种角色。](../../assets/diagrams/modern-video-foundation-system-stack.png)
 
 **图注：** 递归位于生成器的 factorization / state-update 层，不是一种 loss；判别器、蒸馏、解码与部署期限可以独立叠加。图的设计与来源核验见[系统图研究记录](../../sources/research_20260830_modern_video_system_schematic.md)。
 
-**图的顺序化文字替代：** 数据流先经权利治理、清洗与 caption，编码为连续 causal-VAE latent 或离散视觉 token；共享生成骨干选择全序列双向去噪，或以状态和已提交上下文滚动生成下一帧/块；后训练可加入偏好/奖励、self/causal forcing、teacher–student 蒸馏与对抗分布匹配；生成结果再经 decoder、超分/插帧和可选音频同步，最后按离线 API 或因果流式方式部署，并报告首帧、FPS/deadline、内存、能耗和安全评测。GAN 作为完整生成器、codec 中的对抗重建损失、以及加速 diffusion/flow student 的对抗蒸馏，是三种不可折叠的角色。
+**图示流程说明：** 数据流先经权利治理、清洗与 caption，编码为连续 causal-VAE latent 或离散视觉 token；共享生成骨干选择全序列双向去噪，或以状态和已提交上下文滚动生成下一帧/块；后训练可加入偏好/奖励、self/causal forcing、teacher–student 蒸馏与对抗分布匹配；生成结果再经 decoder、超分/插帧和可选音频同步，最后按离线 API 或因果流式方式部署，并报告首帧、FPS/deadline、内存、能耗和安全评测。GAN 作为完整生成器、codec 中的对抗重建损失、以及加速 diffusion/flow student 的对抗蒸馏，是三种不可折叠的角色。
 
 <a id="2-rollout"></a>
 

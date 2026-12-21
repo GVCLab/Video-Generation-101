@@ -8,7 +8,7 @@
 
 > 除文中明确注明的更新外，本章资料与开放状态冻结于 **2026-08-30（Asia/Shanghai）**。Interactive World Generation（IWG）不是“把视频生成器接上键盘”这么简单：它要求系统在 rollout 中持续接收新动作、按因果顺序更新输出，并使动作后果、空间布局与对象状态可被反事实和回访实验检验。
 
-检索式、结果数、纳入/排除、证据等级、代码/权重开放面和 AI 图 provenance 见[原研究记录](../../sources/research_20260830_interactive_world_generation.md)；指令时序与音视频世界的来源与范围见[2026-11-23 核验记录](../../sources/research_20261123_interactive_world_updates.md)。
+检索式、结果数、纳入/排除、证据等级、代码/权重开放范围和 AI 图 provenance 见[原研究记录](../../sources/research_20260830_interactive_world_generation.md)；指令时序与音视频世界的来源与范围见[2026-11-23 核验记录](../../sources/research_20261123_interactive_world_updates.md)。
 
 ## 学习目标
 
@@ -103,7 +103,7 @@ Oasis 正是典型分层案例：项目发布时同时展示更大在线 demo，
 
 **图注：** 图示的是预测外部环境的一种架构，并非所有交互式生成器都连接真实环境。实线是在线因果流，虚线是记忆读写，点线是事后审计，顶部独立实线路径是外部执行互锁。Human / Policy 只提出或选择动作；`EXTERNAL PRE-EXECUTION INTERLOCK` 可在真实执行前 `ALLOW` 或 `REJECT / FALLBACK`；Real Environment 执行动作；learned world core 只产生候选后果。底部 `EVIDENCE & POST-HOC AUDIT` 只决定轨迹能否用于**后续**展示、训练或决策，不会倒回去阻断已执行动作。图由 AI 生成并经两轮语义修正；prompt、SHA-256、尺寸、原图与灰度检查见[研究记录](../../sources/research_20260830_interactive_world_generation.md)。
 
-**图的顺序化文字替代：**
+**图示流程说明：**
 
 1. Human / Policy 提出动作；Inputs 还包括当前 Observation 与 Goal / Event。
 2. 输入依次经过 Action Encoder、Autoregressive / Diffusion Dynamics 与 State Predictor，得到 Next Observation 以及可选 State / Reward / Done。
@@ -213,7 +213,7 @@ Sekai2 本身是 2026 数据集报告，不是完成的 interactive model；其�
 
 ## 4. 代表工作
 
-| 时间 | 工作 | 真正推进 | 冻结日证据面 | 仍未证明 |
+| 时间 | 工作 | 真正推进 | 冻结日证据来源 | 仍未证明 |
 |---|---|---|---|---|
 | 2018–2020 | World Models、Dreamer | latent dynamics、imagination control | paper/code 生态 | 开放视觉实时世界 |
 | 2023–2024 | UniSim | 异构真实数据组成高/低层交互模拟 | ICLR 2024 Outstanding Paper + demo | 通用可下载 simulator |
@@ -222,8 +222,8 @@ Sekai2 本身是 2026 数据集报告，不是完成的 interactive model；其�
 | 2024 | DIAMOND | diffusion world 中训练 agent，开放 playable models | NeurIPS + code/weights | 不受 model exploitation |
 | 2024 | Oasis | 端到端 Transformer 实时键盘交互 | project + 500M code/weights 发布记录 + larger demo；原代码仓库现返回 404 | 两种 artifact 等价、长程可靠 |
 | 2024–2026 | Genie 2 / Genie 3 / Project Genie | prompt world、counterfactual、分钟级模型 demo；2026-01 美国首发、05 全球扩展原型 | 模型官方页 + Ultra 产品入口；60 秒原型限制 | 公开 paper/checkpoint/API 与独立复现 |
-| 2025–2026 | Matrix 2、Astra、WorldPlay、Vid2World | streaming、异构 action、少步蒸馏、video diffusion causalization | Astra/Vid2World ICLR 2026；WorldPlay ICML 2026；开放面不一 | 公平硬件下统一 latency/action test |
-| 2026 | WorldPack、Infinite、Matrix 3/3.5、ReWorld | 压缩、检索、固定预算、Patch Memory 与回访 | Infinite-World ICML 2026；Matrix 3/3.5 都有代码/部分 5B 权重，3.5 仅 project/report；其余开放面不一 | 任意事件的可靠持久状态 |
+| 2025–2026 | Matrix 2、Astra、WorldPlay、Vid2World | streaming、异构 action、少步蒸馏、video diffusion causalization | Astra/Vid2World ICLR 2026；WorldPlay ICML 2026；开放范围不一 | 公平硬件下统一 latency/action test |
+| 2026 | WorldPack、Infinite、Matrix 3/3.5、ReWorld | 压缩、检索、固定预算、Patch Memory 与回访 | Infinite-World ICML 2026；Matrix 3/3.5 都有代码/部分 5B 权重，3.5 仅 project/report；其余开放范围不一 | 任意事件的可靠持久状态 |
 | 2026 | ActWorld、MultiWorld、GeniWorld | 对象交互、多主体/多视角、机器人动作 | fresh arXiv/project | 高风险真实部署与安全保证 |
 | 2026 | iWorld-Bench、WorldRoamBench、WorldGym、World-In-World | action、physics、memory、policy ranking 与闭环 task success | iWorld-Bench ICML 2026；WorldGym/World-In-World ICLR 2026；WorldRoamBench arXiv | 单一总分覆盖所有闭环用途 |
 
@@ -261,7 +261,7 @@ flowchart LR
 
 一个完整 revisit protocol 至少要冻结：初始场景、干预动作、离开距离/时间、干扰地点数量、返回路径、随机种子、允许的视角误差、实体匹配方式和状态真值。只比较首尾 CLIP/DINO 相似度会把“重新画了一间相似房间”误判成记住了同一房间。
 
-内存账本还要分别报告：
+内存记录表还要分别报告：
 
 - **recent window**：保持多少原始帧或 latent；
 - **persistent store**：容量随 rollout 线性增长还是有界；
@@ -418,7 +418,7 @@ UniSim、DIAMOND、DreamZero、GeniWorld、WorldGym 与 World-In-World 分别从
 
 ## 9. 适用限制
 
-交互式世界生成的真正进展不是单一画质或 FPS 纪录，而是把五个对象同时做实：**因果动作接口、可持续生成、持久状态、可校准不确定性、真实决策效用**。到冻结日，研究已经从 Genie 的 latent action、GameNGen/DIAMOND/Oasis 的 neural game engine，推进到 Vid2World 的 video-diffusion causalization、WorldPack/Infinite/WorldPlay/Matrix 3/3.5/ReWorld 的长期记忆，以及 WorldGym/World-In-World 与 ActWorld/MultiWorld/GeniWorld/DreamZero 的闭环评价、对象、多主体和机器人路线；但证据面仍碎片化。
+交互式世界生成的真正进展不是单一画质或 FPS 纪录，而是把五个对象同时做实：**因果动作接口、可持续生成、持久状态、可校准不确定性、真实决策效用**。到冻结日，研究已经从 Genie 的 latent action、GameNGen/DIAMOND/Oasis 的 neural game engine，推进到 Vid2World 的 video-diffusion causalization、WorldPack/Infinite/WorldPlay/Matrix 3/3.5/ReWorld 的长期记忆，以及 WorldGym/World-In-World 与 ActWorld/MultiWorld/GeniWorld/DreamZero 的闭环评价、对象、多主体和机器人路线；但证据来源仍碎片化。
 
 最关键的开放问题是：
 

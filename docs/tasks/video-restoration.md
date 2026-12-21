@@ -40,8 +40,8 @@ restorer 接收 $(Y,\widehat\phi,C)$，输出
 | 任务 | 观测规格 | 允许模型做什么 | 一票否决式错误 |
 |---|---|---|---|
 | 退化逆问题修复 | $Y=\mathcal D_\phi(X,N)$；通常全帧有观测，噪声位置依具体退化链声明 | 去噪、去模糊、去压缩、超分、复合恢复 | 改写文字、身份、物体数量或事件；逐帧闪烁 |
-| Inpainting / completion | $Y=M\odot X$；缺失支持由 mask 给出或估计 | 在缺失区生成合理内容，保留已知区 | mask 外变化、边界 seam、对象残留 |
-| 帧插值 | 已知两侧时刻，目标是缺失时间坐标 | 估计中间状态或多条可能路径 | 端点不守恒、时间位置错误 |
+| Inpainting / completion | $Y=M\odot X$；缺失区域由 mask 给出或估计 | 在缺失区生成合理内容，保留已知区 | mask 外变化、边界 seam、对象残留 |
+| 帧插值 | 已知两侧时刻，目标是缺失时间坐标 | 估计中间状态或多条可能路径 | 首尾帧与输入不一致、时间位置错误 |
 | 视频编辑 | 完整源视频 + 指令/参考 | 在指定范围产生反事实变化 | 未请求区域变化、编辑未生效 |
 | 美学增强 | 可能没有可逆的真实退化模型 | 改色、调光、风格化或主观锐化 | 把审美变化宣称为证据恢复 |
 
@@ -49,7 +49,7 @@ restorer 接收 $(Y,\widehat\phi,C)$，输出
 
 ### 1.3 三个验收轴必须独立
 
-![视频退化修复规格：干净视频经模糊、降采样、噪声和压缩成为退化观测；恢复系统可采用对齐融合、传播注意或生成先验；输出分别接受证据保真、时间稳定和感知细节检查。缺失支持的 inpainting 被画成独立支路，强调修复观测证据而不是发明新场景。](../../assets/diagrams/video-restoration-contract.png)
+![视频退化修复规格：干净视频经模糊、降采样、噪声和压缩成为退化观测；恢复系统可采用对齐融合、传播注意或生成先验；输出分别接受证据保真、时间稳定和感知细节检查。缺失区域的 inpainting 被画成独立支路，强调修复观测证据而不是发明新场景。](../../assets/diagrams/video-restoration-contract.png)
 
 **图注：** restoration 的目标不是单纯“变清晰”。传统回归路线容易过平滑；GAN/diffusion 路线能补出锐利纹理，却可能稳定地生成从未存在的文字、牙齿、窗格或人脸细节。合格协议必须同时报告 evidence fidelity、temporal stability 与 perceptual detail，任何一项都不能替代另外两项。
 
@@ -288,7 +288,7 @@ peak memory / hardware:
 3. 用 SATeCo、Upscale-A-Video、MGLD-VSR 比较图像 diffusion prior 怎样获得时间能力。
 4. 用 VideoGigaGAN、PatchVSR、DiffVSR 与 TurboVSR理解细节、分辨率、复杂退化和效率的四方权衡。
 5. 用 SeedVR2、DGAF-VSR、STCDiT、FlashVSR 与 DTG-Restore 核验 2026 的“一步后训练、观测证据、结构锚、streaming、AIGC refinement”分叉。
-6. 最后执行 退化恢复对照实验；没有幻觉审计和真实退化层，就不要把 enhancement 写成 recovery。
+6. 最后执行退化恢复对照实验；没有幻觉审计和真实退化层，就不要把 enhancement 写成 recovery。
 
 相邻章节：[视频补全](video-inpainting.md)、[帧插值](frame-interpolation.md)、[视频编辑](video-to-video.md)、[图像到视频](image-to-video.md)、[因果流式生成](../generative-models/causal-streaming-generation.md)与[评测指南](../evaluation.md)。
 

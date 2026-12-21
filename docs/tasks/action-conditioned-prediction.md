@@ -164,7 +164,7 @@ MuZero 学习用于 planning 的 latent dynamics、reward、policy 与 value，�
 
 ### 4.4 Representation prediction：借视觉先验降低动作数据需求
 
-DINO-WM 冻结 DINOv2 patch feature，用离线轨迹学习 action-conditioned feature dynamics，并在测试时优化动作序列；正式论文把证据限制在六个环境和相应规划协议，官方仓库提供实现 [[8]](#ref-8), [[9]](#ref-9)。V-JEPA 2 先用超过百万小时 action-free 视频训练视觉 encoder，再用少量带动作机器人数据后训练 V-JEPA 2-AC；必须把“基础 encoder 的无动作预训练”和“AC predictor 的机器人规划结果”分开 [[15]](#ref-15), [[16]](#ref-16)。LeWorldModel 则探索小型端到端 JEPA 与 latent MPC，但截至冻结日仍是预印本，证据面不应写成已正式同行评审 [[29]](#ref-29)。
+DINO-WM 冻结 DINOv2 patch feature，用离线轨迹学习 action-conditioned feature dynamics，并在测试时优化动作序列；正式论文把证据限制在六个环境和相应规划协议，官方仓库提供实现 [[8]](#ref-8), [[9]](#ref-9)。V-JEPA 2 先用超过百万小时 action-free 视频训练视觉 encoder，再用少量带动作机器人数据后训练 V-JEPA 2-AC；必须把“基础 encoder 的无动作预训练”和“AC predictor 的机器人规划结果”分开 [[15]](#ref-15), [[16]](#ref-16)。LeWorldModel 则探索小型端到端 JEPA 与 latent MPC，但截至冻结日仍是预印本，证据来源不应写成已正式同行评审 [[29]](#ref-29)。
 
 **怎样判断视觉表征保留了动作信息？** 给定前后两次观测，逆动力学探针试图读出其间执行的动作。部署策略只能使用决策前可见的观测，前向模型则需要由已知动作预测后果。三种测试的输入不同。
 
@@ -193,7 +193,7 @@ Genie 把视频 token、latent action 与 autoregressive dynamics 组合成可�
 
 ## 6. 按动作接口核对公开实现
 
-复现前先确认需要哪个接口。离线造数据要找伪动作标注和策略训练入口，规划要找动作条件预测器与代价函数，直接控制还要确认动作解码、观测回写和运行时。下表的“正式”只指可定位的正式 proceedings/journal；“预印本”不等于结果无效，但其主张、版本和工件要单独冻结。官方项目页是作者演示面，官方仓库/模型卡才回答能否复现；三者不可互相代替。
+复现前先确认需要哪个接口。离线造数据要找伪动作标注和策略训练入口，规划要找动作条件预测器与代价函数，直接控制还要确认动作解码、观测回写和运行时。下表的“正式”只指可定位的正式 proceedings/journal；“预印本”不等于结果无效，但其主张、版本和相关材料要单独冻结。官方项目页是作者演示面，官方仓库/模型卡才回答能否复现；三者不可互相代替。
 
 | 工作 | 截止冻结日的公开状态 | 核心规格 | 发布内容 | 本章采用的证据边界 |
 |---|---|---|---|---|
@@ -326,9 +326,9 @@ WorldGym 用 autoregressive action-conditioned video、Monte Carlo policy rollou
 
 ![动作条件预测从观测历史、动作时间对齐、同状态异动作反事实 rollout 到闭环决策的四段规格；底部证据从像素合理性、动作敏感性、干预准确性逐级上升到闭环效用。](../../assets/diagrams/action-conditioned-world-model-loop.png)
 
-**图注：** 左侧提醒部分可观测性；第二栏把动作命令放到独立时钟并显式标出执行延迟；第三栏从同一当前 belief 施加不同 `do(a)`，要求未来随动作正确分叉；右侧只有在 goal/reward、planner、rollout、真实新观测和 belief update 闭合后才报告 return。该图给出最短主线，inverse dynamics、reward/done 校准、planner exploitation 与三种 rollout 的精确分支仍以第 2 节 流程图及文字说明 和第 7–9 节文字为准。
+**图注：** 左侧提醒部分可观测性；第二栏把动作命令放到独立时钟并显式标出执行延迟；第三栏从同一当前 belief 施加不同 `do(a)`，要求未来随动作正确分叉；右侧只有在 goal/reward、planner、rollout、真实新观测和 belief update 闭合后才报告 return。该图给出最短主线，inverse dynamics、reward/done 校准、planner exploitation 与三种 rollout 的精确分支仍以第 2 节补充流程图与文字说明和第 7–9 节文字为准。
 
-**图的顺序化文字替代：**
+**图示流程说明：**
 
 1. 多帧观测只能形成部分 belief，真实状态可能仍有未观测变量。
 2. $a(t)$、$a(t+1)$ 与观测有各自时钟；执行延迟 $\Delta$ 错一格就会污染条件规格。

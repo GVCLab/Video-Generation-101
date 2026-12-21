@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用视频尺寸、帧数、VAE 与分块参数即时估算视频 token 数和注意力开销。">
+  <title>视频 Token 与显存计算器 · VD101</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="../../index.html">TOKEN LAB <small>VIDEO GENERATION 101</small></a>
+    <nav aria-label="课程链接"><a href="../../index.html">返回手册</a><a href="../../docs/fundamentals-primer.html">预备课</a><a href="../../docs/generative-models/video-tokenizers.html">视频表示</a><a href="../../docs/generative-models/video-dit-backbones.html">Video DiT</a></nav>
+  </header>
+  <main>
+    <section class="hero"><p class="eyebrow">一个算例 · 四种设置</p><h1>视频 Token 与显存计算器</h1><p>先选 720p 教学算例，再只改帧数：视频 token 近似线性增长，完整注意力的查询—键配对数却按平方增长。这里算的是<strong>规则网格上的教学估计</strong>，不是实测 GPU 峰值显存。</p></section>
+    <noscript><p>需要启用 JavaScript 才能交互。720p 教学算例的潜在网格为 21 × 90 × 160，切成 1 × 2 × 2 的块后，共有 75,600 个视频 token。</p></noscript>
+    <div class="grid">
+      <form id="controls" aria-label="计算参数">
+        <fieldset><legend>预设</legend><div id="presets" class="presets"><button type="button" data-preset="short">480p 轻量短片</button><button type="button" data-preset="lesson">720p 教学算例</button><button type="button" data-preset="hd">1080p 约 5 秒</button><button type="button" data-preset="long">720p 约 1 分钟</button></div></fieldset>
+        <fieldset><legend>01 · 视频</legend><div class="fields">
+          <label>宽 <input name="width" type="number" min="1" max="8192" value="1280" required></label><label>高 <input name="height" type="number" min="1" max="8192" value="720" required></label>
+          <label>帧数 <input name="frames" type="number" min="1" max="10000" value="81" required></label><label>播放 FPS <input name="fps" type="number" min="1" max="240" step="any" value="24" required></label>
+        </div></fieldset>
+        <fieldset><legend>02 · VAE 与分块</legend><div class="fields">
+          <label>时间压缩倍数 <input name="rt" type="number" min="1" max="64" value="4" required></label><label>单边空间压缩倍数 <input name="rs" type="number" min="1" max="64" value="8" required></label>
+          <label>潜在通道数 <input name="channels" type="number" min="1" max="512" value="16" required></label>
+          <label>时间块大小 <input name="pt" type="number" min="1" max="32" value="1" required></label><label>高方向块大小 <input name="ph" type="number" min="1" max="32" value="2" required></label><label>宽方向块大小 <input name="pw" type="number" min="1" max="32" value="2" required></label>
+        </div><label class="check"><input name="first" type="checkbox" checked> 首帧单独保留：1 + ⌈(帧数 − 1) / 时间压缩倍数⌉</label></fieldset>
+        <fieldset><legend>03 · 注意力与采样</legend><div class="fields">
+          <label>网络宽度 d <input name="dim" type="number" min="1" max="32768" value="3072" required></label><label>注意力头数 <input name="heads" type="number" min="1" max="512" value="24" required></label>
+          <label>张量与分数存储精度 <select name="bytes"><option value="2">BF16 / FP16（2 字节）</option><option value="1">FP8（1 字节，假设）</option></select></label><label>网络调用次数 NFE <input name="nfe" type="number" min="1" max="1000" value="30" required></label>
+        </div></fieldset>
+        <p id="error" role="status"></p>
+      </form>
+      <section id="results" aria-label="计算结果">
+        <div class="highlight"><p class="eyebrow">视频 token · 不含文本</p><p class="total" id="tokens">75,600</p><p id="formula">21 × 45 × 80 = 75,600</p></div>
+        <dl><dt>原始 RGB</dt><dd id="raw"></dd><dt>播放时长</dt><dd id="duration"></dd><dt>潜在网格（时间 × 高 × 宽 × 通道）</dt><dd id="latent"></dd><dt>时空位置比 / 张量字节比</dt><dd id="ratios"></dd></dl>
+        <h2>查询—键配对数</h2>
+        <div class="bar-block"><p>完整时空注意力 <strong id="full"></strong></p><div class="bar"><span></span></div></div>
+        <div class="bar-block"><p>分解时空注意力 <strong id="factor"></strong></p><div class="bar"><span id="factor-bar"></span></div></div>
+        <p id="reduction"></p>
+        <dl><dt>显式完整分数矩阵（单层）</dt><dd id="scores"></dd><dt>完整注意力乘加数（按填写的 NFE）</dt><dd id="macs"></dd></dl>
+      </section>
+    </div>
+    <section class="notes"><h2>这些数字怎样读？</h2>
+      <p>按维度向上取整是教学假设，实际 VAE 可能要求特定帧数、裁切或补齐。令 S 为每个时间位置的空间 token 数，完整注意力有 N² 个配对；先做空间、再做时间的分解方式有 TₚS² + STₚ² 个配对。极小网格中，分解的配对数也可能更多。</p>
+      <p>显式矩阵只按单样本、单层、一份分数计算，FP8 只是一种假设，并不代表实际算子用 FP8 存放分数。FlashAttention 等实现可避免在显存中保存完整分数矩阵，但不会把全注意力的配对数降为线性。乘加数只计单层 QKᵀ 与 AV 并乘以 NFE；不含投影、权重、激活、条件分支、缓存和解码。</p>
+    </section>
+  </main>
+</body>
+</html>

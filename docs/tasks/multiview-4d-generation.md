@@ -14,8 +14,8 @@
 1. 用“相机视角 $v$ × 世界时间 $t$”区分普通视频、多视角图像、相机控制视频、多视角视频和可渲染 4D 状态；
 2. 判断一个系统是在**重建观测到的动态场景**、**生成未观测视角/时间**，还是只让一条 2D 视频轨迹看起来连贯；
 3. 解释 canonical deformation、spacetime field、4D Gaussian、multi-view video diffusion 与几何桥接分别解决哪一层问题；
-4. 为跨视角、跨时间、遮挡、几何、生成先验和系统成本建立分开的证据账本；
-5. 按“首次公开 / 正式发表 / 工件状态”阅读 2021–2026 的里程碑，不把作者演示当成独立复现。
+4. 为跨视角、跨时间、遮挡、几何、生成先验和系统成本建立分开的证据记录表；
+5. 按“首次公开 / 正式发表 / 相关材料的发布状态”阅读 2021–2026 的里程碑，不把作者演示当成独立复现。
 
 <a id="1-4d"></a>
 
@@ -357,7 +357,7 @@ T_{\mathrm{end\mbox{-}to\mbox{-}end}}
 | 2025 / ICCV 2025 | SV4D 2.0 [[17]](#ref-17) | 大运动/遮挡、渐进 3D→4D 训练 | 固定窗口与未见区域不确定性 |
 | 2025 / CVPR 2026 | DGGT [[22]](#ref-22) | pose-free feed-forward 4D driving reconstruction | 域外动态与通用场景 |
 | 2025 / CVPR 2026 | MoRel [[23]](#ref-23) | 长时 4DGS 的 anchor relay 与有界内存 | 构建/部署统一证据 |
-| 2026-05 / 预印本 | Full-4D [[26]](#ref-26) | full-scope 单目视频 → dense $T\times V$ → 4DGS | 工件与独立复现 |
+| 2026-05 / 预印本 | Full-4D [[26]](#ref-26) | full-scope 单目视频 → dense $T\times V$ → 4DGS | 相关材料与独立复现 |
 | 2026-07 / 预印本 | MV-Forcing [[27]](#ref-27) | 长时、多视角与双重 exposure bias 联合处理 | 正式 proceedings / 开放运行证据 |
 | 2026-08 / 预印本 | Stream4D [[28]](#ref-28) | 动态 4D reward 替代会冻结运动的静态 3D critic | reward 可靠性与跨底座复现 |
 | 2026-08 / 预印本 | 4DStreamCtrl [[29]](#ref-29) | 在线相机+对象+深度 3D point-track control | 代码、SLO 与 closed-loop 独立验证 |
@@ -403,7 +403,7 @@ GEN3C 使用增量 3D cache 支持精确相机控制，WorldForge 在不训练�
 ### 10.3 四个一票否决测试
 
 1. **闭环相机测试**：相机离开后回到同一 $(v,t)$，身份/几何不能不可逆漂移；
-2. **轴交换测试**：freeze-time 与 freeze-camera 不得互相串扰；
+2. **轴交换测试**：freeze-time 与 freeze-camera 不得互相干扰；
 3. **遮挡测试**：对象出画再重现时，深度顺序与身份必须保持；
 4. **未见区域标注**：所有指标按 seen / reprojected / hallucinated 三个 mask 分开。
 
@@ -428,7 +428,7 @@ GEN3C 使用增量 3D cache 支持精确相机控制，WorldForge 在不训练�
 7. **把 Gaussian 当物理粒子或表面。** 它首先是渲染 primitive；material correspondence 与 watertight surface 需另证。
 8. **把 novel view 当 action consequence。** 相机变化是观察；环境动作必须改变状态并进入闭环。
 9. **混用 camera time、world time 与 diffusion time。** 三者单位、调度和干预位置必须独立记录。
-10. **把 2026 预印本速度写成已复现事实。** 标作者协议、硬件、包含项、工件状态与冻结日期。
+10. **把 2026 预印本速度写成已复现事实。** 标作者协议、硬件、包含项、相关材料的发布状态与冻结日期。
 
 ## 12. 开放问题
 

@@ -2,15 +2,17 @@
 
 # Video DiT 骨干网络
 
+> **3 分钟直觉导读**　把压缩后的橘猫视频切成很多小块，DiT 让这些块交换信息。猫从树后出来时，前面的画面有助于保持它的花纹，提示词也能影响它继续往哪边跑。开销取决于小块的数量以及谁能看见谁：如果每块都能和所有块比较，小块数翻倍，配对数约增至四倍，但实际显存还取决于实现。用 [Token 计算器](../../assets/token-calculator/index.html)改变帧数观察这一点。
+
 介绍视频 token、时空注意力、位置编码、条件融合和网络扩展。
 
-**前置知识：** Transformer、视频表示。
+**前置知识：** Transformer、视频表示。文字编码与条件注入可先看[文本条件接口](text-conditioning.md)。
 
 **使用步骤：** 计算 token 数和注意力成本 → 选择时空交互结构与条件接口 → 分析质量、内存和并行效率。
 
 > **证据快照：2026-08-30。** 本章只采用正式 proceedings、作者论文/技术报告和官方代码或模型页。论文里的速度、显存与质量数字均保留作者协议限定；产品名、演示样例和 README 宣传不能反推出未公开的骨干细节。2026 年预印本、尚未正式发表的系统和只在官方仓库出现的实现会明确标注。
 
-一句话先说清：**Video DiT 是把带噪视频表示、噪声/运输时间和条件映射为预测目标的网络骨干；它不是 tokenizer，不是 diffusion/flow objective，也不自动等于少步、流式或实时。**
+一句话先说清：**Video DiT 是把带噪视频表示、噪声/流匹配的时间变量和条件映射为预测目标的网络骨干；它不是 tokenizer，不是 diffusion/flow objective，也不自动等于少步、流式或实时。**
 
 本章回答六个容易混在一起的问题：
 
@@ -29,7 +31,7 @@
 z\in\mathbb{R}^{B\times C_z\times T'\times H'\times W'},
 ```
 
-在噪声或运输时间 $\tau$ 上，骨干实现的是某个条件映射：
+在加噪或流匹配的时间变量 $\tau$ 上，骨干实现的是某个条件映射：
 
 ```math
 f_\theta(z_\tau,\tau,c;m)
@@ -88,7 +90,7 @@ FFN 的 $O(Ndd_{ff})$ 不包含在上式中。为了直观看到两项何时接�
 
 若朴素实现为每个 head 显式保存完整 score 或 probability 矩阵，其存储量约为 $O(BhN^2)$ 个元素；这是一笔**内存**，不是可直接与 FLOPs 相加的计算项。例如 batch 1、16 个 head、$N=16{,}384$，仅一个 BF16 矩阵约占 8 GiB，尚未计其他激活。
 
-显式矩阵并非 dense attention 的必要实现。[FlashAttention](https://arxiv.org/abs/2205.14135) 用分块与在线归一化避免在高带宽显存中物化完整矩阵；它仍计算精确 dense attention，主要算术项仍随 $N^2$ 增长，实际峰值显存还受 QKV、训练反向、其他层与实现影响。因此“attention 是二次复杂度”只描述 global dense attention 的一部分，不能直接推断所有实现的峰值显存都是 $O(N^2)$。在较短序列或很宽的模型上，$Nd^2$ 投影与 FFN 仍可能占主要时间；在多卡长序列上，all-to-all、all-gather 和 kernel launch 可能主导 wall time。一个可信的效率结论必须同时报告：
+显式矩阵并非 dense attention 的必要实现。[FlashAttention](https://arxiv.org/abs/2205.14135) 用分块与在线归一化避免在高带宽显存中显式存储完整矩阵；它仍计算精确 dense attention，主要算术项仍随 $N^2$ 增长，实际峰值显存还受 QKV、训练反向、其他层与实现影响。因此“attention 是二次复杂度”只描述 global dense attention 的一部分，不能直接推断所有实现的峰值显存都是 $O(N^2)$。在较短序列或很宽的模型上，$Nd^2$ 投影与 FFN 仍可能占主要时间；在多卡长序列上，all-to-all、all-gather 和 kernel launch 可能主导 wall time。一个可信的效率结论必须同时报告：
 
 ```math
 (N,\ d,\ L,\ P_{total},\ P_{active},\ \text{FLOPs/forward},\ \text{NFE},\
@@ -129,8 +131,8 @@ x_{\ell+1}=u_{\ell}+F_\ell(\mathrm{Norm}(u_{\ell});c,\tau),
 
 ### 3.2 两个时间坐标不能混
 
-- $k$：视频数据时间，对应第几帧/latent slice；causal、bidirectional、window 和 temporal RoPE 都约束这一轴。
-- $\tau$：diffusion/flow 的噪声或运输时间，是每次 denoiser 调用的条件值；一次采样器步可能有多次调用，且时间值不必等同调用序号；AdaLN 的 timestep conditioning、noise-time MoE 和 inter-step cache 约束这一轴。
+- $k$：视频帧时间，对应第几帧/latent slice；causal、bidirectional、window 和 temporal RoPE 都约束这一轴。
+- $\tau$：diffusion/flow 的加噪或流匹配的时间变量，是每次 denoiser 调用的条件值；一次采样器步可能有多次调用，且时间值不必等同调用序号；AdaLN 的 timestep conditioning、noise-time MoE 和 inter-step cache 约束这一轴。
 
 Wan2.2 的高噪声/低噪声 expert 是沿 $\tau$ 路由，不是把视频前半段交给一个 expert、后半段交给另一个。相反，causal temporal attention 限制的是 $k$ 上能否读取未来帧。把两者都叫“temporal routing”会产生根本性误读。
 
@@ -148,7 +150,7 @@ Wan2.2 的高噪声/低噪声 expert 是沿 $\tau$ 路由，不是把视频前�
 O(N^2d)=O(T_p^2S^2d).
 ```
 
-优点是单层 receptive field 全局，便于远距离身份、场景与事件通信；缺点是 query–key 交互数随 token 数平方增长；是否物化完整 score matrix 取决于 kernel 实现。Step-Video-T2V 的技术报告明确采用 3D full attention，HunyuanVideo 的双流到单流 block 也在统一 token 序列上做全注意力；这些设计证明“大模型可以采用 full attention”，却不能证明 full attention 在固定预算下总是最佳 [[8]](#ref-8) [[9]](#ref-9)。
+优点是单层 receptive field 全局，便于远距离身份、场景与事件通信；缺点是 query–key 交互数随 token 数平方增长；是否显式存储完整 score matrix 取决于 kernel 实现。Step-Video-T2V 的技术报告明确采用 3D full attention，HunyuanVideo 的双流到单流 block 也在统一 token 序列上做全注意力；这些设计证明“大模型可以采用 full attention”，却不能证明 full attention 在固定预算下总是最佳 [[8]](#ref-8) [[9]](#ref-9)。
 
 ### 4.2 Factorized / axial space–time attention
 
@@ -188,7 +190,7 @@ LinGen 以线性复杂度架构面向高分辨率分钟级视频；SANA-Video �
 
 ### 4.6 Hybrid attention
 
-Hybrid block 在部分层、head、token 或 chunk 上保留 dense softmax，其余走 linear/sparse 路径。若 dense 比例为 $\alpha$，粗略账本应写成：
+Hybrid block 在部分层、head、token 或 chunk 上保留 dense softmax，其余走 linear/sparse 路径。若 dense 比例为 $\alpha$，粗略记录表应写成：
 
 ```math
 C_{mix}
@@ -204,7 +206,7 @@ SANA-Video 2.0 的公开设计是 75% gated bidirectional linear attention 与 2
 
 ### 4.7 Causal / bidirectional / lookahead 是 mask 轴
 
-Mask 与 mixer 类型正交：dense、window、sparse、linear 或 hybrid 都可以是双向、严格 causal 或有限 lookahead。对视频数据时间 $k$：
+Mask 与 mixer 类型正交：dense、window、sparse、linear 或 hybrid 都可以是双向、严格 causal 或有限 lookahead。对视频帧时间 $k$：
 
 ```math
 m_{ij}=
@@ -255,7 +257,7 @@ DiT 的图像实验建立了随模型 GFLOPs 增长而改善的 scaling 观察 [
 
 ### 6.3 Noise-time MoE：改变 total 与 active parameters
 
-Wan2.2 官方实现沿 denoising timestep 切换 high-noise 与 low-noise expert：前者负责高噪声阶段的整体布局，后者负责低噪声阶段的细节；官方仓库将其描述为约 27B 总参数、每个 denoising step 激活约 14B [[18]](#ref-18) [[19]](#ref-19)。正确账本是：
+Wan2.2 官方实现沿 denoising timestep 切换 high-noise 与 low-noise expert：前者负责高噪声阶段的整体布局，后者负责低噪声阶段的细节；官方仓库将其描述为约 27B 总参数、每个 denoising step 激活约 14B [[18]](#ref-18) [[19]](#ref-19)。正确记录表是：
 
 ```math
 P_{total}\ne P_{active/step},
@@ -475,7 +477,7 @@ flowchart LR
 ```
 
 图示为建议实验流程，尚未运行。训练后的结构比较与固定检查点的执行优化应分别报告。
-顺序化文字替代：先冻结 codec、数据、objective、sampler 和输出；再分叉 full、factorized、window/sparse 与 linear/recurrent 骨干；每个分叉都做等参数和等训练 FLOPs 两套比较；随后同时运行质量/覆盖、长程/绑定、网格外推和资源斜率探针。只有达到预注册质量非劣界并出现所声称收益时保留有限结论，否则驳回或收窄。
+图示流程说明：先冻结 codec、数据、objective、sampler 和输出；再分叉 full、factorized、window/sparse 与 linear/recurrent 骨干；每个分叉都做等参数和等训练 FLOPs 两套比较；随后同时运行质量/覆盖、长程/绑定、网格外推和资源斜率探针。只有达到预注册质量非劣界并出现所声称收益时保留有限结论，否则驳回或收窄。
 
 预注册反证：
 
@@ -501,7 +503,7 @@ flowchart LR
 
 每项报告 compile/warm-up 与 steady-state，batch 1 latency 与吞吐，host/device transfer，peak allocated/reserved VRAM，通信时间，逐 prompt 质量差异和失败桶。若相同 seed 的“exact cache”超过数值容差，则应改标 approximate；若 wall time 没改善，即使理论 FLOPs 下降，也不能保留“更快”主张。
 
-若 linearized attention、learned sparse router 或其他方法需要校准、蒸馏或后训练优化，则进入独立的 后训练转换对照实验：允许生成 converted checkpoint，但必须另报校准数据、更新步数、训练 FLOPs、参数变化和转换时间，并同时对照原 checkpoint 的 dense serving。它证明的是“后训练转换后的系统收益”，不能记作固定 checkpoint 的纯 kernel 加速。
+若 linearized attention、learned sparse router 或其他方法需要校准、蒸馏或后训练优化，则进入独立的后训练转换对照实验：允许生成 converted checkpoint，但必须另报校准数据、更新步数、训练 FLOPs、参数变化和转换时间，并同时对照原 checkpoint 的 dense serving。它证明的是“后训练转换后的系统收益”，不能记作固定 checkpoint 的纯 kernel 加速。
 
 ## 11. 故障诊断
 
@@ -523,7 +525,7 @@ flowchart LR
 3. 再读 LinGen、SANA-Video、SANA-Video 2.0 与 LinVideo，区分 from-scratch linear、hybrid anchor 和 post-training conversion [[12]](#ref-12) [[15]](#ref-15)–[[17]](#ref-17) [[21]](#ref-21)。
 4. 读 RAPID、DSA、BLADE、AdaCluster/VMoBA/VecAttention，逐项追问 sparsity selector、kernel、通信与质量容差 [[20]](#ref-20) [[22]](#ref-22)–[[25]](#ref-25)。
 5. 最后读 PAB、AdaCache、ScaleFusion 与 xDiT，分清 inter-step reuse、sequence/context parallel、pipeline 与 CFG parallel [[13]](#ref-13) [[14]](#ref-14) [[29]](#ref-29) [[31]](#ref-31)。
-6. 用 骨干结构对照实验 或 固定检查点执行对照实验 复核一条有限主张；不要以“跑出了视频”代替反证。
+6. 用骨干结构对照实验或固定检查点执行对照实验复核一条有限主张；不要以“跑出了视频”代替反证。
 
 ## 参考文献
 

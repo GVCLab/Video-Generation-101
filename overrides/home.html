@@ -10,6 +10,7 @@
       <div class="vg-actions">
         <a class="vg-button vg-button-primary" href="{{ base_url }}/docs/getting-started.html">开始阅读</a>
         <a class="vg-button vg-button-secondary" href="{{ base_url }}/docs/reader-guides.html">选择阅读路线</a>
+        <a class="vg-button vg-button-secondary" href="{{ base_url }}/docs/fundamentals-primer.html">零基础预备课</a>
       </div>
       <div class="vg-hero-meta"><span>由 GVC Lab 发起</span><span>中文技术手册</span><span>持续整理</span></div>
     </div>
@@ -38,14 +39,15 @@
     <div class="vg-section-heading"><div><p class="vg-label">THE KNOWLEDGE MAP</p><h2 id="library-title">按问题探索手册</h2></div><p>概念、机制与实践相互连接，每个入口都可以独立开始。</p></div>
     <div class="vg-library-grid">
       <a class="vg-topic vg-topic-feature" href="{{ base_url }}/docs/generative-models.html"><div><span class="vg-topic-tag">FOUNDATIONS</span><h3>生成原理</h3><p>从扩散与自回归，到视频表示与模型骨干。</p></div><span class="vg-topic-mark">01</span></a>
-      <a class="vg-topic" href="{{ base_url }}/docs/foundation-models.html"><span class="vg-topic-tag">SYSTEMS</span><h3>训练与推理</h3><p>理解系统组成、流式生成与推理优化。</p></a>
+      <a class="vg-topic" href="{{ base_url }}/docs/foundation-models.html"><span class="vg-topic-tag">SYSTEMS</span><h3>训练、微调与推理</h3><p>理解系统组成、流式生成与推理优化。</p></a>
       <a class="vg-topic" href="{{ base_url }}/docs/taxonomy.html"><span class="vg-topic-tag">TASKS</span><h3>任务与应用</h3><p>从文本、图像、控制和编辑进入具体任务。</p></a>
       <a class="vg-topic" href="{{ base_url }}/docs/world-action-model.html"><span class="vg-topic-tag">WORLD & ACTION</span><h3>世界与行动</h3><p>探索视频预测、交互和行动决策。</p></a>
       <a class="vg-topic" href="{{ base_url }}/docs/evaluation.html"><span class="vg-topic-tag">EVIDENCE</span><h3>评测与验证</h3><p>区分画面质量、可控性与真实任务效用。</p></a>
+      <a class="vg-topic" href="{{ base_url }}/docs/safety-watermarking-ethics.html"><div><span class="vg-topic-tag">SAFETY</span><h3>安全、来源与伦理</h3><p>区分合成标识、来源凭证和事实核验。</p></div></a>
     </div>
   </section>
 
-  <section class="vg-discover" aria-labelledby="discover-title"><div><p class="vg-label">KEEP EXPLORING</p><h2 id="discover-title">把知识连接起来。</h2><p>沿技术发展的时间线回看脉络，或者找到支持下一次实验的资料。</p></div><div class="vg-discover-links"><a href="{{ base_url }}/docs/timeline.html"><span>发展时间线<small>从早期视频预测到世界模型</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/docs/reading-list.html"><span>论文阅读与练习<small>按主题追踪代表性工作</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/resources/open-models.html"><span>开放模型<small>查找模型与复现入口</small></span><b aria-hidden="true">+</b></a></div></section>
+  <section class="vg-discover" aria-labelledby="discover-title"><div><p class="vg-label">KEEP EXPLORING</p><h2 id="discover-title">把知识连接起来。</h2><p>沿技术发展的时间线回看脉络，或者找到支持下一次实验的资料。</p></div><div class="vg-discover-links"><a href="{{ base_url }}/docs/fundamentals-primer.html"><span>预备课<small>数字视频、编解码与相机直觉</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/docs/hands-on-lab.html"><span>动手实践<small>从参数对照到流匹配小实验</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/docs/generative-models/video-pretraining.html"><span>视频模型预训练<small>看懂一次训练更新</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/assets/forcing-atlas/index.html"><span>Forcing Atlas · 交互原理实验室<small>观察噪声、历史与流式生成</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/assets/token-calculator/index.html"><span>视频 Token 与显存计算器<small>改变尺寸和帧数，估算注意力开销</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/docs/glossary.html"><span>术语与符号速查<small>读到陌生术语时回来查</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/resources/tools-and-ecosystem.html"><span>开源工具与工程生态<small>按数据、推理、训练和评测选择工具</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/docs/timeline.html"><span>发展时间线<small>从早期视频预测到世界模型</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/docs/reading-list.html"><span>论文阅读与练习<small>按主题追踪代表性工作</small></span><b aria-hidden="true">+</b></a><a href="{{ base_url }}/resources/open-models.html"><span>开放模型<small>查找模型与复现入口</small></span><b aria-hidden="true">+</b></a></div></section>
   <div class="vg-note"><span>ABOUT THIS GUIDE</span><p>本手册区分作者报告、方法解释与实际复现。各章资料覆盖时间和动态资源状态，以条目说明为准。<a href="{{ base_url }}/docs/manual-guide.html">了解手册使用方式</a></p></div>
   <details class="vg-readme"><summary>查看完整项目说明、引用与许可</summary><div>{{ page.content }}</div></details>
 </div>

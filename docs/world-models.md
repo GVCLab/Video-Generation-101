@@ -2,6 +2,8 @@
 
 # 世界模型与基于模型的决策
 
+> **3 分钟直觉导读**　红球滚向蓝盒，一段看起来可信的续写并不能回答：“现在推它一下会怎样？”世界模型要保留对未来有用的状态，再预测不同动作的后果。若目标是决定要不要推球，它甚至可以只预测球的位置，不必画得逼真。检验时固定同一起点，比较推向左和推向右，再看用这些预测选动作是否真的更容易完成任务。
+
 介绍潜在状态、随机动力学、动作条件预测和规划的主要方法。
 
 **前置知识：** 状态空间模型、强化学习基础。
@@ -90,7 +92,7 @@ q_\phi(z_t\mid h_t,o_t) &\quad\text{（后验，用于观测校正）}.
 \end{aligned}
 ```
 
-这里的 posterior 在新观测到来时校正 belief，prior 在没有新观测时按动作想象；数学上与随机未来模型共享 variational state-space 接口。ELBO、prior–posterior gap、posterior collapse、aleatoric/epistemic 分账见[变分随机视频生成](generative-models/variational-generation.md)；reward/continue、planner、return 与 model exploitation 仍由本章负责。两种验收不能互相替代。
+这里的 posterior 在新观测到来时校正 belief，prior 在没有新观测时按动作想象；数学上与随机未来模型共享 variational state-space 接口。ELBO、prior–posterior gap、posterior collapse、aleatoric/epistemic 拆分分析见[变分随机视频生成](generative-models/variational-generation.md)；reward/continue、planner、return 与 model exploitation 仍由本章负责。两种验收不能互相替代。
 
 ```mermaid
 flowchart LR
@@ -146,7 +148,7 @@ ViPRA 延续这条思路：预训练时联合预测未来视觉与 motion-centri
 |---|---|---|---|
 | GameNGen [[13]](#ref-13) | action-conditioned diffusion 自回归生成 Doom；用上下文噪声增强训练缓解误差累积 | 单 TPU 超过 20 FPS | 单一游戏；实时画面不等于通用状态正确 |
 | DIAMOND [[14]](#ref-14) | diffusion world model 作为强化学习环境；同时报告 Atari 与 CS:GO | CS:GO 约 10 FPS（RTX 3090）；开源代码与可玩 demo | learned model 中“多跳”错误会被 agent 利用，正是 model exploitation |
-| Oasis [[15]](#ref-15) | Minecraft 风格 action-conditioned video world model；dynamic noising 稳定长 rollout | 项目页报告约 20 FPS | 开放 500M 权重与更大在线 demo 不是同一证据面 |
+| Oasis [[15]](#ref-15) | Minecraft 风格 action-conditioned video world model；dynamic noising 稳定长 rollout | 项目页报告约 20 FPS | 开放 500M 权重与更大在线 demo 不是同一证据来源 |
 | Genie 2 / Genie 3 [[32]](#ref-32) [[33]](#ref-33) | 从提示生成可键鼠控制的世界，官方展示长时一致性与 promptable events | 以机构发布和交互 demo 为主 | 没有同等级公开论文、权重与独立闭环评测，不能按 checkpoint 证据表述 |
 
 GameNGen、DIAMOND 和 Oasis 的意义不只是“会玩游戏”。它们把 **action rate、渲染 FPS、闭环延迟、自由 rollout 稳定性** 暴露为系统变量，也清楚展示了策略可能主动寻找 learned simulator 的漏洞。
@@ -296,7 +298,7 @@ m_{t+1}=\mathrm{Update}\!\left(m_t,o_{t+1},a_t,
 | ViPRA [[21]](#ref-21) | latent action 与 future feature 联合预训练 | ICLR 2026 OpenReview | [Project](https://vipra-project.github.io/) · Code [![GitHub: sroutray/vipra](https://img.shields.io/github/stars/sroutray/vipra?style=social)](https://github.com/sroutray/vipra) | 正式入口：官方会议记录 + code/weights |
 | LPWM | object-particle + latent-action 的相邻变分桥接支线 | [ICLR 2026 Oral](https://openreview.net/forum?id=lTaPtGiUUc) | [Project](https://taldatech.github.io/lpwm-web/) · Code [![GitHub: taldatech/lpwm](https://img.shields.io/github/stars/taldatech/lpwm?style=social)](https://github.com/taldatech/lpwm) | 正式入口：正式会议记录 + code/data/weights；对象化场景与相机运动仍是边界 |
 | DreamZero [[22]](#ref-22) | joint video–action 闭环 policy | arXiv | [Project](https://dreamzero0.github.io/) · Code [![GitHub: dreamzero0/dreamzero](https://img.shields.io/github/stars/dreamzero0/dreamzero?style=social)](https://github.com/dreamzero0/dreamzero) | 预印本入口：论文 + 项目 + 代码 |
-| WorldPack [[23]](#ref-23) | 动态帧压缩与几何检索 | arXiv v3 | 论文入口 | 预印本入口：论文；开放面需逐项核对 |
+| WorldPack [[23]](#ref-23) | 动态帧压缩与几何检索 | arXiv v3 | 论文入口 | 预印本入口：论文；开放范围需逐项核对 |
 | Infinite-World [[24]](#ref-24) | pose-free hierarchical memory | arXiv v2 | [Project](https://rq-wu.github.io/projects/infinite-world/) | 论文/展示：论文 + demo；未见等价完整代码 |
 | ReWorld—long-horizon memory [[25]](#ref-25) | 固定 KV + landmark bank | arXiv v1 | Code [![GitHub: zhifeichen097/ReWorld](https://img.shields.io/github/stars/zhifeichen097/ReWorld?style=social)](https://github.com/zhifeichen097/ReWorld) | 部分发布：inference code，weights 未发布 |
 | ReWorld—reward modeling [[26]](#ref-26) | 多维 embodied reward | arXiv | 论文入口 | 预印本入口：同名不同工作 |

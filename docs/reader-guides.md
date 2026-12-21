@@ -1,10 +1,15 @@
 # 阅读指南
 
+**两个互动入口：** [视频 Token 与显存计算器](../assets/token-calculator/index.html)适合预备课，[Forcing Atlas](../assets/forcing-atlas/index.html)适合学完扩散后探索流式生成。实践可按需补[文本条件](generative-models/text-conditioning.md)、[微调](generative-models/video-finetuning-adaptation.md)、[统一多模态](generative-models/unified-multimodal-video.md)、[工具生态](../resources/tools-and-ecosystem.md)与[安全和伦理](safety-watermarking-ethics.md)。
+
 按使用者的背景与目标组织手册阅读顺序。
 
 **前置知识：** 无。
 
 **使用步骤：** 选择学习目标 → 完成对应的基础和专题阅读 → 使用每条路线的练习检查理解。
+
+> **第一次学视频生成？** 可先读[数字视频与深度学习预备课](fundamentals-primer.md)，从[动手实验](hands-on-lab.md)中选一个对照练习；陌生缩写可查[术语与符号速查表](glossary.md)。
+
 
 本页将仓库内容重组为若干条面向不同目标的阅读路线。它们不是难度排名，也不要求按文件顺序读完；每条路线都以一个可检验的产出结束，再按需要横向进入其他路线。
 
@@ -16,7 +21,7 @@
 |---|---|---:|---|
 | “视频生成到底在做什么，为什么会出错？” | [A. 通识与教学读者](#a) | 1–2 小时 | 解释训练、生成、控制与评测的基本边界 |
 | “我想用它创作内容或评估产品能力。” | [B. 创作者、产品与应用读者](#b) | 半天 | 将需求翻译成任务、测试用例与验收标准 |
-| “我需要选模型、搭建系统或优化推理。” | [C. 工程与系统读者](#c) | 2–4 天 | 区分系统组件，制定可复现实验与部署账本 |
+| “我需要选模型、搭建系统或优化推理。” | [C. 工程与系统读者](#c) | 2–4 天 | 区分系统组件，制定可复现实验与部署清单 |
 | “我需要读论文、找问题、做研究。” | [D. 研究生与研究者](#d) | 1–2 周 | 形成可证伪的研究问题与最小实验计划 |
 | “我关心物理、交互、机器人或世界模型。” | [E. 世界模型与具身智能读者](#e) | 3–5 天 | 判断生成视频何时能支持状态预测与决策 |
 | “我需要把这些内容组织成一次课程或组会。” | [F. 教师与课程组织者](#f) | 1–2 天 | 组合一套由直觉、实践和证据构成的教学单元 |
@@ -89,19 +94,25 @@
 
 **适合谁**：算法工程师、平台工程师、需要选型、复现、部署或优化推理的视频生成开发者。
 
-**核心问题**：系统由哪些正交组件构成？速度、显存、质量和控制能力应该怎样同时记账？
+**核心问题**：系统由哪些正交组件构成？速度、显存、质量和控制能力应该怎样同时记录？
 
 ### 必读顺序
 
 1. [生成模型路线](generative-models.md) —— 建立 `representation / factorization / objective / backbone / deployment` 的分层框架。
 2. [视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md) —— 明确 latent、token、量化、时空预算与真实码率的边界。
 3. [Video DiT 与骨干扩展](generative-models/video-dit-backbones.md) —— 从 token 数量、注意力拓扑、条件融合与并行策略理解瓶颈。
-4. [视频扩散压缩与推理加速综述导航](generative-models/inference-acceleration.md) —— 分开核算 NFE、每次前向、低 bit/访存、缓存复用与硬件执行，再按瓶颈进入[蒸馏](generative-models/inference-acceleration/distillation.md)、[量化](generative-models/inference-acceleration/quantization.md)、[剪枝](generative-models/inference-acceleration/pruning.md)、[稀疏](generative-models/inference-acceleration/sparsity.md)、[缓存](generative-models/inference-acceleration/caching.md)或[系统](generative-models/inference-acceleration/systems.md)综述。
-5. [视频后训练与对齐](generative-models/video-post-training-alignment.md) —— 区分 SFT、偏好优化、强化学习、guidance 与少步蒸馏。
-6. [Test-Time Scaling](generative-models/test-time-scaling.md) —— 统计候选生成、验证、在线优化和外部模型调用的总成本，并检查质量—成本曲线。
-7. [长视频生成](generative-models/long-video-generation.md) —— 区分固定长片、长度外推与开放时域，检查长期状态和资源曲线。
-8. [因果与流式生成](generative-models/causal-streaming-generation.md) —— 如果目标是低首帧延迟、连续生成或中途修改条件。
-9. [开放模型](../resources/open-models.md) → [数据集](../resources/datasets.md) → [评测指南](evaluation.md) —— 据此选择可实际运行的模型，并制定可复现的实验方案。
+4. [视频扩散模型](generative-models/diffusion-models.md) —— 先分清噪声时间与视频帧时间。
+5. [流匹配与一致性模型](generative-models/flow-consistency-models.md) —— 把训练目标、采样更新和少步蒸馏分开。
+6. [视频基础模型预训练](generative-models/video-pretraining.md) —— 走一遍训练更新，再理解数据混合与训练监控。
+7. [视频后训练与对齐](generative-models/video-post-training-alignment.md) —— 区分 SFT、偏好优化、强化学习、guidance 与少步蒸馏。
+8. [视频扩散压缩与推理加速综述导航](generative-models/inference-acceleration.md) —— 分开核算 NFE、每次前向、低 bit/访存、缓存复用与硬件执行，再按瓶颈进入[蒸馏](generative-models/inference-acceleration/distillation.md)、[量化](generative-models/inference-acceleration/quantization.md)、[剪枝](generative-models/inference-acceleration/pruning.md)、[稀疏](generative-models/inference-acceleration/sparsity.md)、[缓存](generative-models/inference-acceleration/caching.md)或[系统](generative-models/inference-acceleration/systems.md)综述。
+9. [视频基础模型系统](foundation-models.md) —— 把编解码、生成器与服务组合起来。
+10. [Test-Time Scaling](generative-models/test-time-scaling.md) —— 统计候选生成、验证、在线优化和外部模型调用的总成本，并检查质量—成本曲线。
+11. [长视频生成](generative-models/long-video-generation.md) —— 区分固定长片、长度外推与开放时域，检查长期状态和资源曲线。
+12. [因果与流式生成](generative-models/causal-streaming-generation.md) —— 如果目标是低首帧延迟、连续生成或中途修改条件。
+13. [开放模型](../resources/open-models.md) → [数据集](../resources/datasets.md) → [评测指南](evaluation.md) —— 据此选择可实际运行的模型，并制定可复现的实验方案。
+
+可选分支：[变分视频生成](generative-models/variational-generation.md)：如果想深入了解同一历史如何对应多个未来，再读这一章。
 
 ### 按需分支
 
@@ -129,7 +140,7 @@
 ### 必读顺序
 
 1. [技术时间线](timeline.md) —— 先理解不同路线如何并行演化，而不是把新模型简单看成替代旧模型。
-2. [论文阅读课程](reading-list.md) 的“先修诊断、共同主干与怎样选主修分支” —— 建立术语、来源类型与能力证据的区分。
+2. [论文阅读课程](reading-list.md) 的“前置知识、共同基础与怎样选主修分支” —— 建立术语、来源类型与能力证据的区分。
 3. [生成模型路线](generative-models.md) 与 [评测指南](evaluation.md) —— 将论文放进统一技术轴，并建立证据判断习惯。
 4. 选定一条**主修分支**和一条**交叉分支**：
    - 表示与压缩： [视频 Tokenizer](generative-models/video-tokenizers.md)
@@ -152,7 +163,7 @@
 
 ### 建议产出与下一跳
 
-输出一张 claim card：`问题 / 方法改变的层 / 对比对象 / 来源类型 / 能力证据 / 失败条件 / 最小复现实验`。如果研究涉及物理、动作或决策，请继续路线 E；如果需要实现原型与量化性能，请回到路线 C。
+输出一张结论卡片：`问题 / 方法改变的层 / 对比对象 / 来源类型 / 能力证据 / 失败条件 / 最小复现实验`。如果研究涉及物理、动作或决策，请继续路线 E；如果需要实现原型与量化性能，请回到路线 C。
 
 ---
 
@@ -166,7 +177,7 @@
 
 ### 必读顺序
 
-1. [零基础入门](getting-started.md) 中“视频模型就是 world model 吗？” —— 先避免概念混淆。
+1. [零基础入门](getting-started.md) 中[“视频生成与世界模型”](getting-started.md#world-model) —— 先避免概念混淆。
 2. [World Model](world-models.md) —— 明确状态、动力学、规划与观测校正；再到 [WAM](world-action-model.md) 比较预测与行动的耦合、级联与联合架构。
 3. [Video Reasoning](video-reasoning.md) —— 分清视频理解、时序推理与生成预测。
 4. [物理一致性](physical-consistency.md) —— 从视觉合理性进入可干预、可测量的物理主张。
@@ -208,8 +219,8 @@
 | 学习者基础 | 主线 | 推荐作业 |
 |---|---|---|
 | 无技术背景 | A 路线 | 解释一个生成案例及其局限 |
-| 有编程基础 | C 路线前四篇 | 编写系统 manifest 或复现实验账本 |
-| 研究生 | D 路线 | 提交 claim card 与最小反证实验 |
+| 有编程基础 | C 路线前四篇 | 编写系统 manifest 或复现实验记录 |
+| 研究生 | D 路线 | 提交结论卡片与最小反证实验 |
 | 具身/机器人方向 | E 路线 | 设计 action-conditioned 闭环评测 |
 
 ### 建议产出与下一跳
@@ -223,7 +234,7 @@
 1. **先任务，后模型名**：先说清输入、输出、约束和成功条件，再讨论模型。
 2. **先主线，后专题**：没有表示、时间与评测的共同语言时，直接追前沿专题容易误读结论。
 3. **先证据，后判断**：区分论文结果、官方声明、预印本与个人复现。
-4. **用产出检查阅读是否完成**：能复述不等于能应用；至少留下任务卡、系统 manifest、claim card 或评测协议之一。
+4. **用产出检查阅读是否完成**：能复述不等于能应用；至少留下任务卡、系统 manifest、结论卡片或评测协议之一。
 5. **允许跳读，但要写下跳过的前提**：例如未读 tokenizer 细节时，不对“压缩率”或“码率”作强结论。
 
 ## 2. 从一条路线迁移到另一条路线
@@ -232,7 +243,7 @@
 |---|---|---|
 | A 通识 | 评估产品 | A 的评测导言 → B 的任务卡 |
 | B 应用 | 搭建原型 | B 的任务专章 → C 的生成模型路线与开放模型 |
-| C 工程 | 提出新方法 | C 的系统 manifest → D 的论文阅读课程与 claim card |
+| C 工程 | 提出新方法 | C 的系统 manifest → D 的论文阅读课程与结论卡片 |
 | D 研究 | 做可运行验证 | D 的最小实验 → C 的数据、模型与评测协议 |
 | E 世界模型 | 研究或部署闭环系统 | E 的闭环图 → D 的证据设计或 C 的系统实现 |
 | F 教学 | 为不同学生分层 | 依据学生背景分别指向 A、C、D 或 E |

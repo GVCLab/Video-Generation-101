@@ -8,13 +8,18 @@
 
 这不是按年份堆论文的 awesome list，而是一门可以执行、留痕和被证伪的路线式课程。目标不是“读过多少篇”，而是最终能回答四个问题：模型表示了什么、怎样沿时间生成、证据真正支持什么、下一次实验怎样推翻自己的判断。
 
+<details markdown="1">
+<summary><strong>展开：资料核验日期与全库专题索引</strong></summary>
+
 本页证据冻结于 **2026-08-30（Asia/Shanghai）**，长视频与推理基础设施专题补充核验于 **2026-09-02**。检索式、纳入排除、正式发表状态和关键断言见[阅读路线研究日志](../sources/research_20260830_reading_routes.md)，新增结构性技术轴的选择依据见[缺口审计](../sources/research_20260830_missing_subfields_integration.md)、[长视频研究日志](../sources/research_20260902_long_video_generation.md)、[视频扩散基础设施研究记录](../sources/research_20260902_video_diffusion_infrastructure.md)、[Video DiT / backbone 研究日志](../sources/research_20260830_video_dit_backbones.md)、[多视角/4D 研究日志](../sources/research_20260830_multiview_4d_generation.md)与[退化修复研究日志](../sources/research_20260830_video_restoration.md)。完整书目信息与仓库索引仍见[引用与代码索引](bibliography.md)；专题细节分别见[生成模型](generative-models.md)、[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)、[Video DiT 与骨干扩展](generative-models/video-dit-backbones.md)、[视频扩散压缩与推理加速](generative-models/inference-acceleration.md)、[长视频生成](generative-models/long-video-generation.md)、[视频后训练与对齐](generative-models/video-post-training-alignment.md)、[因果流式生成](generative-models/causal-streaming-generation.md)、[原生音视频](tasks/native-audio-video-generation.md)、[开放集视频个性化](tasks/personalized-video-generation.md)、[细粒度可控生成](tasks/controllable-video-generation.md)、[多视角/4D 生成](tasks/multiview-4d-generation.md)、[视频退化修复](tasks/video-restoration.md)、[评测](evaluation.md)、[World Model](world-models.md)与 [JEPA](jepa.md)。
+
+</details>
 
 <a id="0"></a>
 
 ## 1. 阅读方法与资料类型
 
-可以先读共同主干，再选择一条主修分支和一条交叉分支；已有基础的读者也可从目标任务进入，并按需补读。建议主干用 4 个半天，每条分支用 3–5 个半天；每次整理一张 claim card、一份最小实验记录和一个“当前仍不知道什么”的列表。
+可以先读共同主干，再选择一条主修分支和一条交叉分支；已有基础的读者也可从目标任务进入，并按需补读。建议主干用 4 个半天，每条分支用 3–5 个半天；每次整理一张结论卡片、一份最小实验记录和一个“当前仍不知道什么”的列表。
 
 本页对论文状态使用固定标签：
 
@@ -27,7 +32,7 @@
 | **官方发布** | 官方 system card、项目页、模型卡或仓库；不是论文 | “提供方声明/发布” | 当作论文机制证据或开放 checkpoint 证明 |
 | **课程综合** | 本页设计的路线、实验或判断规则 | “本课程要求” | 冒充论文结论 |
 
-代码、权重和数据是 发布内容，不是证据等级。预印本可以有完整工件，正式论文也可能没有可运行代码。
+代码、权重和数据是发布内容，不是证据等级。预印本可以有完整的公开材料，正式论文也可能没有可运行代码。
 
 ## 2. 前置知识
 
@@ -59,7 +64,7 @@
 | 怎样减少网络调用，同时避免奖励投机与多样性坍缩？ | B 少步/后训练 | A 因果/流式 |
 | 声音是否与画面共同生成，而不是事后配音？ | C 原生音视频 | B 后训练 |
 | 好看的 rollout 何时才对决策有用？ | D World Action/JEPA | A 因果/流式 |
-| 怎样精确指定相机、对象轨迹、姿态或几何，同时避免控制串扰？ | E 细粒度可控生成 | B 后训练或 A 因果/流式 |
+| 怎样精确指定相机、对象轨迹、姿态或几何，同时避免控制信号相互干扰？ | E 细粒度可控生成 | B 后训练或 A 因果/流式 |
 | 怎样从模糊、噪声、低分辨率或压缩观测恢复同一段视频，又不把生成细节冒充证据？ | F 视频退化修复 | A 因果/流式或 B 后训练 |
 | 怎样让同一动态场景在多个相机与多个时间都一致，并输出可查询状态？ | G 多视角/4D | E 细粒度控制或 A 因果/流式 |
 | 怎样让测试时未见主体在新场景、动作与多主体组合中保持身份，又不复制参考或冻结运动？ | H 开放集视频个性化 | E 细粒度控制或 G 多视角/4D |
@@ -84,17 +89,17 @@
 
 ### 视频表示专题
 
-主干第 2、6 篇建立离散 token 与视频 token 建模入口；下面三篇分别补齐连续兼容表示、真实 bitstream 和自适应预算。它们仍属于所有八条任务分支共享的 representation 层。详细机制、更多里程碑和统一记账口径见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。
+主干第 2、6 篇建立离散 token 与视频 token 建模入口；下面三篇分别补齐连续兼容表示、真实 bitstream 和自适应预算。它们仍属于所有八条任务分支共享的 representation 层。详细机制、更多里程碑和统一统计标准见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。
 
 | 表示问题 | 论文 | 阅读时必须核对 | 来源类型 |
 |---|---|---|---|
 | 连续 video latent 怎样接入既有生成器 | [CV-VAE](https://proceedings.neurips.cc/paper_files/paper/2024/hash/1787533e171dcc8549cc2eb5a4840eec-Abstract-Conference.html) | “兼容”是训练约束与特定 checkpoint 协议，不是任意 VAE 可无损互换 | **正式发表，NeurIPS 2024** |
-| 离散 token 何时成为实际码流 | [Image and Video Tokenization with Binary Spherical Quantization](https://proceedings.iclr.cc/paper_files/paper/2025/hash/e25198b6a75f74277ee3a2bd4165d9ef-Abstract-Conference.html) | 该论文通过先验、概率模型与算术编码生成实际码流；其他可解码的固定长度位流也可报告实测 bpp | **正式发表，ICLR 2025** |
+| 离散 token 何时成为实际码流 | [Image and Video Tokenization with Binary Spherical Quantization](https://proceedings.iclr.cc/paper_files/paper/2025/hash/e25198b6a75f74277ee3a2bd4165d9ef-Abstract-Conference.html) | 该论文通过先验、概率模型与算术编码生成实际码流；其他可解码的固定长度码流也可报告实测 bpp | **正式发表，ICLR 2025** |
 | 固定网格怎样变成内容自适应预算 | [InfoTok](https://proceedings.iclr.cc/paper_files/paper/2026/hash/432f048a844654ba981953491e6dc80e-Abstract-Conference.html) | token 节省要连同 router、变长 batching、最坏长度和下游质量报告 | **正式发表，ICLR 2026** |
 
 ### 随机未来与部署分布专题
 
-这组阅读解决一个经常被 tokenizer 和 diffusion 掩盖的问题：同一真实历史存在多个合理未来时，训练 posterior 可以看真实未来，部署 prior 不能。完整数学、2015–2026 谱系与 潜变量对照实验 见[变分随机视频生成](generative-models/variational-generation.md)。
+这组阅读解决一个经常被 tokenizer 和 diffusion 掩盖的问题：同一真实历史存在多个合理未来时，训练 posterior 可以看真实未来，部署 prior 不能。完整数学、2015–2026 谱系与潜变量对照实验见[变分随机视频生成](generative-models/variational-generation.md)。
 
 | 阶段 | 论文 | 带着什么问题读 | 来源类型 |
 |---|---|---|---|
@@ -111,7 +116,7 @@
 
 ### 骨干网络专题
 
-这组阅读不要求背模型名，而是用同一张账回答：latent/patch 后有多少 token、谁能读取谁、条件在哪里融合、位置怎样编码、每步激活多少参数、算法 FLOPs 怎样落到 kernel/通信和端到端 NFE。完整公式、精读与 骨干结构对照实验/固定检查点执行对照实验 见[Video DiT 与骨干扩展](generative-models/video-dit-backbones.md)。
+这组阅读不要求背模型名，而是用同一张账回答：latent/patch 后有多少 token、谁能读取谁、条件在哪里融合、位置怎样编码、每步激活多少参数、算法 FLOPs 怎样落到 kernel/通信和端到端 NFE。完整公式、精读与骨干结构对照实验/固定检查点执行对照实验见[Video DiT 与骨干扩展](generative-models/video-dit-backbones.md)。
 
 | 阶段 | 一手论文/发布 | 带着什么问题读 | 来源类型 |
 |---|---|---|---|
@@ -151,7 +156,7 @@
 
 ### 最小复现与反证任务
 
-用 合成分叉方块数据示例：64×64、8 帧历史、24 帧未来；同一 prefix 的重复未来共享前缀，可见 cue 为 cyan/amber/violet 时，left/right/stop 真概率分别为 0.6/0.3/0.1、0.2/0.7/0.1、0.1/0.2/0.7：
+用合成分叉方块数据示例：64×64、8 帧历史、24 帧未来；同一 prefix 的重复未来共享前缀，可见 cue 为 cyan/amber/violet 时，left/right/stop 真概率分别为 0.6/0.3/0.1、0.2/0.7/0.1、0.1/0.2/0.7：
 
 1. 对齐专章 fork：A 为无 latent 的 MSE/deterministic predictor，B 为 posterior + fixed Gaussian prior，C 为 history-conditioned learned prior，D 为 global + per-step hierarchy；Q 只作 posterior-assisted oracle，不进入部署排名。模型可以很小，但数据划分、decoder、预算和随机种子必须固定；C–B 只能解释为整系统优化/归纳偏置差异，不能单独证明 learned prior 的表达能力必要性。
 2. 每个历史固定 64 个样本，同报 single、sample-average、best-of-64、event Brier/NLL/ECE、rare-mode recall、spurious-mode rate 与 posterior oracle；观察 MSE 是否用模糊平均换取更低误差，也检查 best-of-64 是否靠撒网改善。
@@ -303,7 +308,7 @@
 
 **反证条件：** 若音频只追随已经固定的视频、交换音频条件不改变视觉时序，或只展示带声样例却没有联合机制证据，就降级为 staged/video-to-audio，而不是 native joint AV。
 
-**建议输出：** 一张 AV factorization 图、一份时间戳误差表和一张 release-surface 表。不能用“有同步声音”替代架构与干预测试。
+**建议输出：** 一张 AV factorization 图、一份时间戳误差表和一份发布清单。不能用“有同步声音”替代架构与干预测试。
 
 <a id="7-dworld-action-model-jepa"></a>
 
@@ -344,7 +349,7 @@
 
 1. 对同一初始 observation 配对至少两个相反 action，检查 predicted next state/latent 是否显著分开；再做 action shuffle 负对照。
 2. 比较 pixel predictor 与 latent predictor 的一步误差、多步误差、state readout 和固定预算 CEM/MPC 成功率。
-3. JEPA 路线必须审计 target 是否泄漏、embedding 是否 collapse、decoder 是否只是后接可视化模块；把 V-JEPA encoder 与 V-JEPA 2-AC predictor 分开记账。
+3. JEPA 路线必须审计 target 是否泄漏、embedding 是否 collapse、decoder 是否只是后接可视化模块；把 V-JEPA encoder 与 V-JEPA 2-AC predictor 分开记录。
 4. 部署时只执行规划序列第一步并读取真实新 observation；与 open-loop 全序列执行比较失败率。
 5. 记录 model exploitation：如果 agent 在 learned simulator 得高分却在真实/原始环境失败，保存轨迹而不是删掉异常值。
 
@@ -364,14 +369,14 @@
 
 **入口依赖：** 能区分像素、相机、世界和人体坐标；知道 camera extrinsics/intrinsics、2D/3D trajectory、pose、depth、flow 与 mask 分别携带什么，也能解释这些视觉条件为何不自动成为环境 action。
 
-**为什么读：** “可控”不是一个总分。相机可能准确而对象漂移，对象轨迹可能准确而背景被拖动，姿态可能吻合而身份丢失；同一控制器还可能在遮挡、出画再入画或多条件冲突时失效。真正的技术路线要同时写清控制信号、坐标系、时间采样、注入位置、基础模型是否冻结，以及条件遵循与非目标保持怎样分账。
+**为什么读：** “可控”不是一个总分。相机可能准确而对象漂移，对象轨迹可能准确而背景被拖动，姿态可能吻合而身份丢失；同一控制器还可能在遮挡、出画再入画或多条件冲突时失效。真正的技术路线要同时写清控制信号、坐标系、时间采样、注入位置、基础模型是否冻结，以及条件遵循与非目标保持怎样分别统计。
 
 ### 阅读顺序
 
 | 阶段 | 论文 | 在路线中的作用 | 来源类型 |
 |---|---|---|---|
 | 组合条件接口 | [VideoComposer](https://proceedings.neurips.cc/paper_files/paper/2023/hash/180f6184a3458fa19c28c5483bc61877-Abstract-Conference.html) | 把文字、空间序列、运动向量与多类条件放入统一时空编码接口 | **正式发表** |
-| 相机/对象解耦 | [MotionCtrl](https://wzhouxiff.github.io/projects/MotionCtrl/) | 用 camera poses 与 object trajectories 分开控制两类运动，并展示多底座适配 | **SIGGRAPH 2024 正式论文；项目页含工件** |
+| 相机/对象解耦 | [MotionCtrl](https://wzhouxiff.github.io/projects/MotionCtrl/) | 用 camera poses 与 object trajectories 分开控制两类运动，并展示多底座适配 | **SIGGRAPH 2024 正式论文；项目页附有相关材料** |
 | DiT 轨迹注入 | [Tora](https://openaccess.thecvf.com/content/CVPR2025/html/Zhang_Tora_Trajectory-oriented_Diffusion_Transformer_for_Video_Generation_CVPR_2025_paper.html) | 把轨迹压成多层时空 motion patches，再注入 DiT blocks | **正式发表** |
 | 稀疏/稠密 motion prompt | [Motion Prompting](https://openaccess.thecvf.com/content/CVPR2025/html/Geng_Motion_Prompting_Controlling_Video_Generation_with_Motion_Trajectories_CVPR_2025_paper.html) | 用任意数量、稀疏度和对象/全局范围的轨迹统一表示运动请求 | **正式发表** |
 | 3D cache 与精确相机 | [GEN3C](https://openaccess.thecvf.com/content/CVPR2025/html/Ren_GEN3C_3D-Informed_World-Consistent_Video_Generation_with_Precise_Camera_Control_CVPR_2025_paper.html) | 将深度/历史形成的点云 cache 按目标相机渲染后再条件生成 | **正式发表** |
@@ -395,7 +400,7 @@
 
 1. 对每组运行 `无控制 / 正常控制 / 时间反转 / 空间平移 / 强度缩放`，确认输出差异确由条件而非随机 seed 造成。
 2. 同时报 camera pose/trajectory error、对象跟踪误差、身份与背景保持、遮挡恢复、出画再入画、多样性和端到端延迟；评估器失败样例单独人工复核。
-3. 构造相机与对象轨迹冲突、pose 与 depth 冲突、两对象交叉遮挡三类压力测试，记录系统优先级和第一处串扰帧。
+3. 构造相机与对象轨迹冲突、pose 与 depth 冲突、两对象交叉遮挡三类压力测试，记录系统优先级和第一处出现相互干扰的帧。
 4. 若有 adapter，分别在原多步底座与蒸馏 student 上测试；不允许把底座加速后的画质下降归因给 controller，也不能把 controller 失准藏在平均质量分里。
 5. 若声称 online/interactive，在 25%、50%、75% 时刻修改控制量，报告 TTFF、响应延迟、deadline miss、旧状态保持与修订窗口。
 
@@ -445,7 +450,7 @@
 
 **反证条件：** 只在 bicubic 上领先、换 codec/相机后排名翻转、锐利输出无法重退化回观测、多 seed 改写文字/身份、时间指标恶化，或速度数字省略 VAE/I/O 时，都要降级“真实、忠实、稳定或实时”的主张。
 
-**建议输出：** 一份版本化 degradation manifest、一张四轴指标表、一组 hallucination counterexamples、一条长视频 drift 曲线和完整 latency breakdown。详细机制、里程碑与 退化恢复对照实验 协议见[视频退化修复专章](tasks/video-restoration.md)。
+**建议输出：** 一份版本化 degradation manifest、一张四轴指标表、一组 hallucination counterexamples、一条长视频 drift 曲线和完整 latency breakdown。详细机制、里程碑与退化恢复对照实验协议见[视频退化修复专章](tasks/video-restoration.md)。
 
 <a id="10-g-4d"></a>
 
@@ -489,7 +494,7 @@
 
 **反证条件：** 相机路径准确但同刻视图冲突、显式状态只提高训练视图 PSNR、静态 3D reward 通过冻结运动变高、不可见背面换 seed 完全改写却不报告不确定性，或“实时”只指优化后的 renderer 时，都要降低 4D、一致、重建或实时主张。
 
-**建议输出：** 一张 camera × time coverage 图、一份 query manifest、六门证据表、三类区域 mask、相机 loop-closure 视频和构建/查询成本分解。完整机制与 视角与时间网格实验 见[多视角与 4D 专章](tasks/multiview-4d-generation.md)。
+**建议输出：** 一张 camera × time coverage 图、一份 query manifest、六门证据表、三类区域 mask、相机 loop-closure 视频和构建/查询成本分解。完整机制与视角与时间网格实验见[多视角与 4D 专章](tasks/multiview-4d-generation.md)。
 
 <a id="11-h"></a>
 

@@ -44,7 +44,7 @@
 
 ## 2. 能力分类
 
-VBench 将早期生成质量拆成视觉质量、时间一致和条件一致等维度 [[2]](#ref-2)；VBench-2.0 又把 Human Fidelity、Controllability、Creativity、Physics 与 Commonsense 作为更深的 intrinsic faithfulness 维度 [[3]](#ref-3)。UniVBench 则从统一模型的任务表面归纳理解、生成、编辑和重建四类操作 [[4]](#ref-4)。三者观察角度不同：前两者偏向输出属性，后者偏向任务接口。本页不直接照搬任一 benchmark，而将可跨任务复用的行为整理成 C1–C9。
+VBench 将早期生成质量拆成视觉质量、时间一致和条件一致等维度 [[2]](#ref-2)；VBench-2.0 又把 Human Fidelity、Controllability、Creativity、Physics 与 Commonsense 作为更深的 intrinsic faithfulness 维度 [[3]](#ref-3)。UniVBench 则从统一模型的任务形态归纳理解、生成、编辑和重建四类操作 [[4]](#ref-4)。三者观察角度不同：前两者偏向输出属性，后者偏向任务接口。本页不直接照搬任一 benchmark，而将可跨任务复用的行为整理成 C1–C9。
 
 ### 2.1 基础生成能力
 
@@ -61,7 +61,7 @@ T2V-CompBench 对组合条件的细分说明，名词命中与正确绑定不是
 | 编号 | 能力族 | 核心子能力 | 最低可接受证据 | 不能直接推出 |
 |---|---|---|---|---|
 | <a id="capability-c4"></a>**C4** | **空间、几何与多视角一致性** | 深度、遮挡、拓扑、相机运动、同刻多视角、可渲染 3D/4D 状态 | 固定时间变相机、固定相机变时间；新视角和重投影；遮挡与 loop closure | 文本中的“左/右”正确就代表 3D 正确 |
-| <a id="capability-c5"></a>**C5** | **控制、编辑与个性化** | 文本可控、相机/轨迹/姿态/深度控制、局部与全局编辑、身份绑定、非目标内容保持 | 逐个加入、删除和冲突条件；同时测目标成功与非目标守恒 | UI 接受输入就代表模型使用了条件 |
+| <a id="capability-c5"></a>**C5** | **控制、编辑与个性化** | 文本可控、相机/轨迹/姿态/深度控制、局部与全局编辑、身份绑定、非目标内容保持 | 逐个加入、删除和冲突条件；同时测目标成功与非目标内容保持不变 | UI 接受输入就代表模型使用了条件 |
 | <a id="capability-c6"></a>**C6** | **多模态音视频协同** | 文本—视频、文本—音频与音频—视频语义一致，事件同步、口型同步、声源/说话人绑定、跨镜头声音状态 | 单模态干预；事件级时间偏移；身份与声源绑定；静音、缺失模态和长时测试 | “输出有声音”就代表原生联合生成 |
 
 SV4D 2.0 表明多视角与时间一致需要联合的 view–time 验证，而不能被一条相机路径替代 [[6]](#ref-6)。VABench 则把同步音视频进一步拆为跨模态语义、事件同步、口型与立体声等维度 [[7]](#ref-7)。对应任务与方法见[细粒度可控生成](tasks/controllable-video-generation.md)、[视频编辑](tasks/video-to-video.md)、[个性化视频](tasks/personalized-video-generation.md)、[多视角与 4D](tasks/multiview-4d-generation.md)和[原生音视频](tasks/native-audio-video-generation.md)。
@@ -80,12 +80,12 @@ SV4D 2.0 表明多视角与时间一致需要联合的 view–time 验证，而�
 
 ## 3. 任务与能力的对应关系
 
-| 任务表面 | 通常调用的能力 | 仍需单独声明的规格 |
+| 任务形态 | 通常调用的能力 | 仍需单独声明的规格 |
 |---|---|---|
 | T2V | [C1](#capability-c1) · [C2](#capability-c2) · [C3](#capability-c3) · [C7](#capability-c7)；复杂控制还需 [C5](#capability-c5) | 条件来源、seed、时长、拒绝与重试 |
 | I2V | [C1](#capability-c1) · [C2](#capability-c2) · [C3](#capability-c3) · [C5](#capability-c5) · [C7](#capability-c7) | 锚点时刻、参考保持、运动自由度与多未来 |
 | 视频编辑 / 个性化 | [C2](#capability-c2) · [C3](#capability-c3) · [C5](#capability-c5) | 哪些内容必须改变，哪些必须保持 |
-| 多镜头故事 | [C1](#capability-c1) · [C2](#capability-c2) · [C3](#capability-c3) · [C4](#capability-c4) · [C5](#capability-c5) · [C7](#capability-c7) | 镜头计划、实体账本、不可逆事件和回滚 |
+| 多镜头故事 | [C1](#capability-c1) · [C2](#capability-c2) · [C3](#capability-c3) · [C4](#capability-c4) · [C5](#capability-c5) · [C7](#capability-c7) | 镜头计划、实体记录表、不可逆事件和回滚 |
 | 原生音视频 | [C1](#capability-c1) · [C2](#capability-c2) · [C3](#capability-c3) · [C6](#capability-c6) · [C7](#capability-c7) | 两个模态是否联合采样，还是后配音 |
 | 多视角 / 4D | [C1](#capability-c1) · [C3](#capability-c3) · [C4](#capability-c4) | camera–time 网格、输出是像素还是可查询状态 |
 | Video Reasoning | [C2](#capability-c2) · [C3](#capability-c3) · [C7](#capability-c7) · [C8](#capability-c8) | 答案、过程、预算和外部工具 |
@@ -146,7 +146,7 @@ VideoDPO 用多维偏好构造视频生成的 DPO 训练 [[13]](#ref-13)；Video
 | 一项能力声明需要什么指标和证据？ | [能力—评测矩阵](evaluation.md#capability-evaluation-matrix) |
 | 物理、推理和动作闭环怎样逐级验证？ | [物理一致性](physical-consistency.md) · [Video Reasoning](video-reasoning.md) · [World Model](world-models.md) |
 
-建议每篇模型或产品报告都附一张最小 claim card：
+建议每篇模型或产品报告都附一张最小结论卡片：
 
 ```text
 能力族 C? → 任务定义 → base / post-trained / system

@@ -247,7 +247,7 @@ WorldModelBench 主要位于视觉与物理诊断层 [[32]](#ref-32)；Genie 推
 
 ### 6.1 Claim–task–metric 对齐
 
-评测前应先写 model claim card：模型面向 T2V、I2V、multi-shot/story、编辑、个性化、长视频、联合音频、Video Reasoning，还是 action-conditioned World Model；每项声明需要明确成功条件、失败代价和证据等级。下表列出代表性任务路由，而非穷尽所有子任务。“能力主张”中的编号均反链[基础模型能力地图](foundation-model-capabilities.md#capability-cross-table-index)；它们决定需要验证什么，不代表某个 benchmark 已经充分覆盖该能力。
+评测前应先写模型结论记录：模型面向 T2V、I2V、multi-shot/story、编辑、个性化、长视频、联合音频、Video Reasoning，还是 action-conditioned World Model；每项声明需要明确成功条件、失败代价和证据等级。下表列出代表性任务路由，而非穷尽所有子任务。“能力主张”中的编号均反链[基础模型能力地图](foundation-model-capabilities.md#capability-cross-table-index)；它们决定需要验证什么，不代表某个 benchmark 已经充分覆盖该能力。
 
 | 任务 | 能力主张 | 最低评测单位 | 必须分开的结果 |
 |---|---|---|---|

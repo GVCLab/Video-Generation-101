@@ -14,12 +14,12 @@
 读完本章，应当能够：
 
 1. 用“参考是否占输出时间轴”和“是否存在待编辑源视频”区分个性化、I2V、V2V、角色动画与跨镜头一致性；
-2. 写出多参考、多主体、可选动作/相机/时间窗和适配预算都不含糊的 张量规格；
+2. 写出多参考、多主体、可选动作/相机/时间窗和适配预算都不含糊的张量规格；
 3. 解释每主体微调、共享 subject encoder、冻结 reference token、身份—运动模块组合、reward/post-training 和多镜头记忆六类路线；
 4. 判断 `open-set`、`tuning-free`、`zero-shot`、`open weights` 为什么不是同义词；
 5. 用交换参考、空槽、遮挡后重现、背景/姿态扰动和多主体相似矩阵证伪“身份保持”；
 6. 把身份、动作、文本、运动、绑定、泄漏、底座能力和系统成本画成 Pareto，而不是只报一个 CLIP/DINO/FaceSim；
-7. 按“首次公开 / 正式发表 / 工件状态”阅读 2022–2026 的里程碑，并识别作者结论与表格不一致之处。
+7. 按“首次公开 / 正式发表 / 相关材料的发布状态”阅读 2022–2026 的里程碑，并识别作者结论与表格不一致之处。
 
 ## 1. 任务定义
 
@@ -118,7 +118,7 @@ q_n
 
 **图 1：成功不是“参考图像素更像”。** 参考集位于输出时间轴之外；`TUNE / ADAPTER / IN-CONTEXT / BIND` 是可组合或替代的路线。成功视频必须同时保留人物、狗和玩具，又产生新姿态、新动作和新背景。下方四个红框是必须主动构造的反例：`BLEND` 把多个身份融合，`DROP` 丢掉一个槽，`COPY` 复刻参考姿态/背景，`FREEZE` 用几乎静止的视频换取高相似度。生成提示、两轮定向修正、尺寸、SHA-256 与灰度验收见[研究日志](../../sources/research_20260830_personalized_video_generation.md#9-teaching-visual-record)。
 
-**顺序化文字替代：** 三组参考先分别形成主体槽；模型从逐主体调优、共享适配器、上下文参考 token 或显式绑定路线生成新视频；输出必须分别通过身份、运动、prompt、主体—角色绑定和参考泄漏检查；任何身份融合、主体缺失、参考复制或静态冻结都判为失败，不能用其他平均分抵消。
+**图示流程说明：** 三组参考先分别形成主体槽；模型从逐主体调优、共享适配器、上下文参考 token 或显式绑定路线生成新视频；输出必须分别通过身份、运动、prompt、主体—角色绑定和参考泄漏检查；任何身份融合、主体缺失、参考复制或静态冻结都判为失败，不能用其他平均分抵消。
 
 ## 4. 目标之间的权衡
 
@@ -187,7 +187,7 @@ VideoBooth 是重要的 feed-forward 图像提示路线：CLIP 图像 embedding 
 
 ### 5.3 路线 C：冻结或 in-context reference token
 
-Video Alchemist 在 DiT 内增加独立 personalization cross-attention，把每张参考图与对应实体词融合，并以 image-index embedding 区分参考 [[14]](#ref-14)。Movie Weaver 则在文本中写入 `[R1]`、`[R2]` anchored tokens，再给每组图像 token 加 concept embedding，显式补上 cross-attention 对 reference order 不敏感的问题 [[15]](#ref-15)。MAGREF 用 masked guidance 与 subject disentanglement 处理任意参考形态，并发布了部分推理工件 [[24]](#ref-24)。
+Video Alchemist 在 DiT 内增加独立 personalization cross-attention，把每张参考图与对应实体词融合，并以 image-index embedding 区分参考 [[14]](#ref-14)。Movie Weaver 则在文本中写入 `[R1]`、`[R2]` anchored tokens，再给每组图像 token 加 concept embedding，显式补上 cross-attention 对 reference order 不敏感的问题 [[15]](#ref-15)。MAGREF 用 masked guidance 与 subject disentanglement 处理任意参考形态，并发布了部分推理相关材料 [[24]](#ref-24)。
 
 `tuning-free` 只表示新主体推理时不训练，不表示：
 
@@ -240,10 +240,10 @@ Gloria 用紧凑 content anchors 维护长视频角色，从训练内外片段�
 | 2022 / 预印本 | Textual Inversion [[1]](#ref-1) | 一个 token 表示新图像概念 | 视频运动、时序与角色绑定 |
 | 2022 / CVPR 2023 | DreamBooth [[2]](#ref-2) | 少样本主体微调 + prior preservation | 每主体成本、参考过拟合 |
 | 2023 / ICLR 2024 | AnimateDiff [[3]](#ref-3) | 个性化图像模型可接通用 motion module | 运动多样性与模块冲突 |
-| 2023-11 / 预印本 | VideoDreamer [[4]](#ref-4) | 语言—视频基础模型上的单/多主体定制 | 正式发表与代码工件 |
+| 2023-11 / 预印本 | VideoDreamer [[4]](#ref-4) | 语言—视频基础模型上的单/多主体定制 | 正式发表与代码相关材料 |
 | 2023-12 / CVPR 2024 | VideoBooth [[6]](#ref-6) | 无个案微调的 coarse-to-fine image prompt video | binding、泄漏与开放集拆分 |
 | 2023-12 / CVPR 2024 | DreamVideo [[5]](#ref-5) | identity 与 motion adapter 可组合 | per-concept 训练与长视频 |
-| 2024-01 / TMM 2026 | CustomVideo [[7]](#ref-7) | 共现图 + mask + attention 的多主体定制 | 正式版本较晚、工件与开放集 |
+| 2024-01 / TMM 2026 | CustomVideo [[7]](#ref-7) | 共现图 + mask + attention 的多主体定制 | 正式版本较晚、相关材料与开放集 |
 | 2024-05 / ACM MM 2024 | DisenStudio [[8]](#ref-8) | 空间解耦 attention 与多主体动作保持 | 任意主体与免调优 |
 | 2024-02 / ECCV 2024 Workshops | Magic-Me [[9]](#ref-9) | 人类 identity token + 视频/脸/瓦片 refinement | 人脸域、适配成本、数据开放 |
 | 2024-11 / CVPR 2025 | ConsisID [[13]](#ref-13) | DiT 的频率/层级身份注入，不做每人微调 | 单人脸、指标冲突、底座污染 |
@@ -383,7 +383,7 @@ $\Delta_{\mathrm{bind}}\gt0$ 仍不够：还要验证 $\pi_t$ 随时间稳定、
 
 ## 9. 评测方法
 
-| 账本 | 推荐单位 | 最少报告 | 不能替代 |
+| 记录表 | 推荐单位 | 最少报告 | 不能替代 |
 |---|---|---|---|
 | Presence | subject × expected frame | recall、missing-as-zero、track coverage | identity fidelity |
 | Identity | subject crop × frame | median、worst decile、置信区间、real-video calibration | 动作/文本正确 |
@@ -484,15 +484,15 @@ VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份
 - 原始 references、masks、许可和 split manifest；
 - 原 prompt、改写 prompt、slot mapping、seed 和全部失败视频；
 - 逐帧 detection/track、完整 $S_{n,m,t}$、assignment 和置信区间；
-- identity、attribute、action、motion、leakage、base-retention 的分账结果；
+- identity、attribute、action、motion、leakage、base-retention 的分项结果；
 - adaptation state、参数量、训练/推理 time、峰值 VRAM、磁盘和删除日志；
 - evaluator 版本、训练重叠风险、人评问卷与匿名原始投票。
 
 ## 11. 数据与公开实现
 
-截至冻结日：Magic-Me 有官方训练/推理代码但无训练数据；Video Alchemist 公开 MSRVTT-Personalization 评测工件而未公开模型代码/权重；PersonalVideo、AlcheMinT 和 PoCo 的作者仓库仍是不同程度的占位；Movie Weaver 未链接官方代码/权重/数据；MAGREF 公开部分推理代码与 checkpoint，但高分辨率/14B/训练代码仍在计划中；OpenS2V-Nexus 公开评测代码、结果视频和数据子集 [[9]](#ref-9), [[14]](#ref-14), [[17]](#ref-17), [[15]](#ref-15), [[24]](#ref-24), [[25]](#ref-25), [[23]](#ref-23), [[35]](#ref-35)。
+截至冻结日：Magic-Me 有官方训练/推理代码但无训练数据；Video Alchemist 公开 MSRVTT-Personalization 评测相关材料而未公开模型代码/权重；PersonalVideo、AlcheMinT 和 PoCo 的作者仓库仍是不同程度的占位；Movie Weaver 未链接官方代码/权重/数据；MAGREF 公开部分推理代码与 checkpoint，但高分辨率/14B/训练代码仍在计划中；OpenS2V-Nexus 公开评测代码、结果视频和数据子集 [[9]](#ref-9), [[14]](#ref-14), [[17]](#ref-17), [[15]](#ref-15), [[24]](#ref-24), [[25]](#ref-25), [[23]](#ref-23), [[35]](#ref-35)。
 
-复现实验必须把 发布内容 分开：
+复现实验必须把发布内容分开：
 
 - paper/project page；
 - inference code；
@@ -517,7 +517,7 @@ VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份
 | 发布 | impersonation 风险、人工复核、watermark/content credential、分发范围 |
 | 撤回 | 原图、缓存、embedding、适配权重、索引和派生样本的可验证删除 |
 
-不能把“生成质量高”当作授权。数字人特有的音频、口型、声音克隆和人类授权细则见[数字人章节](digital-human.md)；本章负责通用 subject state 与适配工件的 provenance/revocation。
+不能把“生成质量高”当作授权。数字人特有的音频、口型、声音克隆和人类授权细则见[数字人章节](digital-human.md)；本章负责通用 subject state 与适配相关材料的 provenance/revocation。
 
 ## 13. 故障诊断
 
@@ -527,7 +527,7 @@ VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份
 4. **用 Temporal Consistency 证明运动。** 静止视频也可能高分；另报 motion magnitude、diversity 和 action success。
 5. **用多张同一人的 reference 证明多主体。** 多视图 identity 与多个 distinct subjects 是不同协议。
 6. **把两个人都出现当正确 binding。** 交换 references，检查谁执行谁的动作、属性是否串槽。
-7. **把 tuning-free 当低成本/开源。** 报共享训练成本、模型大小、预处理依赖和 发布内容。
+7. **把 tuning-free 当低成本/开源。** 报共享训练成本、模型大小、预处理依赖和发布内容。
 8. **把强增强当泄漏已消失。** 做背景、姿态、裁切 counterfactual，并测 copy score。
 9. **把 face metric 当通用主体。** 人、动物、物体、产品和虚构角色分别校准 evaluator。
 10. **照抄论文公式。** 若 prose、表格、损失方向或 RoPE 代数冲突，标注歧义并查代码。
@@ -556,7 +556,7 @@ VGBE 2026 Challenge 从单张参考图和文本生成视频，联合考察身份
 5. **数据与评测**：MSRVTT-Personalization → OpenS2V-Nexus → ID-Sim。
 6. **2026 前沿**：ID-Crafter → AlcheMinT → Gloria / PoCo → Vera。
 
-每读一篇只回答八个问题：reference 是否占时间轴、是否每主体优化、主体 token 怎样形成、文本如何绑定 reference、训练对是否泄漏、动作由谁控制、多主体如何证伪、工件实际开放到哪一层。
+每读一篇只回答八个问题：reference 是否占时间轴、是否每主体优化、主体 token 怎样形成、文本如何绑定 reference、训练对是否泄漏、动作由谁控制、多主体如何证伪、相关材料实际开放到哪一层。
 
 
 ## 资料版本

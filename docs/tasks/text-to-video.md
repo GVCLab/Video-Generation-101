@@ -26,7 +26,7 @@ s=(T,H,W,f,\rho,\gamma,\text{seed},\ldots)
 
 *图 1　T2V 的条件—证据契约。图中的 diffusion/flow 与 video-token 是可替换或混合的生成路线，不是必然的先后阶段；`MEDIA LATENTS / TOKENS` 是系统级抽象，`OPTIONAL AUDIO` 既可能来自联合音视频模型，也可能来自明确标注的 staged video-to-audio 路径，不能由图反推具体架构。该图由生成模型制作并经原尺寸、灰度和文字检查；制作记录见[研究日志](../../sources/research_20260830_text_to_video.md)。*
 
-图 1 的顺序文本替代如下：用户意图先被拆成实体、关系、动作、时间、镜头与声音要求；可选的 prompt compiler 或改写器将它们变成条件接口；若系统没有此模块，直接记录原始文本及编码器；文本编码器、可选控制器和生成器据此产生媒体 latent/token；解码或滚动生成输出视频与可选音频；最后分别检查 prompt binding、时间顺序、视觉连续、运动/物理、音视频同步、成本/延迟以及安全/来源。只有文本输入的是纯 T2V；加入来源像素的是混合生成；动作与新观测闭环属于交互式世界模型的一种规格，不能据此排除观察预测型 world model。
+图 1 流程说明：用户意图先被拆成实体、关系、动作、时间、镜头与声音要求；可选的 prompt compiler 或改写器将它们变成条件接口；若系统没有此模块，直接记录原始文本及编码器；文本编码器、可选控制器和生成器据此产生媒体 latent/token；解码或滚动生成输出视频与可选音频；最后分别检查 prompt binding、时间顺序、视觉连续、运动/物理、音视频同步、成本/延迟以及安全/来源。只有文本输入的是纯 T2V；加入来源像素的是混合生成；动作与新观测闭环属于交互式世界模型的一种规格，不能据此排除观察预测型 world model。
 
 ## 2. 条件类型与相关任务
 
@@ -127,7 +127,7 @@ acceptance:
 | 2022/2023 | CogVideo [[3]](#ref-3) | 将预训练文本—图像 token 模型扩展到文本—视频自回归生成 | token 成本与长序列误差 |
 | 2022 | Video Diffusion Models [[4]](#ref-4) | 系统建立视频 diffusion 与时空超分路线，并展示图像—视频联合训练收益 | 不是面向所有开放 T2V 契约的完整产品系统 |
 | 2022/2023 | Make-A-Video [[5]](#ref-5) | 用图文先验和无文本视频学习运动，减少严格配对视频文本依赖 | caption—动作细粒度对齐仍弱 |
-| 2022 | Imagen Video [[6]](#ref-6) | 级联扩散把 T2V 推到高清、多帧率时空超分 | 级联昂贵，公开复现面有限 |
+| 2022 | Imagen Video [[6]](#ref-6) | 级联扩散把 T2V 推到高清、多帧率时空超分 | 级联昂贵，公开复现范围有限 |
 | 2022/2023 | Phenaki [[7]](#ref-7) | 用 causal tokenizer 与 masked token 支持可变长度和连续 prompt | 长度增加仍伴随身份、状态和叙事漂移 |
 | 2023 | Align your Latents [[10]](#ref-10) | 建立以图像 LDM 为底座、加入时序层的视频 latent diffusion 实用范式 | 图像生成先验不能自动学会真实运动 |
 | 2024 | Lumiere [[11]](#ref-11) | Space-Time U-Net 一次生成完整时间跨度，减少关键帧后插值的接口误差 | 仍受有限窗口、计算和封闭权重约束 |
@@ -239,7 +239,7 @@ Ovi 报告 twin-DiT 跨模态融合，LTX-2 报告不对称双流与交叉注意
 
 截至证据快照日，T2V 已从单个生成器演变为 caption/data engine、视频 codec、DiT/flow、后训练、推理优化、音频、安全与产品层组成的系统。下面只列与本章机制判断直接相关的样本，不构成产品推荐或统一排行榜。
 
-| 系统/工作 | 首次公开 | 任务/机制意义 | 公开证据面 | 不能据此推出 |
+| 系统/工作 | 首次公开 | 任务/机制意义 | 公开证据来源 | 不能据此推出 |
 |---|---:|---|---|---|
 | CogVideoX [[12]](#ref-12) | 2024 | expert Transformer、3D causal VAE、开放 T2V 路线 | 论文、代码/权重（按具体版本核验） | 所有产品版本都等于论文 checkpoint |
 | Movie Gen [[13]](#ref-13) | 2024 | 30B 视频模型族；另有 video-to-audio 模型 | 技术报告/样例 | 一个原生联合 AV checkpoint |
@@ -253,7 +253,7 @@ Ovi 报告 twin-DiT 跨模态融合，LTX-2 报告不对称双流与交叉注意
 | Sora 2 [[29]](#ref-29) | 2025 | 官方声明同步对白/音效、多镜头控制 | 官方产品页、system card | 公共权重、完整训练配方或当前持续可用；官方页已记录产品可用性变化 |
 | Veo 3.1 / Lite [[30]](#ref-30) | 2025/2026 更新 | 官方 model card 声明 T2V/I2V 与原生音频 | 官方产品/model card | 开放 checkpoint 或跨供应商统一协议领先 |
 
-更完整的参数、许可证、checkpoint 与当前可复现面应查[视频基础模型](../foundation-models.md)和[开放模型资源](../../resources/open-models.md)。**paper-only、demo、API/product、code、weights、training data/recipe** 应作为六个独立布尔字段，而不是一个含糊的“开放”。
+更完整的参数、许可证、checkpoint 与当前可复现范围应查[视频基础模型](../foundation-models.md)和[开放模型资源](../../resources/open-models.md)。**paper-only、demo、API/product、code、weights、training data/recipe** 应作为六个独立布尔字段，而不是一个含糊的“开放”。
 
 <a id="prompt_1"></a>
 

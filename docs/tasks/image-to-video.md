@@ -14,7 +14,7 @@
 读完本章，应能完成六件事：
 
 1. 用“输入图是否占据输出时间轴”区分 I2V、reference-to-video、角色动画、图像条件编辑与 camera-conditioned generation；
-2. 写出可复现的 RGB、latent、文本、运动、相机和音频 张量规格；
+2. 写出可复现的 RGB、latent、文本、运动、相机和音频张量规格；
 3. 判断一篇工作采用帧替换、通道拼接、cross-attention、control residual、噪声初始化，还是显式 flow/warp；
 4. 解释“保持参考图”与“产生足够运动”为何构成结构性冲突；
 5. 把身份漂移、静态偏置、相机/物体运动纠缠、长时漂移定位到具体条件路径；
@@ -89,7 +89,7 @@ Z_t=\alpha_tZ_0+\sigma_t\epsilon,
 \qquad \epsilon\sim\mathcal N(0,I),
 ```
 
-并预测噪声、速度或 flow-matching velocity。核心不是损失名字，而是**哪个条件在什么噪声状态进入网络**。Step-Video-TI2V 把单帧条件编码成 $Z_c\in\mathbb R^{1\times C\times h\times w}$，在时间维补零后与视频 latent 通道拼接，得到送入 DiT 的 $f\times2C\times h\times w$ 条件输入；这是可复核的 张量规格，不等于所有 I2V 都必须如此 [[20]](#ref-20)。
+并预测噪声、速度或 flow-matching velocity。核心不是损失名字，而是**哪个条件在什么噪声状态进入网络**。Step-Video-TI2V 把单帧条件编码成 $Z_c\in\mathbb R^{1\times C\times h\times w}$，在时间维补零后与视频 latent 通道拼接，得到送入 DiT 的 $f\times2C\times h\times w$ 条件输入；这是可复核的张量规格，不等于所有 I2V 都必须如此 [[20]](#ref-20)。
 
 ### 2.2 条件张量、坐标和时间轴
 
@@ -156,7 +156,7 @@ flowchart LR
 
 **图注：** `ANCHOR + CONTROL` 表示参考帧与可选文本/运动/相机在规格层汇合，不代表所有模型共享同一个融合模块；`PRESERVE` 与 `MOVE` 是一对需要联合优化的目标，而不是先后独立完成的功能；`OBEY` 检查文本、轨迹、相机或音频条件是否真的改变了视频；`ROLL OUT` 检查误差是否随时间累积。图中的虚线表示可选条件，已知音频在此作为视频条件；原生联合音视频的输出规格需另行声明。首帧锁图标只表示“已知锚点”，像素硬锁、latent 锚定还是软条件必须由具体实现说明。
 
-**图的顺序化文字替代：**
+**图示流程说明：**
 
 1. 参考帧是必需输入；文本、运动、相机与音频是可选输入。
 2. 参考帧与可选文本、运动和相机控制在规格层汇合，运动先验决定可行变化；已知音频可直接条件化 denoiser。
@@ -258,7 +258,7 @@ FramePack 以几何衰减的重要性打包历史帧，使 Transformer 上下文
 
 OSV 先做 latent GAN 预训练，再做 adversarial consistency latent distillation，把多步 I2V 压缩到一步；其正式证据为 CVPR 2025 [[17]](#ref-17)。V-PAE 用 stability priming 和 unified adversarial equilibrium 做大模型单步蒸馏，并专门加入语义头与 conditional score-distillation 处理 I2V 条件帧坍塌，正式发表于 AAAI 2026 [[24]](#ref-24)。
 
-MobileI2V 则组合高压缩 VAE、线性/softmax 混合 attention 和 1–2 步蒸馏，并给出 Core ML/iPhone 16 Pro 的作者设备数据 [[22]](#ref-22)。这些时延不能与数据中心 GPU 或不同分辨率横排；最低系统账本必须包含设备、精度、分辨率、帧数、VAE 是否计时、warm-up、峰值内存和能耗。
+MobileI2V 则组合高压缩 VAE、线性/softmax 混合 attention 和 1–2 步蒸馏，并给出 Core ML/iPhone 16 Pro 的作者设备数据 [[22]](#ref-22)。这些时延不能与数据中心 GPU 或不同分辨率横排；最低系统记录表必须包含设备、精度、分辨率、帧数、VAE 是否计时、warm-up、峰值内存和能耗。
 
 ## 9. 代表工作
 

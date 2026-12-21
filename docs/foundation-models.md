@@ -1,5 +1,7 @@
 # 视频基础模型系统
 
+沿系统工作流程继续读：[预训练](generative-models/video-pretraining.md)、[文字条件](generative-models/text-conditioning.md)、[微调](generative-models/video-finetuning-adaptation.md)、[统一多模态](generative-models/unified-multimodal-video.md)与[安全治理](safety-watermarking-ethics.md)。
+
 介绍数据处理、视频表示、生成器、后训练和服务部署的组成及接口。
 
 **前置知识：** 生成模型分类、视频表示。
@@ -9,7 +11,14 @@
 
 视频基础模型不是“一个更大的 T2V 网络”，而是一条可复用、可后训练、可部署且可审计的链：数据治理产生训练语料，captioner 把视觉事实和创作语言对齐，tokenizer 决定学习空间，generator 学习条件分布，后训练与蒸馏改变行为和成本，超分、插帧、音频、安全及 API 再把 checkpoint 变成服务。Foundation model 的判据是广泛预训练后可跨任务适配，而非固定参数门槛 [[1]](#ref-1)。若问题是“模型会什么”，先读[基础模型能力地图](foundation-model-capabilities.md)：物理一致性属于能力，后训练属于能力获得方式，可适配性才是相应的元能力。
 
-本章回答“一个视频基础模型系统怎样成立、证据应归因给哪一层”，不再兼任能力 taxonomy。表示、factorization、objective、backbone 与 deployment 的正交机制见[生成模型路线](generative-models.md)，其中连续 latent、离散 token、量化与生成式压缩的表示规格见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)，Video DiT 的 token 预算、attention topology、条件融合、3D 位置、noise-time MoE、并行与 cache 见[骨干扩展专章](generative-models/video-dit-backbones.md)，fixed-long、length extrapolation、open-horizon 与长期退化见[长视频生成](generative-models/long-video-generation.md)，causal codec→generator→commit→SLO 的部署规格见[因果、流式与实时](generative-models/causal-streaming-generation.md)；SFT/reward/DPO/RL 的细分见[视频后训练与对齐](generative-models/video-post-training-alignment.md)，相机/轨迹/姿态/几何条件见[细粒度可控生成](tasks/controllable-video-generation.md)，相机 × 世界时间、多视角网格与可渲染动态状态见[多视角与 4D](tasks/multiview-4d-generation.md)，联合声画规格见[原生音视频生成](tasks/native-audio-video-generation.md)，逐年节点见[技术时间线](timeline.md)，动作条件、状态与规划证据见[World Model 专章](world-models.md)。
+本章回答“一个视频基础模型系统怎样成立、证据应归因给哪一层”，不再兼任能力 taxonomy。
+
+<details markdown="1">
+<summary><strong>展开：各子系统专题直达入口</strong></summary>
+
+表示、factorization、objective、backbone 与 deployment 的正交机制见[生成模型路线](generative-models.md)，其中连续 latent、离散 token、量化与生成式压缩的表示规格见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)，Video DiT 的 token 预算、attention topology、条件融合、3D 位置、noise-time MoE、并行与 cache 见[骨干扩展专章](generative-models/video-dit-backbones.md)，fixed-long、length extrapolation、open-horizon 与长期退化见[长视频生成](generative-models/long-video-generation.md)，causal codec→generator→commit→SLO 的部署规格见[因果、流式与实时](generative-models/causal-streaming-generation.md)；SFT/reward/DPO/RL 的细分见[视频后训练与对齐](generative-models/video-post-training-alignment.md)，相机/轨迹/姿态/几何条件见[细粒度可控生成](tasks/controllable-video-generation.md)，相机 × 世界时间、多视角网格与可渲染动态状态见[多视角与 4D](tasks/multiview-4d-generation.md)，联合声画规格见[原生音视频生成](tasks/native-audio-video-generation.md)，逐年节点见[技术时间线](timeline.md)，动作条件、状态与规划证据见[World Model 专章](world-models.md)。
+
+</details>
 
 智能体如何在生成工具之上组织规划、检查和返工，见 [Agentic Video Generation](agentic-video-generation.md)；该章区分制作系统收益与基础模型能力。
 
@@ -35,7 +44,7 @@
 因此，本章使用“Paper / Artifact / Service”三条证据线：
 
 1. **Paper**：正式会议论文优先，其次为预印本或技术报告；只支持其中明确实验过的机制与结果。
-2. **Artifact**：官方仓库、模型卡、权重清单、变更日志与许可证；决定实际 发布内容。
+2. **Artifact**：官方仓库、模型卡、权重清单、变更日志与许可证；决定实际发布内容。
 3. **Service**：官方产品页、API 文档和系统卡；决定托管能力，但不反推单个开放权重。
 
 <a id="2-checkpoint"></a>
@@ -48,13 +57,13 @@
 2. captioner 和元数据管线把镜头、主体、动作、摄影与音频条件结构化，随后按任务、时长和质量分层采样。
 3. tokenizer 把视频/音频编码为紧凑表示，generator 在该表示空间预训练；只有定义有限精度并生成可解码的实际 bitstream，才能把这种紧凑性报告为实测码率；概率模型和熵编码并非必需。SFT、偏好优化或 RL 再改变条件遵循和输出分布。
 4. 蒸馏、量化和任务适配产生可部署 checkpoint；编排器还可能调用超分、插帧、修复和独立音频模块。
-5. 输入/输出安全、来源声明和版本化 API 形成服务面；开发集评测、在线 SLO 与经审核的事故样本可用于后续改进，封存终评数据应保持隔离。
+5. 输入/输出安全、来源声明和版本化 API 形成服务接口；开发集评测、在线 SLO 与经审核的事故样本可用于后续改进，封存终评数据应保持隔离。
 
-![现代视频基础模型系统六阶段图：第一阶段治理并整理图像、视频、音频和动作数据；第二阶段并列连续 causal-VAE latent 与离散视觉 token；第三阶段让文本、图像、视频、音频或动作条件进入共享 generator，并对比全序列双向去噪与带状态/已提交上下文的滚动帧块生成；第四阶段包括偏好或奖励对齐、自/因果 forcing、teacher-to-student 蒸馏及仅训练时判别器反馈；第五阶段解码并可做超分、插帧和音频同步，另有仅训练时的重建判别器；第六阶段加入 guardrail、provenance、离线 API 或因果流式服务、系统指标和任务/安全评测。底部图例区分完整 GAN generator、tokenizer/decoder 的 adversarial loss 和 adversarial distillation，并提醒产品能力不等于单 checkpoint 能力、代码权重数据配方是不同开放面。](../assets/diagrams/modern-video-foundation-system-stack.png)
+![现代视频基础模型系统六阶段图：第一阶段治理并整理图像、视频、音频和动作数据；第二阶段并列连续 causal-VAE latent 与离散视觉 token；第三阶段让文本、图像、视频、音频或动作条件进入共享 generator，并对比全序列双向去噪与带状态/已提交上下文的滚动帧块生成；第四阶段包括偏好或奖励对齐、自/因果 forcing、teacher-to-student 蒸馏及仅训练时判别器反馈；第五阶段解码并可做超分、插帧和音频同步，另有仅训练时的重建判别器；第六阶段加入 guardrail、provenance、离线 API 或因果流式服务、系统指标和任务/安全评测。底部图例区分完整 GAN generator、tokenizer/decoder 的 adversarial loss 和 adversarial distillation，并提醒产品能力不等于单 checkpoint 能力、代码权重数据配方是不同开放范围。](../assets/diagrams/modern-video-foundation-system-stack.png)
 
 *系统栈细化图。它表达组件和证据边界，不代表所有产品都采用同一实现，也不把最终输出能力归因给单个基础权重；制作依据与元素级来源见[图示研究日志](../sources/research_20260830_modern_video_system_schematic.md)。*
 
-系统栈细化图的顺序文字替代：
+系统流程说明：
 
 1. 先治理和整理多模态数据，再进入模型训练。
 2. 把视频编码为连续 latent 或离散 token，但不预设 generator objective。
@@ -62,7 +71,7 @@
 4. 对 generator 做后训练与加速；只有所选蒸馏方法需要时才使用训练期判别器反馈。
 5. 解码并按需做超分、插帧或音频同步；decoder 的 adversarial loss 是重建目标，不是 rollout 机制。
 6. 在安全与 provenance 控制后部署，同时报告质量和系统证据。
-7. 归因产品能力前，逐项审计 发布内容 与 checkpoint 边界。
+7. 归因产品能力前，逐项审计发布内容与 checkpoint 边界。
 
 SkyReels-V2 披露了较完整的实例：切镜与多级过滤、去重、专家 caption 蒸馏、渐进预训练、概念均衡 SFT、运动偏好优化、Diffusion Forcing 和高质量 SFT [[2]](#ref-2)。Open-Sora 2.0 报告了数据金字塔、多过滤器、多源 caption、Video DC-AE、flow matching 与蒸馏初始化 [[3]](#ref-3)。Cosmos 则把数据 curator、tokenizer、生成模型、后训练与 guardrail 放进 Physical AI 平台 [[4]](#ref-4)。这些是一手系统报告，不意味着三者公开了相同的数据、权利清单或可复训程度。
 
@@ -98,9 +107,9 @@ captioner 不是中性标注工具，而是第二个学习系统。SkyReels-V2 �
 | generator | AR/masked/diffusion/flow factorization/objective；U-Net、full/factorized/sparse/linear/hybrid Video DiT backbone | 质量—延迟、条件融合、可缓存性、长时漂移 | “Transformer”“flow”或“linear”单标签 |
 | decoder | 单阶段或分层 VAE、tile decode、细节模块 | 实际分辨率、边界伪影、峰值显存 | base latent 的名义尺寸 |
 
-tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切换、细线与文字、人脸、循环重编码、长片漂移和音画对齐；还应把 tokenizer 重建与下游 generator 质量拆开归因。没有可解码的实际 bitstream 时，只报告 latent/token 的精确 shape、dtype、时空网格及元素/token 数，不报告实测 bpp 或 bitrate；固定精度编码也可形成位流。完整定义、预算口径与对照实验见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。2026 年的 V-RAE 与 VideoRAE 预印本进一步主张 latent 应同时服务语义可学习性与生成，而非只追求像素重建 [[9]](#ref-9) [[10]](#ref-10)。检验这一假设时，可先比较真实视频经编码和解码后的损失，再固定生成器架构、数据与训练预算，分别训练并比较生成结果。若重建占优而生成落后，应继续检查潜变量尺度、序列长度与优化难度。
+tokenizer 的验收必须同时覆盖：静态纹理、快速运动、镜头切换、细线与文字、人脸、循环重编码、长片漂移和音画对齐；还应把 tokenizer 重建与下游 generator 质量拆开归因。没有可解码的实际 bitstream 时，只报告 latent/token 的精确 shape、dtype、时空网格及元素/token 数，不报告实测 bpp 或 bitrate；固定精度编码也可形成码流。完整定义、预算口径与对照实验见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。2026 年的 V-RAE 与 VideoRAE 预印本进一步主张 latent 应同时服务语义可学习性与生成，而非只追求像素重建 [[9]](#ref-9) [[10]](#ref-10)。检验这一假设时，可先比较真实视频经编码和解码后的损失，再固定生成器架构、数据与训练预算，分别训练并比较生成结果。若重建占优而生成落后，应继续检查潜变量尺度、序列长度与优化难度。
 
-架构命名也不能替代机制分解。例如 Wan2.2-A14B 的 MoE 专家按去噪时间 $\tau$ 阶段路由，而 TI2V-5B 使用更紧凑的 VAE 表示；两者属于同一产品家族，但不是同一 checkpoint 的两个开关 [[11]](#ref-11)。Expert AdaLN、MMDiT/dual→single stream 和 noise-time MoE 也分别属于模态归一化、条件融合与专家路由，不能因都出现“expert/stream”就合并。详细五轴分类与公式见[生成模型路线](generative-models.md)，表示层的量化与 codec 边界见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)，骨干内部与执行层分账见[Video DiT 专章](generative-models/video-dit-backbones.md)。
+架构命名也不能替代机制分解。例如 Wan2.2-A14B 的 MoE 专家按去噪时间 $\tau$ 阶段路由，而 TI2V-5B 使用更紧凑的 VAE 表示；两者属于同一产品家族，但不是同一 checkpoint 的两个开关 [[11]](#ref-11)。Expert AdaLN、MMDiT/dual→single stream 和 noise-time MoE 也分别属于模态归一化、条件融合与专家路由，不能因都出现“expert/stream”就合并。详细五轴分类与公式见[生成模型路线](generative-models.md)，表示层的量化与 codec 边界见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)，骨干内部与执行层拆分见[Video DiT 专章](generative-models/video-dit-backbones.md)。
 
 **激活参数与常驻权重分开计算。** Wan2.2-A14B 的官方说明约为 27B 总参数、每一步激活约 14B [[11]](#ref-11)。若仅作估算，假设这 27B 参数均以 BF16 存在 GPU 上，权重载荷约为 54 GB（约 50.3 GiB）；每步只激活其中约 14B 并不自动把常驻权重降到 28 GB。实际实现可通过专家切换、CPU offload、分片或量化改变各设备峰值，但需额外计入数据搬运、其他组件、激活与工作区，并用目标配置实测。这个算例不代表官方配置的实际峰值或速度。
 
@@ -244,7 +253,7 @@ M0–M7 不是按年份自动升级：一个闭源产品可能先达到系统部
 | API/产品 | endpoint、模型版本、区域、SLO、价格、保留政策 | 超时/重试/idempotency、并发、版本回归 | 无法 pin 版本；产品能力反推开放权重 |
 | 开放性 | code、weights、recipe、data、license 五列 | 从干净环境按 manifest 复跑；逐依赖许可 | 仅仓库公开就称“完整开源/可商用” |
 
-完整生成预算、人工评测、统计单位与置信区间见[评测指南](evaluation.md)。任何比较报告都应同时交付输入 manifest、实际输出、失败样本、环境锁定文件和 release-surface 快照。
+完整生成预算、人工评测、统计单位与置信区间见[评测指南](evaluation.md)。任何比较报告都应同时交付输入 manifest、实际输出、失败样本、环境锁定文件和发布清单快照。
 
 ## 11. 延伸阅读
 
@@ -253,7 +262,7 @@ M0–M7 不是按年份自动升级：一个闭源产品可能先达到系统部
 3. 用第 7 节定位官方 artifact，再到[开放模型索引](../resources/open-models.md)核对权重与许可证。
 4. 用第 9、10 节设计验收；表示与 codec 转到[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)，生成机制总图转到[生成模型路线](generative-models.md)，block/attention/MoE/并行与 cache 转到[Video DiT 与骨干扩展](generative-models/video-dit-backbones.md)，长度外推/长期状态/资源曲线转到[长视频生成](generative-models/long-video-generation.md)，commit/backpressure/SLO 转到[因果、流式与实时](generative-models/causal-streaming-generation.md)，行为优化转到[视频后训练与对齐](generative-models/video-post-training-alignment.md)，创作控制转到[细粒度可控生成](tasks/controllable-video-generation.md)，相机—时间网格与可渲染状态转到[多视角与 4D](tasks/multiview-4d-generation.md)，动作与规划声明转到[World Model 专章](world-models.md)。
 
-本章的检索、筛选、证据分级和 release-surface 逐项记录见[研究日志](../sources/research_20260830_video_foundation_models.md)。
+本章的检索、筛选、证据分级及发布清单的逐项记录见[研究日志](../sources/research_20260830_video_foundation_models.md)。
 
 
 ## 资料版本

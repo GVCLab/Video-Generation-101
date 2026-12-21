@@ -1,5 +1,7 @@
 # 视频数据集与数据处理
 
+数据批次如何进入训练，见[预训练的分桶与验证](../docs/generative-models/video-pretraining.md)；选解码与切镜工具见[工程生态](tools-and-ecosystem.md)。
+
 介绍视频数据的统计口径、数据集类型、描述标注、去重、划分与版本管理。
 
 **前置知识：** 视频生成任务、数据预处理。
@@ -62,14 +64,14 @@ N_{\mathrm{eff,source}}
 
 ## 2. 数据处理流程
 
-![Video Data Engine 主流程：来源与权利门、不可变摄取、镜头或段落切分、质量与运动筛选、跨源去重与 benchmark 去污染、分层描述与核验、分组混合、训练评测防火墙、版本化划分、训练审计；下方另列更正、tombstone 与派生数据或 checkpoint 台账。](../assets/diagrams/video-data-engine-v2.png)
+![Video Data Engine 主流程：来源与权利门、不可变摄取、镜头或段落切分、质量与运动筛选、跨源去重与 benchmark 去污染、分层描述与核验、分组混合、训练评测防火墙、版本化划分、训练审计；下方另列更正、tombstone 与派生数据或 checkpoint 追踪表。](../assets/diagrams/video-data-engine-v2.png)
 
-**图 1：概念总览。** 上方 PNG 的 1–10 号框就是本章采用的主路径；紫色链给出 `Removal / Correction → Tombstone + New Manifest → Derived Data / Checkpoint Ledger`。为避免静态图中的长反馈线遮挡主流程，tombstone 回写 manifest、台账传播到训练审计、撤回或重授权反馈到权利门的精确连接放在下方 流程图及文字说明。两者都不代表某个机构的内部实现。Rights + Safety 不是末端过滤器，而是贯穿来源登记到版本发布的控制面。
+**图 1：概念总览。** 上方 PNG 的 1–10 号框就是本章采用的主路径；紫色链给出 `Removal / Correction → Tombstone + New Manifest → Derived Data / Checkpoint Ledger`。为避免静态图中的长反馈线遮挡主流程，tombstone 回写 manifest、追踪表传播到训练审计、撤回或重授权反馈到权利门的精确连接放在下方补充流程图与文字说明。两者都不代表某个机构的内部实现。Rights + Safety 不是末端过滤器，而是贯穿来源登记到版本发布的控制面。
 
 下面给出补充图示和顺序化文字说明：
 
 ![图 085：可审计的现代 Video Data Engine](../assets/imagegen-diagrams/085/diagram.png)
-顺序化文字替代：
+图示流程说明：
 
 1. 登记来源、权利证据与 opt-out 通道；通过权利门后再做不可变摄取。
 2. 按镜头、语义段或机器人 episode 切分，而不是默认固定窗口。
@@ -80,7 +82,7 @@ N_{\mathrm{eff,source}}
 7. 按质量、运动、多样性和任务混合；按测试目标选择 source、episode、event 或 creator 等不可拆分分组。
 8. 经过 Train / Eval Firewall 后发布版本化 split manifests。
 9. 训练与独立审计都记录 manifest、mixture、阈值和 checkpoint 版本。
-10. 更正或删除产生 tombstone 和新版本，传播到派生数据与 checkpoint 台账，并把需撤回或重授权的来源反馈到权利门。
+10. 更正或删除产生 tombstone 和新版本，传播到派生数据与 checkpoint 追踪表，并把需撤回或重授权的来源反馈到权利门。
 
 ---
 
@@ -410,7 +412,7 @@ Train / Eval Firewall → 版本化 sealed-eval / validation / training manifest
 跨集合匹配和参数拟合也应分开记录：对冻结 benchmark 做确认重复检测，是为了隔离候选训练内容；应使用预先确定的检测程序，记录允许访问的信息和删除原因，不把 benchmark 答案、测试表现或整套统计特征作为训练和调参信号。对无法访问测试媒体的基准，只能报告可检查范围和残余风险。
 
 Removal / Correction 走同一治理回路：对象级请求生成 tombstone 与新
-manifest 版本，更新派生数据和 checkpoint 台账；若来源需撤回或重授权，
+manifest 版本，更新派生数据和 checkpoint 追踪表；若来源需撤回或重授权，
 再反馈到权利门，而不是只删除某台机器上的本地文件。
 
 ### 12.2 为什么不能随机按 clip 划分
@@ -623,7 +625,7 @@ governance:
 6. **从静态发布到 living dataset：** 数据删除、链接腐烂、模型版本和 benchmark 污染要求持续 manifest，而不是一次性 ZIP。
 7. **从作者报告到独立 data ablation：** 大多数数据集论文同时改变数据、captioner、模型与训练预算，难以归因。
 8. **多模态权利不可合并：** 视频画面、音乐、语音、字幕、OCR、人物肖像可能来自不同权利主体。
-9. **2026 超大 URL 语料的可重复性：** LAION-BVD 等把开放面扩大到十亿 URL，但研究者实际获得的 bytes、下载 yield 与法律边界仍高度不均。
+9. **2026 超大 URL 语料的可重复性：** LAION-BVD 等把开放范围扩大到十亿 URL，但研究者实际获得的 bytes、下载 yield 与法律边界仍高度不均。
 
 ---
 

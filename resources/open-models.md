@@ -75,10 +75,10 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 
 ![开放视频模型从官方身份、版本冻结、发布内容拆分、许可交集、硬件预算、最小运行、质量复核到可复现清单的证据链；缺少权重、许可不相容或最小运行失败时进入隔离，而不是继续宣称可复现。](../assets/diagrams/open-video-model-release-surface.png)
 
-**图 1：开放模型不是一个下载按钮。** 主链把模型身份、版本、发布物、许可证、硬件、运行证据和最终 manifest 连起来；红色出口表示证据不足时的隔离路径。上图是教学总览，下方 流程图及文字说明 是补充图示与文字说明。
+**图 1：开放模型不是一个下载按钮。** 主链把模型身份、版本、发布物、许可证、硬件、运行证据和最终 manifest 连起来；红色出口表示证据不足时的隔离路径。上图展示整体流程，下方的补充图和文字说明进一步展开各个步骤。
 
 ![图 086：开放视频模型的可复现发布内容证据链](../assets/imagegen-diagrams/086/diagram.png)
-顺序化文字替代：确认作者身份；固定代码和权重 revision；分别核对九个发布内容；求许可证交集；检查显存、磁盘、CUDA 和精度；用固定输入与随机种子跑最小样例；验证输出媒体契约；人工回读条件遵循和失败模式；最后保存 manifest、hash、命令、硬件和日志。任一关键门失败都应记录并隔离。
+图示流程说明：确认作者身份；固定代码和权重 revision；分别核对九个发布内容；求许可证交集；检查显存、磁盘、CUDA 和精度；用固定输入与随机种子跑最小样例；验证输出媒体契约；人工回读条件遵循和失败模式；最后保存 manifest、hash、命令、硬件和日志。任一关键门失败都应记录并隔离。
 
 ---
 
@@ -86,13 +86,13 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 
 ### 3.1 模型版本与发布状态
 
-**MiniMax H3 是“开放基础生成器”，不是完整产品链全部开放。** 官方发布了两个 H3-Base 任务权重，可在本地生成 768p、4–15 秒、24 FPS 的原生立体声音视频；但用于复杂输入编排的 H3-Context-IR、2K in-context regenerate、以及初始版本承诺后续发布的稀疏注意力实现不在当前开放面内 [[1]](#ref-1)。因此，本地 H3-Base 输出与官方完整 2K workflow 不能写成同一个系统结果。
+**MiniMax H3 是“开放基础生成器”，不是完整产品链全部开放。** 官方发布了两个 H3-Base 任务权重，可在本地生成 768p、4–15 秒、24 FPS 的原生立体声音视频；但用于复杂输入编排的 H3-Context-IR、2K in-context regenerate、以及初始版本承诺后续发布的稀疏注意力实现不在当前开放范围内 [[1]](#ref-1)。因此，本地 H3-Base 输出与官方完整 2K workflow 不能写成同一个系统结果。
 
 **LTX-2.5 是当前推荐版本，LTX-2.3 已是兼容旧版。** 官方仓库的 quick start 已切到 LTX-2.5，提供按组件下载、distilled 与 DFR 路线、视频/音频生成和 `ltx-trainer`；2.3 仍可运行，但不应继续作为“最新 LTX-2” [[2]](#ref-2)。LTX-2.5 使用自定义社区许可证，达到收入门槛的商业实体需要另行许可，不能只看仓库公开就写成无条件商用 [[3]](#ref-3)。
 
 **运行准备（2026-11-23 核验）：** 官方 2.5 distilled quick start 所列组件约占 66 GiB 磁盘空间；若权重访问返回 401/403，仓库说明需先在 Hugging Face 接受模型条款并登录。2.5 的示例使用专门适配的 Gemma 4 文本编码器，2.3 则使用单文件模型和另行下载的 Gemma 3；两版组件和 LoRA 不能默认互换。磁盘下载大小不是 GPU 显存需求，具体运行还需按所选 pipeline、精度和 offload 设置核对 [[2]](#ref-2)。
 
-**Cosmos-Predict2.5 已迁移到 Cosmos 3。** 旧仓库明确提示有限维护并要求迁移；当前入口是 `NVIDIA/cosmos` 的模型与 cookbook 加 `NVIDIA/cosmos-framework` 的训练/推理运行面。Cosmos 3 统一 Reasoner 与 Generator，可处理文本、图像、视频、声音和动作；但当前 README 仍把部分 post-training recipes 和低精度变体列为 coming soon，不能提前标为已发布 [[4]](#ref-4), [[5]](#ref-5)。
+**Cosmos-Predict2.5 已迁移到 Cosmos 3。** 旧仓库明确提示有限维护并要求迁移；当前入口是 `NVIDIA/cosmos` 的模型与 cookbook 加 `NVIDIA/cosmos-framework` 的训练/推理运行环境。Cosmos 3 统一 Reasoner 与 Generator，可处理文本、图像、视频、声音和动作；但当前 README 仍把部分 post-training recipes 和低精度变体列为 coming soon，不能提前标为已发布 [[4]](#ref-4), [[5]](#ref-5)。
 
 ### 3.2 当前基础模型与统一模型
 
@@ -106,13 +106,13 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 | LTX-2.5 [[2]](#ref-2) | joint audio-video；distilled 与 DFR 两条质量/成本路线 | 模块化权重、pipeline、LoRA/full/IC-LoRA trainer | 自定义许可证；不同 pipeline 不能混报速度和质量 | FP8/offload 可降显存，DFR 更慢且更占显存 | 统一 AV、少步生成、细节重渲染、训练工具链 |
 | Cosmos 3 [[4]](#ref-4), [[5]](#ref-5) | AR reasoner + diffusion generator 的 MoT；vision/sound/action | Super/Nano/Edge 系列、framework、cookbook、部分评测 | 部分训练配方和低精度变体仍在计划；模型许可独立 | 从 Edge 单卡到 Super 多卡，模式差异很大 | world generation、forward/inverse dynamics、WAM、音视频与动作 |
 | MAGI-1 / MAGI-1.1 [[6]](#ref-6) | causal autoregressive diffusion，长视频分块生成 | MAGI-1 的 4.5B/24B 及蒸馏、量化变体；MAGI-1.1 的 24B 及蒸馏量化变体 | 4.5B 是 MAGI-1 系列，不能称为 MAGI-1.1 4.5B；论文/作者 benchmark 不是独立速度复现 | MAGI-1 4.5B 官方建议至少 24 GB；蒸馏 FP8 且 `window_size=1` 时称可用至少 12 GB；1.1 24B 多卡 | causal AR、chunk cache、量化与长时漂移 |
-| Bernini / Bernini-R [[7]](#ref-7) | MLLM semantic planner + Wan-based renderer；生成与编辑 | full pipeline 与 14B/1.3B renderer 权重、推理；Renderer 训练代码 | prompt enhancer 可依赖外部 VLM；full planner 与 renderer 训练面不同 | 官方主要在 H100 环境验证 | semantic planning、统一生成编辑、planner ablation |
+| Bernini / Bernini-R [[7]](#ref-7) | MLLM semantic planner + Wan-based renderer；生成与编辑 | full pipeline 与 14B/1.3B renderer 权重、推理；Renderer 训练代码 | prompt enhancer 可依赖外部 VLM；full planner 与 renderer 训练支持不同 | 官方主要在 H100 环境验证 | semantic planning、统一生成编辑、planner ablation |
 | Lance [[8]](#ref-8) | 3B active unified understanding / generation / editing | 权重、推理、I2V、fine-tuning 和评测入口 | 研究 artifact；公开视频仅到 480p/12 FPS 训练口径 | 官方要求至少 40 GB VRAM | 小型统一模型、多任务正负迁移、训练预算研究 |
 | HunyuanVideo-1.5 [[9]](#ref-9) | 8.3B DiT；T2V/I2V、SSTA、超分和蒸馏 | 2026-11-23 核验：基础权重、推理、training/LoRA，以及 720p I2V 稀疏蒸馏和 720p/1080p SR 的权重文件可定位 | 官方总述仍称稀疏/蒸馏将发布，但模型表已链接部分权重；720p T2V 的部分配置仍标 coming soon。文件存在不等于完整流程已复现 | offload 最低约 14 GB；该显存协议不能和 8×H800 SSTA 速度协议混写 | 消费级基线、训练代码、稀疏/蒸馏和 bilingual prompt |
 | Wan2.2 [[10]](#ref-10) | A14B noise-time two-expert + 5B dense TI2V；T2V/I2V/S2V/Animate | 多系列权重和一方推理代码 | A14B 约 27B total、每 step active 约 14B，不是 token-routed MoE；社区 training 不能冒充官方预训练配方 | 5B 官方称约 24 GB；A14B 单卡路线约 80 GB | noise-time specialization、统一 TI2V、语音驱动与角色动画 |
 | SANA-Video / LongSANA [[11]](#ref-11) | block-linear video DiT；短视频与常量状态的长视频 | 2B 权重、推理、LongSANA train/test/weights、RL 入口；SANA-Video 2.0 官方页可核验 5B 720p checkpoint | 2.0 的 14B config/weights 截止日仍 coming soon；25% dense anchor 使严格渐近仍含二次项 | 作者在 H100/5090 等不同协议报告速度，不可横排 | 线性/混合注意力、长上下文、固定状态与部署预算 |
 | SkyReels-V3 [[12]](#ref-12) | multi-reference、video extension、talking avatar | 任务权重与推理脚本 | 作者内评不能当独立质量排名；许可须逐模型卡复核 | 按 task 和 checkpoint 分开核对 | 多参考组合、多镜头续写、长音频数字人 |
-| Open-Sora 2.0 [[13]](#ref-13) | 11B 开放训练栈，图像/视频统一 | checkpoint、训练/推理与数据处理代码 | 作者的成本和 human preference 仍需复现 | 训练面面向多卡集群 | 从数据到 checkpoint 的端到端研究、训练成本消融 |
+| Open-Sora 2.0 [[13]](#ref-13) | 11B 开放训练栈，图像/视频统一 | checkpoint、训练/推理与数据处理代码 | 作者的成本和 human preference 仍需复现 | 训练需要多卡集群 | 从数据到 checkpoint 的端到端研究、训练成本消融 |
 | CogVideoX-1.5 [[14]](#ref-14) | expert Transformer + 3D causal VAE；T2V/I2V | 2B/5B/1.5 权重、SAT/Diffusers 推理、LoRA 路线 | 2B Apache 与 5B 自定义许可不同；不是同一许可对象 | Diffusers/offload 可显著降低峰值显存 | 成熟基线、VAE、LoRA、text encoder 和 scheduler 对照 |
 | Step-Video-T2V / TI2V [[15]](#ref-15) | 30B flow-matching DiT + deep-compression VAE + DPO | T2V/Turbo/TI2V 权重和推理 | 一方训练代码未随主仓开放；30B 运行成本高 | 官方推荐 80 GB，204 帧样例约 72–79 GB | 大模型对照、VAE 压缩、DPO 与蒸馏 |
 | Mochi 1 [[16]](#ref-16) | 10B AsymmDiT T2V | 历史发布含权重、推理、LoRA fine-tuner，原仓库现返回 404 | 研究 preview，480p 与极端运动有已知限制 | 一方实现约 60 GB；LoRA 建议 80 GB | 简洁可改架构、motion prior、LoRA 与开源许可 |
@@ -215,7 +215,7 @@ R(m)=(P,C,W,I,T,D,E,L,H),
 - global batch、序列长度、分辨率桶、并行策略和 gradient accumulation 是否可重建？
 - seed、GPU 型号/数量、GPU-hours、checkpoint 间隔与恢复策略是否记录？
 
-例如，HunyuanVideo-1.5 的训练入口和 LoRA 支持使它比纯推理 release 更适合教学实验，但仓库中的 dummy dataloader 或接口示例只证明“训练入口开放”，不自动证明原始数据配方可复现 [[9]](#ref-9)。Open-Sora 2.0、LTX trainer、Lance、Bernini-R、Lumos 与 FlashMotion分别开放了不同深度的训练面，必须按第 2 节的 release vector 分项登记，而不是都归为一句“代码开源” [[2]](#ref-2), [[7]](#ref-7), [[8]](#ref-8), [[13]](#ref-13), [[23]](#ref-23), [[24]](#ref-24)。
+例如，HunyuanVideo-1.5 的训练入口和 LoRA 支持使它比纯推理 release 更适合教学实验，但仓库中的 dummy dataloader 或接口示例只证明“训练入口开放”，不自动证明原始数据配方可复现 [[9]](#ref-9)。Open-Sora 2.0、LTX trainer、Lance、Bernini-R、Lumos 与 FlashMotion分别开放了不同深度的训练支持，必须按第 2 节的 release vector 分项登记，而不是都归为一句“代码开源” [[2]](#ref-2), [[7]](#ref-7), [[8]](#ref-8), [[13]](#ref-13), [[23]](#ref-23), [[24]](#ref-24)。
 
 ---
 
@@ -253,7 +253,7 @@ U_{\text{allowed}}
 
 | 表 | 记录什么 | 禁止混入什么 |
 |---|---|---|
-| Release 表 | 权重、代码、训练面、数据、评测脚本、许可、硬件 | 主观画质排名 |
+| Release 表 | 权重、代码、训练支持、数据、评测脚本、许可、硬件 | 主观画质排名 |
 | Capability 表 | T2V/I2V、AV、控制、长视频、动作、编辑、分辨率/FPS | 未发布模块和营销 demo 推断 |
 | Evidence 表 | 论文表格、作者命令、复现实验、盲评、失败率、成本 | 不同协议的单一分数横比 |
 

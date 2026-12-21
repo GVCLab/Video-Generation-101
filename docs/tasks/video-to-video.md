@@ -60,7 +60,7 @@ T_{\mathrm{V2V}}=(X,U,M,R,C,H)\rightarrow(Y,\Delta,D),
 | 局部对象替换、删除、重着色或动作修改 | 是 | 编辑区与保留区可写明；删除若目标是恢复遮挡背景，也与 inpainting 相交 |
 | 全局风格、天气或域翻译 | 是，但属于 global edit | 不能用“全画面都变”免除结构、身份和运动守恒 |
 | 超分、去模糊、去噪、去压缩或复合低质恢复 | 邻接任务 | 全帧通常仍有退化观测；详见[视频退化修复](video-restoration.md) |
-| 缺失像素补全、对象移除后背景生成、outpainting | 邻接任务 | 未知支持由 mask 指定或估计；详见[视频补全](video-inpainting.md) |
+| 缺失像素补全、对象移除后背景生成、outpainting | 邻接任务 | 未知区域由 mask 指定或估计；详见[视频补全](video-inpainting.md) |
 | 单图 / 首帧 + 文本 → 视频 | 否 | 图像是时间锚点而非待编辑视频；详见[图像到视频](image-to-video.md) |
 | 语义图 / pose / depth 视频 → RGB 视频 | 视规格而定 | 若源 RGB 不参与或可丢弃，是 conditional synthesis / translation；vid2vid 属于历史上的 video translation [[3]](#ref-3) |
 | 相机轨迹 + 文本 → 新场景 | 否 | 是 camera-conditioned generation |
@@ -73,14 +73,14 @@ T_{\mathrm{V2V}}=(X,U,M,R,C,H)\rightarrow(Y,\Delta,D),
 
 ## 2. 方法选择
 
-![视频到视频编辑任务选择器：从同一源视频与可选 instruction、mask、domain、reference、audio 或 pose 条件出发，先把图中的广义 restoration 或 completion 入口继续拆成全帧退化修复与缺失支持补全，再与外观翻译、语义编辑和重定时分流，并分别检查编辑成功、源保真、局部性、时间一致和身份或运动守恒。](../../assets/diagrams/video-to-video-method-selector.png)
+![视频到视频编辑任务选择器：从同一源视频与可选 instruction、mask、domain、reference、audio 或 pose 条件出发，先把图中的广义 restoration 或 completion 入口继续拆成全帧退化修复与缺失区域补全，再与外观翻译、语义编辑和重定时分流，并分别检查编辑成功、源保真、局部性、时间一致和身份或运动守恒。](../../assets/diagrams/video-to-video-method-selector.png)
 
-**图注：** 四条路线先写“允许改变什么”和“必须保留什么”，再交付输出视频与 edit ledger。A 路是邻接任务入口，图中的 `restoration / completion` 必须继续拆成[全帧退化逆问题](video-restoration.md)与[mask 缺失支持补全](video-inpainting.md)，不能共用一份验收；B–D 分别扩大到外观、语义与时间/运动结构。右侧五个验收轴彼此独立，不能用 edit success 掩盖整帧重绘。未来预测与首帧动画不修改完整源时间轴，属于不同规格。
+**图注：** 四条路线先写“允许改变什么”和“必须保留什么”，再交付输出视频与 edit ledger。A 路是邻接任务入口，图中的 `restoration / completion` 必须继续拆成[全帧退化逆问题](video-restoration.md)与[mask 缺失区域补全](video-inpainting.md)，不能共用一份验收；B–D 分别扩大到外观、语义与时间/运动结构。右侧五个验收轴彼此独立，不能用 edit success 掩盖整帧重绘。未来预测与首帧动画不修改完整源时间轴，属于不同规格。
 
-**图的顺序化文字替代：**
+**图示流程说明：**
 
 1. 输入先固定完整源视频；instruction、mask/track、target domain、reference、audio/pose 只是可选控制。
-2. 若目标是逆转 blur、noise、downsample 或 compression，进入 degradation restoration；若目标是补 mask 缺失支持，进入 completion / inpainting。两者通常都需要保护身份与时间信息；补全若要求 mask 外像素硬保护，还须由合成方式和最终输出验证来保证，而不是由任务名称自动保证。
+2. 若目标是逆转 blur、noise、downsample 或 compression，进入 degradation restoration；若目标是补 mask 缺失区域，进入 completion / inpainting。两者通常都需要保护身份与时间信息；补全若要求 mask 外像素硬保护，还须由合成方式和最终输出验证来保证，而不是由任务名称自动保证。
 3. 若只改变风格或域，进入 appearance translation，并保留身份、运动、几何和时间。
 4. 若增删、替换或重照明指定内容，进入 semantic edit，并把改动限制在请求区域或属性及其必要环境效应。
 5. 若改变速度、运动路径或镜头结构，进入 retime / restructure，并显式冻结身份和因果连续性。
@@ -285,7 +285,7 @@ S_{\mathrm{edit}}=s(Y\odot M,U,R,C),
 - **R1 推理复现：** 用官方 checkpoint 完成固定样本和哈希记录；
 - **R2 训练 / 微调复现：** 数据版本、训练代码、预算与指标可重跑。
 
-本页的 发布内容 审计属于 R0；没有下载全部权重、执行 GPU 推理或复跑作者速度。
+本页的发布内容审计属于 R0；没有下载全部权重、执行 GPU 推理或复跑作者速度。
 
 <a id="8-release-surface"></a>
 

@@ -19,7 +19,7 @@
 
 *图 1：这是从 Data & Governance、Representation、Foundation Generator、Post-train & Accelerate、Decode & Polish 到 Deploy & Verify 的组合式系统地图，不是所有系统都必须遵循的通用架构，也不是年代顺序。底部三行明确区分：完整 GAN 用 critic 训练主生成器；codec discriminator 只改善 tokenizer/decoder 重建；对抗蒸馏/后训练则在 diffusion 或 flow 教师后约束少步 student。两个 release-boundary badge 另外限定产品与 checkpoint、开源表面与可复现性的归因。图的证据、构图规则与生成过程见 [现代视频系统示意图研究记录](../../sources/research_20260830_modern_video_system_schematic.md)。*
 
-图 1 顺序化文字替代：
+图 1 流程说明：
 
 1. 在模型训练前治理和整理图像、视频、音频与动作数据。
 2. 将视频编码为连续 latent 或离散 token，不因表示类型预设 generator objective。
@@ -199,7 +199,7 @@ FVD 将真实与生成 clip 送入视频特征提取器，用两个高斯近似�
 \right).
 ```
 
-“FVD 更低”只在协议完全一致时才可比。每个数字应附带下列账本：
+“FVD 更低”只在协议完全一致时才可比。每个数字应附带下列记录表：
 
 1. feature extractor 的精确 checkpoint/实现，包括 I3D 变体与预处理；
 2. 真实和生成 clip 数、随机种子、是否复用 real statistics；

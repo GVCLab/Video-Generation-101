@@ -50,7 +50,7 @@ flowchart TB
 
 **图 1：实现方法不等于任务定义。** 先根据输入条件、与已有素材的关系、运行与评测设置定位任务；再写清输入、输出、保持项、变化项和验收标准，最后选择实现方法并按预定标准评测。
 
-顺序化文字替代：
+图示流程说明：
 
 1. 输入条件说明模型接收了哪些语义、观测、参考和控制信号。
 2. 与已有素材的关系说明输出需要从零创作，还是参考、锚定、变换、恢复、补全、外推或重建已有信息。
@@ -70,7 +70,7 @@ flowchart TB
 | 语义条件 | 文字、类别、脚本、结构化事件 | 词义、关系、时间顺序和语言版本 | 身份保持、几何正确或动作因果 |
 | 观测条件 | 首帧、历史视频、退化视频、两侧端点 | 时间戳、帧率、空间标定和缺失模式 | 未见区域真实存在或未来唯一 |
 | 参考条件 | 身份图、服装图、音色、风格、场景参考 | 参考是否占输出时间轴、授权和绑定关系 | 模型确实使用参考；需反事实消融 |
-| 控制条件 | mask、相机、轨迹、姿态、深度、状态、动作 | 单位、坐标系、频率、延迟和对齐 | 控制误差小、无串扰或闭环可用 |
+| 控制条件 | mask、相机、轨迹、姿态、深度、状态、动作 | 单位、坐标系、频率、延迟和对齐 | 控制误差小、条件之间互不干扰或闭环可用 |
 
 ### 2.2 内容保持约束
 
@@ -80,10 +80,10 @@ flowchart TB
 |---|---|---|
 | 创作 | 没有必须逐像素继承的源时空观测 | 语义、运动、多样性或物理失败 |
 | 参考 | 保留参考所定义的身份、服装、音色、风格或状态；参考不一定占输出时间轴 | 参考被忽略、错误绑定、泄漏或机械复制 |
-| 锚定 | 某个已知时刻、端点或区域必须在输出中守恒 | 首帧跳变、端点不守恒、已知区被改 |
-| 变换 | 源素材与输出共享对象或时间支撑，只改变指令指定的属性、区域或动作 | 过度编辑、未指定区变化、控制串扰 |
+| 锚定 | 某个已知时刻、端点或区域必须在输出中守恒 | 首帧跳变、首尾帧与输入不一致、已知区被改 |
+| 变换 | 源素材与输出共享对象或时间支撑，只改变指令指定的属性、区域或动作 | 过度编辑、未指定区变化、控制信号相互干扰 |
 | 恢复 | 由退化观测估计同一场景的未退化信号 | 幻觉文字/身份/结构、闪烁、分布外失效 |
-| 补全 | 已知支持是硬证据，缺失的空间或时间支持需要补齐 | 边界接缝、已知区泄漏、错误遮挡关系 |
+| 补全 | 已知区域必须保留，缺失的区域或帧需要补齐 | 边界接缝、已知区泄漏、错误遮挡关系 |
 | 外推 | 从真实过去向尚未观测的未来延展 | 历史断裂、未来均值化、随机性失校准 |
 | 重建 | 从观测恢复可重复查询的几何、外观或动态状态 | 只生成一条路径、重投影或遮挡不一致 |
 
@@ -114,11 +114,11 @@ flowchart TB
 | [原生音视频](tasks/native-audio-video-generation.md) | 文字，可附图像/音色参考 → 同一生成过程中的画面与声音 | [C1](foundation-model-capabilities.md#capability-c1) · [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C6](foundation-model-capabilities.md#capability-c6) · [C7](foundation-model-capabilities.md#capability-c7) | 创作；有参考时另加参考 | 实际是视频后配音；事件、说话人或声源错绑 |
 | [图像到视频](tasks/image-to-video.md) | 已知首帧/时刻锚点，常附文字 → 从该时刻延展的视频 | [C1](foundation-model-capabilities.md#capability-c1) · [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) · [C7](foundation-model-capabilities.md#capability-c7) | 锚定、外推 | 首帧跳变、参考布局漂移；把任意身份参考误写成 I2V |
 | [开放集视频个性化](tasks/personalized-video-generation.md) | 输出时间轴外的主体参考 + 文字 → 新场景/动作视频 | [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) | 参考、创作 | 参考姿态/背景复制、多主体融合、身份泄漏 |
-| [细粒度可控生成](tasks/controllable-video-generation.md) | 语义/参考 + 相机、轨迹、姿态或几何控制 → 受控视频 | [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C5](foundation-model-capabilities.md#capability-c5) · [C7](foundation-model-capabilities.md#capability-c7) | 视具体任务而定：创作、参考 + 创作，或变换 | 控制被忽略、坐标误读、主体/背景串扰 |
+| [细粒度可控生成](tasks/controllable-video-generation.md) | 语义/参考 + 相机、轨迹、姿态或几何控制 → 受控视频 | [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C5](foundation-model-capabilities.md#capability-c5) · [C7](foundation-model-capabilities.md#capability-c7) | 视具体任务而定：创作、参考 + 创作，或变换 | 控制被忽略、坐标误读、主体/背景相互干扰 |
 | [多视角视频](tasks/multiview-4d-generation.md) | 图像/视频 + 同时刻多相机查询 → 一致的多视角视频 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) | 参考、补全 | 一条相机路径伪装成多视角；同一时刻视图不一致 |
 | [可渲染 4D 状态](tasks/multiview-4d-generation.md) | 多视角时序观测 → 可按 $(v,t)$ 重复查询的动态状态 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) | 重建、补全 | 只有生成视频，没有显式或可查询状态；重投影/遮挡失败 |
 | [故事与多镜头](tasks/story-multishot.md) | 剧本、分镜、角色/场景参考 → 有叙事关系的镜头序列 | [C1](foundation-model-capabilities.md#capability-c1) · [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C5](foundation-model-capabilities.md#capability-c5) · [C7](foundation-model-capabilities.md#capability-c7) | 创作、参考 | 单镜头漂亮，但人物、道具和事件因果跨镜头断裂 |
-| [参考驱动数字人](tasks/digital-human.md) | 身份参考 + 音频/文字 → 身份稳定、同步的人体视频 | [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) · [C6](foundation-model-capabilities.md#capability-c6) · [C7](foundation-model-capabilities.md#capability-c7) | 参考、创作 | 未授权身份、口型/身体错拍、多人串扰 |
+| [参考驱动数字人](tasks/digital-human.md) | 身份参考 + 音频/文字 → 身份稳定、同步的人体视频 | [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) · [C6](foundation-model-capabilities.md#capability-c6) · [C7](foundation-model-capabilities.md#capability-c7) | 参考、创作 | 未授权身份、口型/身体错拍、不同人物的信号相互干扰 |
 | [数字人重演](tasks/digital-human.md) | 源人物视频 + 驱动音频/姿态/表演 → 指定表演变化 | [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) · [C6](foundation-model-capabilities.md#capability-c6) | 参考、变换 | 未指定身份/背景变化；驱动者身份泄漏 |
 
 ### 3.2 变换、恢复、补全与虚拟试衣
@@ -130,7 +130,7 @@ flowchart TB
 | [姿态驱动虚拟试衣](tasks/video-virtual-try-on.md) | 人物/身份参考 + 服装参考 + 姿态序列 → 新时间轴试衣视频 | [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C5](foundation-model-capabilities.md#capability-c5) | 参考、创作 | 把该任务当作普通 V2V；身份、衣服与驱动姿态错误绑定 |
 | [视频退化修复](tasks/video-restoration.md) | 低质量观测 + 可选退化参数 → 同时间轴高质量视频 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) | 恢复 | 幻觉文字/人脸/结构、闪烁、真实退化分布外失效 |
 | [视频补全](tasks/video-inpainting.md) | 视频 + 时空 mask → 缺失区域及其时间延续 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C5](foundation-model-capabilities.md#capability-c5) | 锚定、补全 | mask 外像素被改、边界 seam、错误重现被删对象 |
-| [帧插值](tasks/frame-interpolation.md) | 两侧/多侧已知帧 + 目标时间 → 已知端点之间的帧 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C7](foundation-model-capabilities.md#capability-c7) | 锚定、补全 | 端点不守恒、遮挡层次反转、目标时间位置错误 |
+| [帧插值](tasks/frame-interpolation.md) | 两侧/多侧已知帧 + 目标时间 → 已知端点之间的帧 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C7](foundation-model-capabilities.md#capability-c7) | 锚定、补全 | 首尾帧与输入不一致、遮挡层次反转、目标时间位置错误 |
 
 ### 3.3 预测与交互
 
@@ -148,19 +148,19 @@ flowchart TB
 
 - I2V 的图像通常是输出时间轴上的首帧或已知时刻；任务从锚点向未知未来**外推**。
 - 插值同时知道区间两侧端点；目标时刻在已知观测之间，属于时间**补全**。
-- 因而插值必须检查端点守恒、遮挡显隐和精确时间位置；I2V 更强调锚点连续、合理运动和多样未来。
+- 因而插值必须检查首尾帧与输入一致、遮挡显隐和精确时间位置；I2V 更强调锚点连续、合理运动和多样未来。
 
 ### 4.2 I2V 与开放集视频个性化
 
 - I2V 的参考图占输出时间轴中的已知时刻。
 - 个性化参考只定义主体，不占输出时间轴；目标是在新场景、新动作和新镜头下保持绑定。
-- 首帧保真不能证明开放集身份绑定，身份相似度也不能证明首帧守恒。
+- 首帧保真不能证明开放集身份绑定，身份相似度也不能证明首帧与输入一致。
 
 ### 4.3 视频编辑、退化修复与视频补全
 
 - 编辑允许把已知内容改成另一种内容，但变化范围由指令和保持要求限制。
 - 恢复把全帧低质量信号当作观测，目标是逆转 blur、downsample、noise 或 compression。
-- 补全把已知支持视为硬证据，只在空间/时间缺失支持内生成。
+- 补全保留已知区域，只在空间/时间缺失区域内生成。
 - “同一模型都能做”只说明接口复用，不取消 fidelity、hallucination 或 outside-mask protection 等必须单独满足的要求。
 
 ### 4.4 视频预测与普通条件生成
@@ -207,7 +207,7 @@ p(v,a\mid c).
 
 - 相机 pose、轨迹、姿态、depth 或 flow 描述“画面怎样变化”，可在生成前一次给出完整序列。
 - 环境动作要求输入对应状态转移；若进一步声称交互，还需等待新观测后再规划。
-- 因而准确沿轨迹移动不证明动作因果，动作条件预测也未必提供可编辑摄影机。VideoComposer 展示统一控制接口，但每种控制仍需独立误差和串扰测试 [[10]](#ref-10)。
+- 因而准确沿轨迹移动不证明动作因果，动作条件预测也未必提供可编辑摄影机。VideoComposer 展示统一控制接口，但每种控制仍需独立误差和相互干扰测试 [[10]](#ref-10)。
 
 ### 4.10 相机控制视频、多视角视频与可渲染 4D
 
@@ -277,7 +277,7 @@ flowchart TB
 - 交换人物或服装参考，绑定是否准确交换；
 - 删除参考，相关保持指标是否显著下降。
 
-若输出几乎不变，条件可能被忽略；若无关属性也大幅改变，系统存在串扰。只展示一个 seed 或最佳样例不能证明可控。
+若输出几乎不变，条件可能被忽略；若无关属性也大幅改变，系统存在相互干扰。只展示一个 seed 或最佳样例不能证明可控。
 
 ## 6. 按任务与条件接口、基础方法和证据链梳理里程碑
 
@@ -330,7 +330,7 @@ DreamGen 的价值不在“生成机器人视频”本身，而在把生成、�
 | 修改已有视频 | [视频编辑](tasks/video-to-video.md) | 修复、补全、试衣 |
 | 给人物更换指定服装 | [视频虚拟试衣](tasks/video-virtual-try-on.md) | 普通 V2V、数字人、单图 VTON、3D 仿真 |
 | 去模糊、超分、去噪或去压缩 | [视频退化修复](tasks/video-restoration.md) | mask 缺失补全 |
-| 补空间/时间缺失支持 | [视频补全](tasks/video-inpainting.md)、[帧插值](tasks/frame-interpolation.md) | 恢复、未来预测 |
+| 补空间/时间缺失区域 | [视频补全](tasks/video-inpainting.md)、[帧插值](tasks/frame-interpolation.md) | 恢复、未来预测 |
 | 同一历史产生多个概率可信未来 | [视频预测](tasks/video-prediction.md)、[变分随机生成](generative-models/variational-generation.md) | 普通条件生成 |
 | 研究动作后的未来 | [动作条件预测](tasks/action-conditioned-prediction.md) | [交互世界](tasks/interactive-world-generation.md) |
 | 逐轮动作—观测反馈 | [交互世界](tasks/interactive-world-generation.md) | 离线动作序列、仅流式输出 |

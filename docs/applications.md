@@ -29,9 +29,9 @@
 
 ![从能力主张到部署证据的六阶段流程。流程依次定义使用规格、输入与控制、模型工作流、人工选择与版本、验收协议，以及部署监测；验收与部署之间有通过或停止门。下方分别列出创意媒体、数字人、交互世界和物理智能需要的领域证据。](../assets/diagrams/capability-to-deployment-evidence.png)
 
-**图 1：部署是带硬门槛的证据链。** 四条领域证据并不是四个排行榜，而是说明同一个生成模型进入不同场景时，必须换一套成功标准。创作关心可控、连续与可改；数字人增加同意、身份与音画同步；交互世界要求动作响应、状态记忆和 deadline；Physical AI 最终要看反事实、闭环成功和安全。图中没有性能数字，避免把示意值误读成 benchmark 结果。
+**图 1：部署是带硬性要求的证据链。** 四条领域证据并不是四个排行榜，而是说明同一个生成模型进入不同场景时，必须换一套成功标准。创作关心可控、连续与可改；数字人增加同意、身份与音画同步；交互世界要求动作响应、状态记忆和 deadline；Physical AI 最终要看反事实、闭环成功和安全。图中没有性能数字，避免把示意值误读成 benchmark 结果。
 
-根据实际用途记录用户、决策、输入条件和失败后果，再选择模型及配套工具，以分项指标和代表性测试验收。预先定义的上线硬门槛未通过时停止上线；上线后继续监测质量、延迟、成本和事故。对可回退的模型与资产保留版本记录；对无法完全撤回的发布或动作，明确停止、通知、纠正和补救机制，不能把版本回退当成已发生影响的消除。
+根据实际用途记录用户、决策、输入条件和失败后果，再选择模型及配套工具，以分项指标和代表性测试验收。预先定义的上线硬性要求未通过时停止上线；上线后继续监测质量、延迟、成本和事故。对可回退的模型与资产保留版本记录；对无法完全撤回的发布或动作，明确停止、通知、纠正和补救机制，不能把版本回退当成已发生影响的消除。
 
 ## 2. 模型与系统的比较单位
 
@@ -73,7 +73,7 @@ NIST AI 600-1 把生成式 AI 风险管理组织为面向生命周期的 govern�
 | 虚拟制作、AR/VR 与动态资产 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C5](foundation-model-capabilities.md#capability-c5) · [C7](foundation-model-capabilities.md#capability-c7) | 多视角视频、4D 重建/生成、相机—时间查询、显式动态状态与实时 renderer | 同刻跨视角、重投影、遮挡、loop closure、未见区域不确定性、构建/查询成本 | 一条相机路径冒充 4D；生成背面冒充真实重建；渲染 FPS 冒充构建实时 |
 | 后期、修复与本地化 | [C1](foundation-model-capabilities.md#capability-c1) · [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) · [C6](foundation-model-capabilities.md#capability-c6) | V2V、退化修复、inpainting、插帧、重定时、口型/语音、本地字幕 | 观测保真、时间闪烁、生成幻觉、mask 外误差、边界 seam、口型偏移、文字正确率、往返编辑损失 | 未编辑区域被改、生成细节冒充真实证据、来源链丢失 |
 | 数字人和虚拟主播 | [C1](foundation-model-capabilities.md#capability-c1) · [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) · [C6](foundation-model-capabilities.md#capability-c6) · [C7](foundation-model-capabilities.md#capability-c7) | 身份参考、音频/文字/动作驱动、长时/流式人体动画 | 身份、口型、表情、身体、语义和延迟分项；多人和遮挡压力测试 | 无同意身份、冒用、声音克隆、未成年人或敏感人物风险 |
-| 游戏原型与交互世界 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C7](foundation-model-capabilities.md#capability-c7) · [C8](foundation-model-capabilities.md#capability-c8) · [C9](foundation-model-capabilities.md#capability-c9) | 场景生成、动作条件 rollout、状态记忆、规划器与低延迟输出 | 动作响应、回访一致、状态账本、deadline miss、任务完成 | 动作无效却画面逼真、平均 FPS 掩盖尾延迟、状态不可恢复 |
+| 游戏原型与交互世界 | [C1](foundation-model-capabilities.md#capability-c1) · [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C7](foundation-model-capabilities.md#capability-c7) · [C8](foundation-model-capabilities.md#capability-c8) · [C9](foundation-model-capabilities.md#capability-c9) | 场景生成、动作条件 rollout、状态记忆、规划器与低延迟输出 | 动作响应、回访一致、状态记录表、deadline miss、任务完成 | 动作无效却画面逼真、平均 FPS 掩盖尾延迟、状态不可恢复 |
 | 机器人与自动驾驶 | [C3](foundation-model-capabilities.md#capability-c3) · [C4](foundation-model-capabilities.md#capability-c4) · [C7](foundation-model-capabilities.md#capability-c7) · [C8](foundation-model-capabilities.md#capability-c8) · [C9](foundation-model-capabilities.md#capability-c9) | 视频世界模型、反事实 rollout、规划/策略、传感器或多视角条件 | 状态/动作正确性、闭环成功、真实迁移、罕见事件覆盖、安全边界 | 用感知质量替代决策效用；模拟器漏洞被策略利用 |
 | 合成数据与仿真 | [C1](foundation-model-capabilities.md#capability-c1) · [C2](foundation-model-capabilities.md#capability-c2) · [C5](foundation-model-capabilities.md#capability-c5) · [C7](foundation-model-capabilities.md#capability-c7) | 条件采样、长尾场景、标签/伪动作恢复、域随机化；只有显式推理或动作闭环才追加 [C8](foundation-model-capabilities.md#capability-c8) / [C9](foundation-model-capabilities.md#capability-c9) | 下游收益、覆盖、校准、真实验证集表现、数据谱系 | synthetic bias、标签错误、训练测试污染、只报生成分数 |
 | 教育与科学可视化 | [C1](foundation-model-capabilities.md#capability-c1) · [C2](foundation-model-capabilities.md#capability-c2) · [C3](foundation-model-capabilities.md#capability-c3) · [C5](foundation-model-capabilities.md#capability-c5) · [C7](foundation-model-capabilities.md#capability-c7) · [C8](foundation-model-capabilities.md#capability-c8) | 过程生成、结构/公式约束、交互解释、来源链接 | 事实逐项核验、单位/边界条件、专家复核、可访问性 | 视觉可信但科学错误、无来源的“实验结果” |
@@ -81,7 +81,7 @@ NIST AI 600-1 把生成式 AI 风险管理组织为面向生命周期的 govern�
 
 统一模型可以降低部署与交互成本，但不能用“all-in-one”替代分任务验收。VACE 通过 Video Condition Unit 组织 reference、editing 和 mask 条件，并在 12 类任务上做作者实验；部署时仍须分别测试参考保持、编辑泄漏和 mask 外保护 [[1]](#ref-1)。
 
-“修复”还必须拆成两个不同规格：若每帧仍有全帧观测、目标是逆转 blur、downsample、noise 或 compression，进入[视频退化修复](tasks/video-restoration.md)，分别检查 fidelity、时间稳定、感知细节与生成幻觉；若未知支持由时空 mask 指定，进入[视频补全](tasks/video-inpainting.md)，把 mask 外像素保护设为硬门槛。锐利的生成细节不能自动作为档案、新闻、医疗或取证中的真实证据。
+“修复”还必须拆成两个不同规格：若每帧仍有全帧观测、目标是逆转 blur、downsample、noise 或 compression，进入[视频退化修复](tasks/video-restoration.md)，分别检查 fidelity、时间稳定、感知细节与生成幻觉；若未知区域由时空 mask 指定，进入[视频补全](tasks/video-inpainting.md)，把 mask 外像素保护设为硬性要求。锐利的生成细节不能自动作为档案、新闻、医疗或取证中的真实证据。
 
 空间内容还要区分普通 camera-controlled video、多视角视频与可渲染 4D state：它们分别覆盖一条 camera-time 路径、一个视角—时间网格和可重复查询的动态状态。对应的几何与系统验收见[多视角与 4D 生成](tasks/multiview-4d-generation.md)。
 
@@ -114,7 +114,7 @@ NIST AI 600-1 把生成式 AI 风险管理组织为面向生命周期的 govern�
 4. **系统时延**：离线成片与实时对话采用不同窗口、缓冲和 deadline；
 5. **治理**：身份、声音与素材的同意、用途范围、到期、撤回和可追溯记录。
 
-OmniHuman-1.5 用结构化语义条件和 Multimodal DiT 推进“语义表演”，但它是 2025 作者预印本；不能据此跳过长期身份、多人串扰、同意和独立复现 [[2]](#ref-2)。
+OmniHuman-1.5 用结构化语义条件和 Multimodal DiT 推进“语义表演”，但它是 2025 作者预印本；不能据此跳过长期身份、不同人物的信号相互干扰、同意和独立复现 [[2]](#ref-2)。
 
 数字人验收必须用真实业务分布分层：近景/半身/全身、静态/剧烈运动、单人/多人、普通话/方言/跨语言、短句/长段、遮挡/出画再入画。任何平均同步分都不能抵消未经授权的身份生成。
 
@@ -236,7 +236,7 @@ C2PA 2.4 提供可加密验证的来源与编辑历史结构，适合记录创�
 - provenance 存在也不能证明生成内容符合物理事实；
 - 裁切、转码、平台重封装和截图后的凭证存活率必须实测。
 
-建议资产账本记录：来源 URI / hash、权利主体、允许用途、地域与期限、同意与撤回、模型/数据版本、编辑动作、审核者和发布去向。高风险人物内容还要有阻断、申诉和快速撤回流程。
+建议资产记录表记录：来源 URI / hash、权利主体、允许用途、地域与期限、同意与撤回、模型/数据版本、编辑动作、审核者和发布去向。高风险人物内容还要有阻断、申诉和快速撤回流程。
 
 <a id="8-20242026"></a>
 
@@ -250,7 +250,7 @@ C2PA 2.4 提供可加密验证的来源与编辑历史结构，适合记录创�
 | 统一 action-in/video-out 模拟 | UniSim，ICLR 2024 [[5]](#ref-5) | 多数据域可通过统一接口支持规划器、代理与 VLM 训练 | “universal”有限定，不包含所有模态或现实规律 |
 | 神经轨迹训练机器人 | DreamGen，2025 预印本 [[6]](#ref-6) | 生成视频经伪动作恢复进入 policy training | 级联误差与真实迁移仍需逐层审计 |
 | Physical AI 平台 | Cosmos 2025；Cosmos 3 2026 [[7]](#ref-7) [[8]](#ref-8) | 数据、tokenizer、world model、post-training 与 action 逐步合并 | 机构技术报告与开放发布内容，不等于通用闭环成功 |
-| 风险与来源基础设施 | NIST AI 600-1；C2PA 2.4 [[10]](#ref-10) [[9]](#ref-9) | 风险管理和媒体来源进入系统设计，不再是发布后补丁 | 通用框架仍需转译为场景硬门槛 |
+| 风险与来源基础设施 | NIST AI 600-1；C2PA 2.4 [[10]](#ref-10) [[9]](#ref-9) | 风险管理和媒体来源进入系统设计，不再是发布后补丁 | 通用框架仍需转译为场景硬性要求 |
 
 ## 9. 应用验收记录模板
 

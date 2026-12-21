@@ -89,7 +89,7 @@ flowchart LR
 **图注：** 图示为部署预测与离线评测流程。VP0–VP4 是本章的测试项目编号，与全手册 L0–L7 报告约定分开。真实未来不能作为部署输入；训练期允许使用的后验、教师和目标分支在后文另行说明。
 
 
-**图的顺序化文字替代：**
+**图示流程说明：**
 
 1. 观测前缀是推理时唯一的真实视频输入。
 2. 模型预测下一帧或下一块，并把自己的生成结果用于下一次预测。
@@ -115,7 +115,7 @@ flowchart TB
 ```
 
 训练图概括允许的未来监督路径，具体分支取决于模型。部署路径只读取历史、合法条件与随机变量。
-**顺序化文字替代：**
+**图示流程说明：**
 
 1. 把完整训练片段沿时间切成 $X$ 与 $Y$，并保留原始时间戳/FPS。
 2. 在 train-only 分支中，$Y$ 可进入加噪/腐蚀、posterior、teacher forcing、foresight teacher/target 或损失；它们只用来学习参数。
@@ -183,7 +183,7 @@ Deep Kalman Filters 先把变分推断与非线性 stochastic state transition �
 
 具体时序模型可以进一步按时间分解 prior、posterior 和重建项；逐步 KL 的条件与期望必须由该模型的联合分布推导，不能把真实训练历史和生成的 $\hat Y_{<t}$ 随意混用。训练 posterior 可以看真实未来，部署 prior 不能；部署时模型再依据生成历史推进。二者错配、posterior collapse 与 best-of-$K$ 挑样都会让“多样”看起来比实际分布校准更好。至少同时报告 sample-average、best-of-$K$、$K$ 值、样本内/样本间多样性，以及覆盖与准确的权衡。
 
-这条 direct stochastic-future 路线在 2019–2026 又分成 deep hierarchy、fully latent residual dynamics、clockwork/event temporal abstraction 与 object/module latent。categorical RSSM 是共享变分 state-space 数学、但以 action/reward/return 验收的相邻控制支线；LPWM 的 object-particle + latent-action ELBO 是二者的桥接点。严格纳入门、论文协议和 合成分叉方块数据示例 反证实验见[变分随机视频生成](../generative-models/variational-generation.md)。名字里只有 VAE/latent、但没有 future-aware posterior + 不看未来的 deployment prior + KL/ELBO 的系统，不应并入 direct 主线。
+这条 direct stochastic-future 路线在 2019–2026 又分成 deep hierarchy、fully latent residual dynamics、clockwork/event temporal abstraction 与 object/module latent。categorical RSSM 是共享变分 state-space 数学、但以 action/reward/return 验收的相邻控制支线；LPWM 的 object-particle + latent-action ELBO 是二者的桥接点。严格纳入门、论文协议和合成分叉方块数据示例反证实验见[变分随机视频生成](../generative-models/variational-generation.md)。名字里只有 VAE/latent、但没有 future-aware posterior + 不看未来的 deployment prior + KL/ELBO 的系统，不应并入 direct 主线。
 
 ### 3.3 Diffusion / score：高保真条件分布与高昂 rollout
 

@@ -14,7 +14,7 @@
 读完本章，应能完成七件事：
 
 1. 用输入、输出和保真对象区分可控生成、I2V、V2V editing、story/multishot 与 action-conditioned world model；
-2. 为相机、点轨迹、框/掩码、骨架、深度/法线/边缘/光流和外观参考写出带形状、坐标、可见性和时钟的 张量规格；
+2. 为相机、点轨迹、框/掩码、骨架、深度/法线/边缘/光流和外观参考写出带形状、坐标、可见性和时钟的张量规格；
 3. 判断条件经过 training-time adapter/ControlNet、attention/feature injection、latent/noise optimization，还是 inference-time guidance；
 4. 解释控制遵循、参考保真、运动自然性和条件多样性为何不能压成一个总分；
 5. 将轨迹串身、多对象冲突、身份漂移、遮挡失败和新视角坍塌定位到具体信号或注入路径；
@@ -355,7 +355,7 @@ FlashMotion 的正式 CVPR 2026 证据支持“few-step trajectory control 需�
 
 4DStreamCtrl 将 camera motion、object trajectories 和 depth 统一成 3D point-track representation，用可时间分离的 Geometric Motion Head 接入预训 VDM，并蒸馏为四步因果流式 student [[35]](#ref-35)。作者报告 480p、20 FPS、单高端 GPU 和数百帧一致；这些数字属于**预印本作者协议下的自报结果**，冻结日项目页仍未公开论文与代码下载，因而不能当作已独立复现的实时世界模型 [[45]](#ref-45)。
 
-这里的“4D”既涉及在线 3D 控制，也涉及跨视角/时间一致性；后者必须额外测试 freeze-time 多视角、重投影、遮挡与 loop closure，不能由轨迹误差或 FPS 代替。对应的 视角与时间网格实验 协议见[多视角与 4D 专章](multiview-4d-generation.md)。
+这里的“4D”既涉及在线 3D 控制，也涉及跨视角/时间一致性；后者必须额外测试 freeze-time 多视角、重投影、遮挡与 loop closure，不能由轨迹误差或 FPS 代替。对应的视角与时间网格实验协议见[多视角与 4D 专章](multiview-4d-generation.md)。
 
 <a id="9-controlfidelitymotiondiversity"></a>
 
@@ -436,7 +436,7 @@ S(x,C)=\big(A_C,F_R,N_M,D_{Y\mid x,C}\big),
 
 <a id="122"></a>
 
-### 11.2 固定并公布的运行账本
+### 11.2 固定并公布的运行记录表
 
 1. 模型、权重 commit/hash、VAE、text/reference encoder、control adapter 版本。
 2. $F,H,W,fps$、时间压缩、crop/resize、相机坐标系、轨迹插值和 visibility convention。

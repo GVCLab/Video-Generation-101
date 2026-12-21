@@ -17,7 +17,7 @@
 3. **长期记忆**：全历史 KV cache 会持续增长，短窗口又会忘记身份、布局和早期事件；
 4. **系统期限**：平均 FPS 足够不等于流畅；首帧时间、尾延迟、抖动和 deadline miss 同样重要。
 
-本章证据核验截至 **2026-08-30**，重点解释这四条路线怎样汇合，以及论文中的“流式”“长视频”“实时”和“交互式”为什么不能互换。fixed-long、length extrapolation、open-horizon、整段/分层/滑窗路线和长期质量曲线由[长视频生成专章](long-video-generation.md)负责；Video DiT 的 full/factorized/window/sparse/linear topology、3D 位置、noise-time MoE、distributed parallelism 与 inter-step cache 由[骨干扩展专章](video-dit-backbones.md)负责；本章只接收其真实 information mask、state/cache 更新和执行成本，再验证 commit 与 SLO。
+本章正文主线证据核验截至 **2026-08-30**（2026-09 至 2026-12 的后续 Forcing 分支见下方 **Forcing Atlas**），重点解释这四条路线怎样汇合，以及论文中的“流式”“长视频”“实时”和“交互式”为什么不能互换。fixed-long、length extrapolation、open-horizon、整段/分层/滑窗路线和长期质量曲线由[长视频生成专章](long-video-generation.md)负责；Video DiT 的 full/factorized/window/sparse/linear topology、3D 位置、noise-time MoE、distributed parallelism 与 inter-step cache 由[骨干扩展专章](video-dit-backbones.md)负责；本章只接收其真实 information mask、state/cache 更新和执行成本，再验证 commit 与 SLO。
 
 ![离线双向视频扩散与因果流式视频扩散的对比。左侧整段联合去噪并在完成后解码；右侧按块生成，复用有界滚动记忆，逐块解码并接受新条件。](../../assets/diagrams/causal-streaming-video-generation.png)
 
@@ -90,7 +90,7 @@ $c_k$ 可以是固定文本，也可以是在生成过程中更新的 prompt、�
 
 标准双向全片 **global dense-attention** DiT 令所有时空 token 互相注意。若每次去噪都重新处理 $N$ 个视频 token，attention 主项约为 $O(N^2d)$；window、sparse、linear 或 hybrid mixer 会改变这笔账，但只要旧 token 仍可读取未来，新增未来帧就可能改变旧上下文，旧计算也不能仅凭“attention 更省”而安全提交。更关键的是：双向模型在第一帧表示中使用了未来位置，完整未来不存在时，第一帧的计算图尚未闭合。
 
-因果 DiT 将视频数据时间 $k$ 上的访问限制到历史与当前块。对可增量执行的 softmax attention，已经发出的块可转成 data-time KV cache，下一块只需计算新的 query 与必要历史 key/value；recurrent/linear state 则可能保存固定维状态。两者都不同于跨噪声时间 $\tau$ 的 PAB/AdaCache 类 inter-step reuse。若 softmax cache 保存全部历史，缓存仍近似随时长线性增长：
+因果 DiT 将视频帧时间 $k$ 上的访问限制到历史与当前块。对可增量执行的 softmax attention，已经发出的块可转成 data-time KV cache，下一块只需计算新的 query 与必要历史 key/value；recurrent/linear state 则可能保存固定维状态。两者都不同于跨噪声时间 $\tau$ 的 PAB/AdaCache 类 inter-step reuse。若 softmax cache 保存全部历史，缓存仍近似随时长线性增长：
 
 ```math
 M_{KV}\propto L\,N_{history}\,d,
@@ -383,7 +383,7 @@ StreamDiffusionV2 将问题明确写成 serving SLO：使用 SLO-aware batching�
 | 2026-02 → ICLR 2026 | FlowCache [[27]](#ref-27) | 每个 AR chunk 独立 feature-cache policy，并联合压缩 KV | MAGI-1 / SkyReels-V2 代码 [![GitHub: mikeallen39/FlowCache](https://img.shields.io/github/stars/mikeallen39/FlowCache?style=social)](https://github.com/mikeallen39/FlowCache)公开 | 2.38×/6.7× 离线加速已达到实时 SLO |
 | 2025-11 → ICLR 2026 | MotionStream [[28]](#ref-28) | 在线轨迹/相机控制、Self Forcing、sink 与固定滑窗汇合 | 官方仓库 [![GitHub: alex4727/motionstream](https://img.shields.io/github/stars/alex4727/motionstream?style=social)](https://github.com/alex4727/motionstream)仍说明代码在内部审核；无可运行权重 | prompt/trajectory 遵循等于物理动作因果 |
 | 2026-05/06 → 预印本/技术报告 | Causal Forcing++ / Causal-rCM [[8]](#ref-8), [[9]](#ref-9) | 相邻时间点 consistency 初始化与统一 TF→SF recipe，把 step/NFE 口径推到核心 | 共享仓库已有部分代码与 checkpoint；正式 venue 未核验 | 名义 1 step 等于 1 NFE 或端到端首帧 1 step |
-| 2026 → 混合正式接收与预印本 | memory / sparse / recurrent frontier [[10]](#ref-10)–[[21]](#ref-21), [[25]](#ref-25) | 从 recent window 扩展到量化、低秩、持久块、分层、检索、递归状态与未来表示监督 | 发布内容 必须逐项查，不能整体继承“开放” | fixed resident memory 等于完整长期记忆 |
+| 2026 → 混合正式接收与预印本 | memory / sparse / recurrent frontier [[10]](#ref-10)–[[21]](#ref-21), [[25]](#ref-25) | 从 recent window 扩展到量化、低秩、持久块、分层、检索、递归状态与未来表示监督 | 发布内容必须逐项查，不能整体继承“开放” | fixed resident memory 等于完整长期记忆 |
 
 Stream4D、MV-Forcing 与 JoyAI-Video-Edit [[22]](#ref-22)–[[24]](#ref-24) 是动态 4D 奖励、多视角和源视频编辑的相邻任务扩展。它们可以复用 causal/streaming backbone，却不应与生成器提交规格混成一张主里程碑表；相应质量还要分别检查几何、跨视角或源视频保持。相机 × 世界时间、像素网格与可渲染状态的完整边界见[多视角与 4D 专章](../tasks/multiview-4d-generation.md)。
 
@@ -505,7 +505,7 @@ load_profile: "batch=1 plus declared concurrent arrival process"
 | 少步因果蒸馏 | CausVid → Self Forcing → Causal Forcing | 同一 teacher、同一 backbone、同一 step 数 |
 | 因果推理与渲染解耦 | Separable Causal Diffusion | 同参数/FLOPs/NFE 的 dense causal denoiser；跨帧依赖任务 |
 | 超过训练窗口 | Rolling Forcing / Rolling Sink / SGF | 质量随时长曲线、固定 cache 预算 |
-| 记忆与显存 | FAST-AR / QVG / FlowCache / Sparse Forcing / VideoMLA | 相同有效历史、resident/外存分账、首次失败时间 |
+| 记忆与显存 | FAST-AR / QVG / FlowCache / Sparse Forcing / VideoMLA | 相同有效历史、resident/外存分别统计、首次失败时间 |
 | prompt 实时切换 | LongLive | recache vs 不 recache，响应延迟与旧状态保持 |
 | serving 系统 | StreamDiffusionV2 | TTFF、p99、deadline miss、多卡 scaling efficiency |
 | 在线轨迹/相机控制 | MotionStream | 条件生效索引、轨迹误差、视觉跳变、p99 deadline；不得直接升级为 world model |
@@ -530,7 +530,7 @@ load_profile: "batch=1 plus declared concurrent arrival process"
 
 - 本章的速度、分数与最长时长均标为**作者报告**；除正式会议页面外，不把预印本主张写成社区共识。
 - 不跨硬件、分辨率、模型规模、步数或是否含 VAE 解码直接排名。
-- 正式发表、代码仓库、可下载权重与独立复现分别记账；仓库占位或 TODO 不算可运行 artifact。
+- 正式发表、代码仓库、可下载权重与独立复现分别记录；仓库占位或 TODO 不算可运行 artifact。
 - “可开放生成几分钟”“可实时”“可交互”“可作为 world model”分别需要不同证据。
 - 检索日期、数据库、查询式、纳入/排除标准和失败的检索接口记录在 [因果流式视频生成调研审计](../../sources/research_20260829_causal_streaming_video.md)。
 

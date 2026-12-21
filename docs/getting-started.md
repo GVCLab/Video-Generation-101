@@ -1,10 +1,15 @@
 # 视频生成入门
 
+**先试一试：** 用[视频 Token 与显存计算器](../assets/token-calculator/index.html)改变帧数；读完去噪基础后，在 [Forcing Atlas](../assets/forcing-atlas/index.html)观察噪声和历史如何影响流式生成。想了解提示词为何没有按原意执行，可读[文本条件](generative-models/text-conditioning.md)。
+
 以文生视频为例说明训练、条件编码、生成和解码的基本过程。
 
 **前置知识：** 无需机器学习先修知识。
 
 **使用步骤：** 区分模型训练与生成 → 理解输入条件和生成结果的关系 → 按实际任务进入模型、数据或评测专题。
+
+> **第一次学视频生成？** 可先读[数字视频与深度学习预备课](fundamentals-primer.md)，从[动手实验](hands-on-lab.md)中选一个对照练习；陌生缩写可查[术语与符号速查表](glossary.md)。
+
 
 本章用潜空间扩散模型说明视频生成的基本流程。自回归模型按顺序预测内容，掩码模型恢复被遮盖的内容，具体训练目标和采样过程见对应章节。
 
@@ -49,7 +54,14 @@
 
 可以把它理解成：先把视频写成一份紧凑的内部速记，尽量保留人物、场景、运动和变化所需的信息。压缩可能丢失细节；采用压缩表示也不能排除模型记忆或复现训练内容。
 
-这是**表示层**的选择，并没有说明后面的生成器采用自回归、掩码预测、扩散还是流匹配。更小的张量也不自动等于可传输的“码率”：需要定义有限精度和可解码的实际位流，并测量文件大小，才能报告实测 bpp 或 bitrate。概率模型和熵编码是常见的压缩方法，但不是形成可测位流的必要条件。表示预算与生成式压缩的完整边界见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。
+这是**表示层**的选择，并没有说明后面的生成器采用自回归、掩码预测、扩散还是流匹配。
+
+<details markdown="1">
+<summary>进阶：内部表示变小，不等于码率降低</summary>
+
+更小的张量也不自动等于可传输的“码率”：需要定义有限精度和可解码的实际码流，并测量文件大小，才能报告实测 bpp 或 bitrate。概率模型和熵编码是常见的压缩方法，但不是形成可测码流的必要条件。表示预算与生成式压缩的完整边界见[视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)。
+
+</details>
 
 ### 第 4 步：反复练习恢复视频
 
@@ -254,16 +266,20 @@
 
 开始前可先看[基础模型能力地图](foundation-model-capabilities.md)，把“模型会什么”与“模型怎样实现”分开；下列路线再沿实现栈逐层深入。
 
-1. [生成模型路线](generative-models.md)：先分清 representation、factorization、objective、backbone 与 deployment 五个正交层，不把 VAE、Transformer、Diffusion 和 Flow 当成互斥整机标签。
+1. [生成模型路线](generative-models.md)：先分清 representation、factorization、objective、backbone 与 deployment 五个相互制约的维度，不把 VAE、Transformer、Diffusion 和 Flow 当成互斥整机标签。
 2. [视频 Tokenizer 与生成式压缩](generative-models/video-tokenizers.md)：理解连续 latent、离散 token、量化、时空预算与真实 bitstream 的边界。
-3. [变分随机视频生成](generative-models/variational-generation.md)：分清 future-aware posterior、history-only prior、tokenizer VAE 与 diffusion noise，并理解多未来校准。
-4. [Video DiT 与骨干扩展](generative-models/video-dit-backbones.md)：从 latent token 数推到 full/factorized/window/sparse/linear attention，再分开核算 MoE、量化、并行、cache 与 NFE。
-5. [视频扩散压缩与推理加速综述导航](generative-models/inference-acceleration.md)：先了解端到端成本构成和性能归因，再根据主要瓶颈进入[蒸馏](generative-models/inference-acceleration/distillation.md)、[量化](generative-models/inference-acceleration/quantization.md)、[剪枝](generative-models/inference-acceleration/pruning.md)、[稀疏](generative-models/inference-acceleration/sparsity.md)、[缓存](generative-models/inference-acceleration/caching.md)或[系统执行](generative-models/inference-acceleration/systems.md)综述。
-6. [大模型路线](foundation-models.md)：理解 tokenizer、generator、Transformer、后训练与基础模型系统怎样组合。
+3. [Video DiT 与骨干扩展](generative-models/video-dit-backbones.md)：从 latent token 数推到 full/factorized/window/sparse/linear attention，再分开核算 MoE、量化、并行、cache 与 NFE。
+4. [视频扩散模型](generative-models/diffusion-models.md)：分清帧序号、噪声等级与采样更新。
+5. [流匹配与一致性模型](generative-models/flow-consistency-models.md)：理解速度预测及求解器怎样更新视频表示。
+6. [视频基础模型预训练](generative-models/video-pretraining.md)：看一次训练更新、图像视频混合和验证。
 7. [视频后训练与对齐](generative-models/video-post-training-alignment.md)：区分 SFT、reward、DPO/RL、推理 guidance 与少步蒸馏。
-8. [开放模型与代码](../resources/open-models.md)：选择可以实际运行的模型。
-9. [数据集索引](../resources/datasets.md)：了解训练与评测数据。
-10. [评测指南](evaluation.md)：设计可重复的比较实验。
+8. [视频扩散压缩与推理加速综述导航](generative-models/inference-acceleration.md)：先了解端到端成本构成和性能归因，再根据主要瓶颈进入[蒸馏](generative-models/inference-acceleration/distillation.md)、[量化](generative-models/inference-acceleration/quantization.md)、[剪枝](generative-models/inference-acceleration/pruning.md)、[稀疏](generative-models/inference-acceleration/sparsity.md)、[缓存](generative-models/inference-acceleration/caching.md)或[系统执行](generative-models/inference-acceleration/systems.md)综述。
+9. [大模型路线](foundation-models.md)：理解 tokenizer、generator、Transformer、后训练与基础模型系统怎样组合。
+10. [开放模型与代码](../resources/open-models.md)：选择可以实际运行的模型。
+11. [数据集索引](../resources/datasets.md)：了解训练与评测数据。
+12. [评测指南](evaluation.md)：设计可重复的比较实验。
+
+可选分支：[变分随机视频生成](generative-models/variational-generation.md)：分清 future-aware posterior、history-only prior、tokenizer VAE 与 diffusion noise，并理解多未来校准。
 
 建议先理解每种方法解决了什么问题，再进入公式和代码。
 

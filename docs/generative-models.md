@@ -1,5 +1,7 @@
 # 视频生成模型分类与基础
 
+> **3 分钟直觉导读**　用橘猫短片拆一个系统：它在像素还是压缩表示里工作？整段一起生成，还是一段段续写？训练时预测什么？哪种网络来算？成片何时交给用户？这些是五个不同的选择。比如，同一个 Transformer 可以处理带噪画面，也可以预测下一个 token。先练习描述这五个选择，再记模型名；否则容易把骨干、训练目标和交付方式当成互斥类别。
+
 从表示、概率分解、训练目标、骨干网络和部署方式五个维度组织视频生成方法。
 
 **前置知识：** 概率分布、神经网络基础。
@@ -24,7 +26,12 @@
 
 例如，NOVA 是**连续 latent 表示**、**帧间与帧内集合式自回归分解**、**逐 token diffusion loss**和 Transformer 的组合；Pyramidal Flow 把**连续 latent**、**时间金字塔自回归**、**flow matching**与 DiT 组合；CausVid 则把双向视频 diffusion teacher 蒸馏成**时间因果**、**少步** student [[21]](#ref-21) [[20]](#ref-20) [[23]](#ref-23)。用五轴配置描述这些系统，可以同时说明它们生成什么、如何分解联合分布、怎样训练、由什么网络实现，以及以何种方式输出。
 
+<details markdown="1">
+<summary><strong>展开：全库专题直达导航</strong></summary>
+
 本章建立全局地图。连续/离散表示、压缩指标、因果 codec 与实际 bitstream 的边界见[视频 Tokenizer 与生成式压缩专章](generative-models/video-tokenizers.md)，ELBO、learned prior 与随机未来见[变分生成专章](generative-models/variational-generation.md)；DDPM、score、SDE/PF-ODE 的完整推导见[扩散模型专章](generative-models/diffusion-models.md)；FM、RF、Consistency、Shortcut 与 DMD 的差异见[Flow 与 Consistency 专章](generative-models/flow-consistency-models.md)；latent patch、full/factorized/window/sparse/linear attention、条件融合、3D 位置、noise-time MoE、并行与 cache 的分项分析见[Video DiT 与骨干扩展专章](generative-models/video-dit-backbones.md)；跨环节成本分析与六类加速方法见[压缩与推理加速综述导航](generative-models/inference-acceleration.md)，并可分别进入[蒸馏](generative-models/inference-acceleration/distillation.md)、[量化](generative-models/inference-acceleration/quantization.md)、[模型剪枝](generative-models/inference-acceleration/pruning.md)、[Token/注意力稀疏](generative-models/inference-acceleration/sparsity.md)、[缓存与复用](generative-models/inference-acceleration/caching.md)及[底层算子、并行与在线服务](generative-models/inference-acceleration/systems.md)综述；如何用多候选、验证器、轨迹搜索与临时适配把额外推理预算换成质量，见[Test-Time Scaling 专章](generative-models/test-time-scaling.md)；fixed-long、length extrapolation、open-horizon、长期记忆与随时间退化的证据见[长视频生成专章](generative-models/long-video-generation.md)；SFT、reward model、DPO/RWR、policy-gradient RL、推理期 guidance 与蒸馏的边界见[视频后训练与对齐专章](generative-models/video-post-training-alignment.md)；在线生成的暴露偏移、缓存、commit 和 SLO 见[因果、流式与实时专章](generative-models/causal-streaming-generation.md)。
+
+</details>
 
 **章节接口：** 本章维护五轴定义与组合约束。表示/骨干、分解/递推和目标/生成过程分别进入“生成原理”子组；后训练进入训练阶段，长视频与流式进入时间跨度与运行方式，推理扩展与加速进入预算和执行成本。导航是按问题查阅的入口，同一方法可以跨轴。
 
@@ -52,9 +59,9 @@ VAE 在这套框架中常承担两种不同角色：一是用 ELBO 学习整个�
 
 ![三条视频 token 生成路线。A：像素视频经 causal 3D VAE 形成连续 latent grid，在 joint 或 frame/chunk 分解下由 diffusion/flow head 生成并解码；B：像素视频经 VQ、LFQ 或 BSQ 形成离散 token IDs，在 strict token 或 grouped AR 下用 categorical cross-entropy 预测并解码；C：部分 masked token set 经双向预测、置信度选择、提交高置信 token 和重掩码循环直至完成。页脚强调 representation、factorization、training head 与 deployment claim 不是同一概念。](../assets/diagrams/video-token-generation-routes.png)
 
-**图 2：三种常见配置如何落在五个分类轴上。** A 路线把 codec 的重建上限、外层数据分解和内层去噪时钟分开；B 路线把词表与 token 数量连接到序列长度、缓存和串行深度；C 路线展示 masked/discrete-diffusion 的并行 refinement。现代系统可以把 frame/chunk AR 放在外层，再在组内运行 diffusion、flow 或 masked head；即使得到少步内循环，也仍要另外实测 TTFF、deadline 和长期漂移。图的语义规范、被拒绝首稿与灰度验收见[生成记录](../sources/research_20260830_token_generation_schematic.md)。
+**图 2：三种常见配置如何落在五个分类轴上。** A 路线把 codec 的重建上限、外层数据分解和内层去噪进度分开；B 路线把词表与 token 数量连接到序列长度、缓存和串行深度；C 路线展示 masked/discrete-diffusion 的并行 refinement。现代系统可以把 frame/chunk AR 放在外层，再在组内运行 diffusion、flow 或 masked head；即使得到少步内循环，也仍要另外实测 TTFF、deadline 和长期漂移。图的语义规范、被拒绝首稿与灰度验收见[生成记录](../sources/research_20260830_token_generation_schematic.md)。
 
-顺序化文字替代：连续路线是 `pixel → causal 3D VAE → continuous latent → joint 或 frame/chunk factorization → diffusion/flow head → decode`；离散自回归路线是 `pixel → VQ/LFQ/BSQ → token IDs → strict 或 grouped AR → categorical CE → decode`；masked 路线从部分 mask 开始，经双向预测、置信度选择和提交，再把不确定位置 remask，循环到完整。这三种配置用于展示五个轴怎样组合；具体系统仍需分别说明表示、分解、训练 head 与部署证据。
+图示流程说明：连续路线是 `pixel → causal 3D VAE → continuous latent → joint 或 frame/chunk factorization → diffusion/flow head → decode`；离散自回归路线是 `pixel → VQ/LFQ/BSQ → token IDs → strict 或 grouped AR → categorical CE → decode`；masked 路线从部分 mask 开始，经双向预测、置信度选择和提交，再把不确定位置 remask，循环到完整。这三种配置用于展示五个轴怎样组合；具体系统仍需分别说明表示、分解、训练 head 与部署证据。
 
 <a id="3-representation"></a>
 
@@ -91,7 +98,7 @@ r_s=\frac{HW}{H'W'},\qquad
 r_{\mathrm{elem}}=\frac{THWC}{T'H'W'C_z}.
 ```
 
-只写“$8\times$ VAE”可能把空间网格比、总元素比和 bitrate 混为一谈。没有可解码的实际 bitstream 时，只能报告 shape、dtype、网格或元素预算，不能报告实测 bpp/bitrate；固定精度位流也可以测量码率，并不一定需要熵模型。tokenizer 验收至少要包含文字、小物体、快速运动、闪烁、首尾 causal 边界和长段落漂移；完整四本账与生成式 decoder 的幻觉边界见[视频 Tokenizer 专章](generative-models/video-tokenizers.md)。生成器分数再高，也不能可靠恢复 tokenizer 已系统性删除的信息。
+只写“$8\times$ VAE”可能把空间网格比、总元素比和 bitrate 混为一谈。没有可解码的实际 bitstream 时，只能报告 shape、dtype、网格或元素预算，不能报告实测 bpp/bitrate；固定精度码流也可以测量码率，并不一定需要熵模型。tokenizer 验收至少要包含文字、小物体、快速运动、闪烁、首尾 causal 边界和长段落漂移；完整四个计算维度与生成式 decoder 的幻觉边界见[视频 Tokenizer 专章](generative-models/video-tokenizers.md)。生成器分数再高，也不能可靠恢复 tokenizer 已系统性删除的信息。
 
 ### 3.3 Discrete token
 
@@ -109,7 +116,7 @@ Sora 报告在压缩 latent 上切 spacetime patches，再由 Transformer diffus
 
 ## 4. 联合分布分解
 
-为避免符号冲突，本章用 $k$ 表示**视频数据时间**，用 $\tau$ 表示**噪声或运输时间**。
+为避免符号冲突，本章用 $k$ 表示**视频帧时间**，用 $\tau$ 表示**加噪或流匹配的时间变量**。
 
 ### 4.1 Full-sequence joint / bidirectional
 
@@ -177,7 +184,7 @@ D_{\mathrm{KL}}
 
 用于未知未来时，信息规格变成 $q_\phi(z\mid h,y,c)$ 在训练可见真实未来 $y$，而部署 $p_\psi(z\mid h,c)$ 只能见历史与合法条件；固定 prior 是后者的特例。若测试仍使用 posterior，结果只能算 oracle，不能代表部署生成。
 
-它显式平衡重建与 latent prior，但会面对 posterior collapse、近似/摊销误差、prior–posterior gap 和时间 latent 未被利用。SVG-LP 用 history-conditioned learned prior 建模多模态未来，是 stochastic video prediction 的重要里程碑 [[1]](#ref-1) [[4]](#ref-4)。之后的路线分别增加 deep/clockwork hierarchy、fully latent residual dynamics、object/module structure 与 categorical RSSM；到 2026 又出现对象粒子 + latent action 的显式变分 world-model 接口。完整的 2015–2026 谱系、best-of-K 反例与 潜变量对照实验 见[变分生成专章](generative-models/variational-generation.md)。
+它显式平衡重建与 latent prior，但会面对 posterior collapse、近似/摊销误差、prior–posterior gap 和时间 latent 未被利用。SVG-LP 用 history-conditioned learned prior 建模多模态未来，是 stochastic video prediction 的重要里程碑 [[1]](#ref-1) [[4]](#ref-4)。之后的路线分别增加 deep/clockwork hierarchy、fully latent residual dynamics、object/module structure 与 categorical RSSM；到 2026 又出现对象粒子 + latent action 的显式变分 world-model 接口。完整的 2015–2026 谱系、best-of-K 反例与潜变量对照实验见[变分生成专章](generative-models/variational-generation.md)。
 
 ### 5.2 Adversarial objective
 
@@ -234,7 +241,7 @@ DMD 的核心是 distribution matching：用 target score 与 fake/student score
 | Recurrent / SSM | causal chunk、压缩状态 | 内存可控、适合持续输出 | 状态遗忘、暴露偏移、难以回改过去 |
 | FFN/MoE 与 hybrid mixer | 模态、噪声阶段或 token 的容量分工 | total/active parameters 可分；选择性保留昂贵交互 | 路由轴必须写清；不是所有“expert”都有稀疏路由 |
 
-“DiT 模型”“Transformer diffusion”“flow Transformer”不是同一层标签。DiT 只说明 backbone；它可以承载 denoising、score、FM、RF、consistency 或其他目标。更重要的是，Video DiT 也不是单一实现：full、factorized、window、sparse、linear、recurrent 与 hybrid mixer 的连边、复杂度和验证要求不同；完整 token 账、融合、位置、MoE、并行、缓存及 骨干结构对照实验/固定检查点执行对照实验 见[专章](generative-models/video-dit-backbones.md)。
+“DiT 模型”“Transformer diffusion”“flow Transformer”不是同一层标签。DiT 只说明 backbone；它可以承载 denoising、score、FM、RF、consistency 或其他目标。更重要的是，Video DiT 也不是单一实现：full、factorized、window、sparse、linear、recurrent 与 hybrid mixer 的连边、复杂度和验证要求不同；完整 token 账、融合、位置、MoE、并行、缓存及骨干结构对照实验/固定检查点执行对照实验见[专章](generative-models/video-dit-backbones.md)。
 
 <a id="7-deployment"></a>
 
@@ -250,16 +257,16 @@ DMD 的核心是 distribution matching：用 target score 与 fake/student score
 
 StreamDiffusionV2 把 TTFF、逐帧 deadline、jitter、SLO-aware batching 和多 GPU pipeline 纳入正式系统评测；论文在 4×H100 的特定设置中报告首帧不超过约 0.5 秒等结果，这些数字不能脱离硬件、模型、分辨率、NFE 和精度外推 [[27]](#ref-27)。
 
-开放时长也必须拆成固定长片、测试长度外推、启动时未知终点和恒定资源架构四层。程序能继续调用 sampler，只证明没有主动停止；只有 quality–time/survival curve、resident/外存斜率、EOS/reset 语义和失败样本，才能判断内容与系统是否真的支持 open horizon。完整方法谱系、五道证据门与 长时域稳定性实验 建议实验见[长视频生成专章](generative-models/long-video-generation.md)。
+开放时长也必须拆成固定长片、测试长度外推、启动时未知终点和恒定资源架构四层。程序能继续调用 sampler，只证明没有主动停止；只有 quality–time/survival curve、resident/外存斜率、EOS/reset 语义和失败样本，才能判断内容与系统是否真的支持 open horizon。完整方法谱系、五道证据门与长时域稳定性实验见[长视频生成专章](generative-models/long-video-generation.md)。
 
 ## 8. 视频时间与生成迭代
 
-最常见的概念错误，是把视频帧时间 $k$ 与去噪/运输时间 $\tau$ 混成一个 $t$。二者回答不同问题：
+最常见的概念错误，是把视频帧时间 $k$ 与去噪或流匹配时间 $\tau$ 混成一个 $t$。二者回答不同问题：
 
 | 时钟 | 描述什么 | 例子 |
 |---|---|---|
 | 视频时间 $k$ | 内容中的帧、latent slice 或时间块 | 画面从第 1 帧推进到第 2 帧 |
-| 噪声或运输时间 $\tau$ | 生成状态在扰动或运输路径上的位置 | 对同一帧、块或整段视频执行多次采样更新 |
+| 加噪或流匹配的时间变量 $\tau$ | 生成状态在扰动或运输路径上的位置 | 对同一帧、块或整段视频执行多次采样更新 |
 
 整段联合 diffusion 可以在一次更新中处理所有视频位置，不需要先完成第 $k$ 帧再处理第 $k+1$ 帧；帧或块自回归模型则可能在每个外层单元内部运行一条去噪链，再按其提交规则推进。纯分类式条件头不需要这条噪声时间链。无论采用哪种结构，采样步数、实际网络调用次数和已交付帧数都应分别报告。
 
