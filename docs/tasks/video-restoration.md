@@ -293,9 +293,9 @@ peak memory / hardware:
 相邻章节：[视频补全](video-inpainting.md)、[帧插值](frame-interpolation.md)、[视频编辑](video-to-video.md)、[图像到视频](image-to-video.md)、[因果流式生成](../generative-models/causal-streaming-generation.md)与[评测指南](../evaluation.md)。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-08-30。后续核验时间见各条目。*
 
 ## 参考文献
 

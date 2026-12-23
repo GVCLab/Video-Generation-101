@@ -116,7 +116,7 @@ WorldGym 把 action-conditioned video model 当作 policy evaluation environment
 
 ### 2.1 时间方向判断中的编码干扰
 
-一段水杯跌落的视频，倒放时碎片会聚回杯子。若先压缩整段视频再把解码帧倒序，物理事件的方向和帧间编码留下的痕迹会一起反转。模型可能通过后者判断播放方向。[时间箭头研究（§4–6，图 8–9）](https://arxiv.org/abs/2612.17284) 用两组互补对照分离这两条线索。
+一段水杯跌落的视频，倒放时碎片会聚回杯子。若先压缩整段视频再把解码帧倒序，物理事件的方向和帧间编码留下的痕迹会一起反转。模型可能通过后者判断播放方向。[Video and World Models Should Understand the Arrow of Time, but Can Secretly Cheat with Compression Artifacts Instead](https://arxiv.org/abs/2612.17284)（时间箭头研究，§4–6，图 8–9） 用两组互补对照分离这两条线索。
 
 | 对照 | 保留的线索 | 怎么做 | 结果怎样解释 |
 |---|---|---|---|
@@ -126,6 +126,12 @@ WorldGym 把 action-conditioned video model 当作 policy evaluation environment
 **如何读结果？** 在 COCOCHAOS 的 H.264、CRF 35 设置下，作者报告像素探针在正向编码和反向编码上的准确率分别为 98% 和 2%。同样的内容换了编码方向，结论几乎翻转。换用预测模型也要做这个检查。作者让 V-JEPA 2 根据上下文预测后续表征，以正放和倒放的预测误差差异度量预期违背，观察到结果同样受编码影响。
 
 **复测建议。** 从同一组原始帧分别正向、倒向编码，解码后把两组排列回相同的事件顺序，再分别生成正放与倒放输入。按原始片段划分训练和测试，避免成对版本跨集合泄漏。逐项报告编码器、压缩强度、播放方向和误差差值的符号。独立连拍对照应直接读取图片序列，重新导出为帧间压缩视频会重新引入待排除的线索。
+
+<a id="paper-2612-28941"></a>
+
+### 回访时见不到目标，如何计分
+
+[LotusTea-Bench: Benchmarking Interaction-Induced State Memory in Video World Models](https://arxiv.org/abs/2612.28941)（2026-12-17 预印本）　LotusTea-Bench 检查交互改变的状态在遮挡后能否恢复。先查目标是否可见、交互过程是否成立，再判断露出物体的数量与种类、外观及相对位置。阅读表 2 和附录逐项统计时要同时看进入第二阶段的样本数。建议报告总尝试数、通过门槛数和通过后的正确数，避免用少数成功露出的样本代表整组表现。
 
 ## 资料版本
 

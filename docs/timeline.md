@@ -33,6 +33,32 @@
 
 ---
 
+<a id="method-evidence"></a>
+
+## 方法与实验对照索引
+
+本表按 arXiv 首次提交日倒序排列。2026-12-22 选读了近期 cs.CV 列表中与手册机制相关的论文，并补录月初工作与联合音视频系统 MOVA。每项链接到对应技术章节。数字按论文报告，未在本机复现这些论文。此表为选读，未覆盖所有当月投稿。
+
+| 首次提交 | 预印本 | 正文中的技术问题 |
+|---|---|---|
+| 2026-12-18 | [ViSPaC](https://arxiv.org/abs/2612.30852) | [相机控制信号经过压缩还剩多少](tasks/controllable-video-generation.md#paper-2612-30852) |
+| 2026-12-18 | [Res-JEPA](https://arxiv.org/abs/2612.30832) | [保留背景，单独预测动作变化](jepa.md#paper-2612-30832) |
+| 2026-12-18 | [ReFactor](https://arxiv.org/abs/2612.30972) | [修复是否值得再调用一次工具](agentic-video-generation.md#paper-2612-30972) |
+| 2026-12-18 | [EnactPhys](https://arxiv.org/abs/2612.29952) | [参数干预如何通过状态改变运动](physical-consistency.md#paper-2612-29952) |
+| 2026-12-17 | [Rollout Endpoint](https://arxiv.org/abs/2612.28260) | [速度误差如何传到下一个位置](generative-models/flow-consistency-models.md#paper-2612-28260) |
+| 2026-12-17 | [RoboForcing](https://arxiv.org/abs/2612.28590) | [跨主体动作与流式调用预算](tasks/action-conditioned-prediction.md#paper-2612-28590) |
+| 2026-12-17 | [OctoPhys](https://arxiv.org/abs/2612.29445) | [并发事件是否绑定到了正确物体](physical-consistency.md#paper-2612-29445) |
+| 2026-12-17 | [LotusTea-Bench](https://arxiv.org/abs/2612.28941) | [回访时见不到目标，如何计分](evaluation/world-models.md#paper-2612-28941) |
+| 2026-12-17 | [GenLoop](https://arxiv.org/abs/2612.28061) | [一次网络调用的深度也会变化](generative-models/video-dit-backbones.md#paper-2612-28061) |
+| 2026-12-17 | [COMET](https://arxiv.org/abs/2612.28018) | [回到同一位置时如何组合历史视图](generative-models/long-video-generation.md#paper-2612-28018) |
+| 2026-12-17 | [CAT](https://arxiv.org/abs/2612.28335) | [压得清楚与预测得准能否同时成立](generative-models/video-tokenizers.md#paper-2612-28335) |
+| 2026-12-09 | [DeSMo](https://arxiv.org/abs/2612.14313) | [只用同主体图片对能学到什么](tasks/personalized-video-generation.md#paper-2612-14313) |
+| 2026-12-03 | [WDDQ](https://arxiv.org/abs/2612.06312) | [小预算世界模型的成本边界](world-models.md#paper-2612-06312) |
+| 2026-12-03 | [DDMD-V](https://arxiv.org/abs/2612.06298) | [一步离散生成省掉了哪些调用](generative-models/inference-acceleration/distillation.md#paper-2612-06298) |
+| 2026-02-09 | [MOVA](https://arxiv.org/abs/2602.08794) | [如何判断音画之间真的传递了信息](tasks/native-audio-video-generation.md#paper-2602-08794) |
+
+[下载本组 15 篇 BibTeX](../assets/repro/papers.bib) · [核对 PDF 文件摘要](../assets/repro/papers.json) · [跨章节核心文献库](bibliography.md) · [全站 arXiv 元数据检查](../assets/repro/citations.json)
+
 ## 三条技术泳道与两个横向层
 
 技术泳道回答“研究问题沿哪条路线演进”；应用层和验证尺横跨三条泳道，不是第 4、第 5 条技术路线。图中的年份是宽阶段，只用于导航，不替代后文节点的首次公开与正式发表日期。

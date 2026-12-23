@@ -29,11 +29,6 @@ LINK = re.compile(r"(!?\[[^\]\[]*\]\()([^)\s]+)(\))")
 MD_ROOTS = ["docs", "resources", "sources"]
 IMAGE_EXT = {".png", ".webp", ".jpg", ".jpeg", ".gif", ".svg"}
 
-# assets/zh/ never existed; the file lives under assets/diagrams/
-MISPLACED = {"assets/zh/video-reasoning-roadmap.png":
-             "assets/diagrams/video-reasoning-roadmap.png"}
-
-
 def markdown_files() -> list[Path]:
     out = [ROOT / "README.md"]
     for d in MD_ROOTS:
@@ -87,7 +82,6 @@ def repair_links(renames: dict[str, str], dry: bool) -> tuple[int, list[str]]:
             norm = raw.lstrip("./")
             while norm.startswith("../"):
                 norm = norm[3:]
-            norm = MISPLACED.get(norm, norm)
             norm = renames.get(norm, norm)
             if not (ROOT / norm).exists():
                 unresolved.append(f"{md.relative_to(ROOT)}: {target}")

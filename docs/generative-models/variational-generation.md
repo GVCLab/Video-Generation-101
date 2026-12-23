@@ -508,9 +508,9 @@ compute: params; active FLOPs; train FLOPs; wall-clock; hardware; memory
 检索式、首次公开/正式状态、作者协议、近似项排除与教学图生成记录见[专项研究轨迹](../../sources/research_20260830_variational_video_generation.md)。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-08-30。后续核验时间见各条目。*
 
 ## 参考文献
 

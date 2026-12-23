@@ -402,6 +402,12 @@ C_{backbone}(N_i,d,L,\rho_i,q_i,\text{hardware})
 
 **应做的反证。** 并行系统报告 1/2/4/8/... GPU 的 latency、throughput、峰值显存、通信和扩展效率；cache 系统与 full recompute 用相同 checkpoint、prompt、seed、sampler/NFE、输出 shape 比较，并给出逐 prompt 差异而非只报平均分。
 
+<a id="paper-2612-28061"></a>
+
+### 一次网络调用的深度也会变化
+
+[GenLoop: Adaptive Looped Diffusion Transformer for Video Generation](https://arxiv.org/abs/2612.28061)（2026-12-17 预印本）　GenLoop 先训练可多处退出的循环 DiT，再根据当前生成状态与历史选择循环深度。表 2 中固定循环四次耗时 42.72 秒、总分 83.63，动态路由耗时 32.83 秒、总分 83.48。相对固定四次节省 9.89 秒，但仍慢于表中微调 5B 的 28.14 秒。复核这类方法时，除了采样步数，还要报告每步实际循环数及路由开销。
+
 <a id="9-backbone"></a>
 
 ## 9. 性能测试

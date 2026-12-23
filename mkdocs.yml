@@ -21,8 +21,9 @@ nav:
   - 使用与索引:
       - "手册首页": README.md
       - "视频生成入门": docs/getting-started.md
-      - "预备课：视频与深度学习直觉": docs/fundamentals-primer.md
+      - "视频与深度学习直觉": docs/fundamentals-primer.md
       - "动手实践与参数指南": docs/hands-on-lab.md
+      - "参数对照与失败分析": docs/video-comparisons.md
       - "按目标选择阅读路线": docs/reader-guides.md
       - "术语与符号速查表": docs/glossary.md
       - "使用说明与章节分工": docs/manual-guide.md
@@ -48,6 +49,7 @@ nav:
   - 训练、推理与系统:
       - 训练阶段:
           - "视频基础模型预训练": docs/generative-models/video-pretraining.md
+          - "视频训练工程与断点恢复": docs/generative-models/video-training-engineering.md
           - "视频模型微调与参数适配": docs/generative-models/video-finetuning-adaptation.md
           - "视频后训练与对齐": docs/generative-models/video-post-training-alignment.md
       - 时间跨度与在线生成:
@@ -64,6 +66,7 @@ nav:
           - "算子、并行与在线服务": docs/generative-models/inference-acceleration/systems.md
       - 端到端系统:
           - "视频基础模型系统": docs/foundation-models.md
+          - "CogVideoX-2B 实现剖析": docs/generative-models/cogvideox-implementation.md
           - "智能体视频制作": docs/agentic-video-generation.md
   - 任务与应用:
       - 创作输入与输出:
@@ -106,8 +109,9 @@ nav:
       - 数据与模型:
           - "视频数据集与数据处理": resources/datasets.md
           - "开放视频模型的选择与复现": resources/open-models.md
+          - "模型、数据与代码发布核验": resources/release-audit.md
           - "开源工具与工程生态": resources/tools-and-ecosystem.md
-      - 教学与文献:
+      - 导读与文献:
           - "技术发展时间索引": docs/timeline.md
           - "论文阅读与练习": docs/reading-list.md
           - "文献索引": docs/bibliography.md
@@ -115,7 +119,7 @@ nav:
 
 theme:
   name: material
-  custom_dir: overrides
+  logo: assets/handbook/gbu.png
   language: zh
   icon:
     repo: fontawesome/brands/github

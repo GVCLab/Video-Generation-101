@@ -8,6 +8,8 @@
 
 **使用步骤：** 确定视频表示及预测变量 → 识别概率分解和训练目标 → 结合骨干与部署约束选择对应专题。
 
+分析具体系统时，可进一步核对[文本条件如何注入](generative-models/text-conditioning.md)、[预训练如何更新参数](generative-models/video-pretraining.md)和[统一多模态架构如何共享表示](generative-models/unified-multimodal-video.md)。
+
 > 一手来源审计截至 **2026-08-30**。本章把 representation、factorization、objective、backbone 和 deployment 分成五个交叉分类轴；2026 年尚未正式发表的系统只按作者技术报告解释，不把演示或作者自报速度当作独立复现。
 
 视频生成模型不是只能贴一个“VAE”“自回归”“Diffusion”“Flow”或“Streaming”标签。一个真实系统通常同时回答五个不同问题：

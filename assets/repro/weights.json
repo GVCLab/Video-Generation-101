@@ -1,0 +1,76 @@
+{
+  "id": "zai-org/CogVideoX-2b",
+  "revision": "1137dacfc2c9c012bed6a0793f4ecf2ca8e7ba01",
+  "files": [
+    {
+      "path": "model_index.json",
+      "bytes": 411,
+      "sha256": "c1a0f395ec8dec5411275a71a72ef6bae3b6326277e8a89a0e3791de6c2d3f0d"
+    },
+    {
+      "path": "scheduler/scheduler_config.json",
+      "bytes": 482,
+      "sha256": "577d1b592e965f38b28f562f20d7fae69258e6b5e16fb113be57d52514574a43"
+    },
+    {
+      "path": "text_encoder/config.json",
+      "bytes": 783,
+      "sha256": "82e6880a8f78a2ad50832d82ebe0f3046f33527d9c444acc82caa0592920baf6"
+    },
+    {
+      "path": "text_encoder/model-00001-of-00002.safetensors",
+      "bytes": 4994582104,
+      "sha256": "4f2751ceeb2a96edd693e539dc5d6bba0b8d3814f49a9b3798403a0cec4b2e3d"
+    },
+    {
+      "path": "text_encoder/model-00002-of-00002.safetensors",
+      "bytes": 4530066248,
+      "sha256": "f63154532130422309532ff56f11945fbea8266c958e3133e8e5aef85c6293c7"
+    },
+    {
+      "path": "text_encoder/model.safetensors.index.json",
+      "bytes": 19885,
+      "sha256": "3bacec0f0cf392399d4a385908f67dd73df99c9e9cfee669f148858ba9fbdb0a"
+    },
+    {
+      "path": "tokenizer/added_tokens.json",
+      "bytes": 2593,
+      "sha256": "ea5a91a3234f66ea642c8e672d67f0f493759a9bee6910ae304ea9b9492118b5"
+    },
+    {
+      "path": "tokenizer/special_tokens_map.json",
+      "bytes": 2543,
+      "sha256": "7a1985a994c41886db38c719d2a3d2f40606663cc19d7c5d6a85d349320e06d2"
+    },
+    {
+      "path": "tokenizer/spiece.model",
+      "bytes": 791656,
+      "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+    },
+    {
+      "path": "tokenizer/tokenizer_config.json",
+      "bytes": 20617,
+      "sha256": "9c4f8a92630f7c6cc082831b291d6f46f18455d69d1a2a52c9b5f5303ab01469"
+    },
+    {
+      "path": "transformer/config.json",
+      "bytes": 758,
+      "sha256": "4d93dcf9f9f526982c4cfcf98083c2da508bad8208f3abab07b70103a30925c0"
+    },
+    {
+      "path": "transformer/diffusion_pytorch_model.safetensors",
+      "bytes": 3387650264,
+      "sha256": "8fbb6a5e67c70885a8ed8e33df144ac61253e45977be5035fa18cfdf77d386c7"
+    },
+    {
+      "path": "vae/config.json",
+      "bytes": 879,
+      "sha256": "fb212585242726f5d963271357731c78481da25cc29bdd5c2b9cb058c43f8688"
+    },
+    {
+      "path": "vae/diffusion_pytorch_model.safetensors",
+      "bytes": 862388596,
+      "sha256": "a410e48d988c8224cef392b68db0654485cfd41f345f4a3a81d3e6b765bb995e"
+    }
+  ]
+}

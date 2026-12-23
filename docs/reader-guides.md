@@ -1,19 +1,8 @@
 # 阅读指南
 
-**两个互动入口：** [视频 Token 与显存计算器](../assets/token-calculator/index.html)适合预备课，[Forcing Atlas](../assets/forcing-atlas/index.html)适合学完扩散后探索流式生成。实践可按需补[文本条件](generative-models/text-conditioning.md)、[微调](generative-models/video-finetuning-adaptation.md)、[统一多模态](generative-models/unified-multimodal-video.md)、[工具生态](../resources/tools-and-ecosystem.md)与[安全和伦理](safety-watermarking-ethics.md)。
+先看下表，选一个你希望完成的任务。沿对应路线的必读顺序阅读，再用练习检查自己能否独立完成它。
 
-按使用者的背景与目标组织手册阅读顺序。
-
-**前置知识：** 无。
-
-**使用步骤：** 选择学习目标 → 完成对应的基础和专题阅读 → 使用每条路线的练习检查理解。
-
-> **第一次学视频生成？** 可先读[数字视频与深度学习预备课](fundamentals-primer.md)，从[动手实验](hands-on-lab.md)中选一个对照练习；陌生缩写可查[术语与符号速查表](glossary.md)。
-
-
-本页将仓库内容重组为若干条面向不同目标的阅读路线。它们不是难度排名，也不要求按文件顺序读完；每条路线都以一个可检验的产出结束，再按需要横向进入其他路线。
-
-> **如何使用**：先选择最接近你当前任务的读者画像；按照“必读”顺序完成主线；只有遇到明确问题时再读“按需补充”。每读完一篇，记录一个结论、一个证据来源和一个仍未解决的问题。
+第一次接触视频生成，可以从[数字视频与深度学习基础](fundamentals-primer.md)开始，遇到缩写查[术语表](glossary.md)。
 
 ## 0. 先选路线
 
@@ -115,6 +104,9 @@
 可选分支：[变分视频生成](generative-models/variational-generation.md)：如果想深入了解同一历史如何对应多个未来，再读这一章。
 
 ### 按需分支
+
+- 估算开销时，先用[计算器](../assets/token-calculator/index.html)改变分辨率，再对照[组件形状](generative-models/cogvideox-implementation.md)。研究流式推理可试用 [Forcing Atlas](../assets/forcing-atlas/index.html)。
+- 排查结果差异时，推理看[参数对照](video-comparisons.md)，训练看[断点恢复](generative-models/video-training-engineering.md)。
 
 | 系统问题 | 优先阅读 |
 |---|---|

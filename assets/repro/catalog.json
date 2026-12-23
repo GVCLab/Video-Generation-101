@@ -1,0 +1,437 @@
+{
+  "utc": "2026-12-22T06:43:50.824425+00:00",
+  "items": [
+    {
+      "kind": "models",
+      "requested": "zai-org/CogVideoX-2b",
+      "api": "https://huggingface.co/api/models/zai-org/CogVideoX-2b",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/zai-org/CogVideoX-2b",
+      "id": "zai-org/CogVideoX-2b",
+      "revision": "1137dacfc2c9c012bed6a0793f4ecf2ca8e7ba01",
+      "gated": false,
+      "files": 19,
+      "extensions": {
+        "json": 9,
+        "safetensors": 4
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "zai-org/CogVideoX1.5-5B",
+      "api": "https://huggingface.co/api/models/zai-org/CogVideoX1.5-5B",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/zai-org/CogVideoX1.5-5B",
+      "id": "zai-org/CogVideoX1.5-5B",
+      "revision": "fdc5267c90b5c06492985b966e43aae984e189e0",
+      "gated": false,
+      "files": 23,
+      "extensions": {
+        "json": 10,
+        "safetensors": 8
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "Wan-AI/Wan2.2-TI2V-5B",
+      "api": "https://huggingface.co/api/models/Wan-AI/Wan2.2-TI2V-5B",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/Wan-AI/Wan2.2-TI2V-5B",
+      "id": "Wan-AI/Wan2.2-TI2V-5B",
+      "revision": "921dbaf3f1674a56f47e83fb80a34bac8a8f203e",
+      "gated": false,
+      "files": 23,
+      "extensions": {
+        "json": 6,
+        "pth": 2,
+        "safetensors": 3
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "Wan-AI/Wan2.2-T2V-A14B",
+      "api": "https://huggingface.co/api/models/Wan-AI/Wan2.2-T2V-A14B",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/Wan-AI/Wan2.2-T2V-A14B",
+      "id": "Wan-AI/Wan2.2-T2V-A14B",
+      "revision": "c8c270b13ee05bfa474194ac9fb07a5868a97cea",
+      "gated": false,
+      "files": 32,
+      "extensions": {
+        "json": 8,
+        "pth": 2,
+        "safetensors": 12
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "tencent/HunyuanVideo-1.5",
+      "api": "https://huggingface.co/api/models/tencent/HunyuanVideo-1.5",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/tencent/HunyuanVideo-1.5",
+      "id": "tencent/HunyuanVideo-1.5",
+      "revision": "9b49404b3f5df2a8f0b31df27a0c7ab872e7b038",
+      "gated": false,
+      "files": 46,
+      "extensions": {
+        "json": 16,
+        "safetensors": 14
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "Lightricks/LTX-2.5",
+      "api": "https://huggingface.co/api/models/Lightricks/LTX-2.5",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/Lightricks/LTX-2.5",
+      "id": "Lightricks/LTX-2.5",
+      "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+      "gated": "auto",
+      "files": 17,
+      "extensions": {
+        "safetensors": 14
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "Lightricks/LTX-2.3",
+      "api": "https://huggingface.co/api/models/Lightricks/LTX-2.3",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/Lightricks/LTX-2.3",
+      "id": "Lightricks/LTX-2.3",
+      "revision": "c1521179de480464f366a98a9d9b2acc4cc097b9",
+      "gated": false,
+      "files": 11,
+      "extensions": {
+        "safetensors": 8
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "tencent/Hy-Nomas",
+      "api": "https://huggingface.co/api/models/tencent/Hy-Nomas",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/tencent/Hy-Nomas",
+      "id": "tencent/Hy-Nomas",
+      "revision": "c01402b66c18dd8fe2b6c0b9977768e2e7bcdc07",
+      "gated": false,
+      "files": 47,
+      "extensions": {
+        "json": 12,
+        "pt": 1,
+        "safetensors": 25
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "GensPI/Vidu-S3",
+      "api": "https://huggingface.co/api/models/GensPI/Vidu-S3",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/GensPI/Vidu-S3",
+      "id": "GensPI/Vidu-S3",
+      "revision": "5d05d01b66e3b75620781a2152bafa1824c0dd00",
+      "gated": false,
+      "files": 218,
+      "extensions": {
+        "json": 39,
+        "safetensors": 159
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "MiniMaxAI/MiniMax-H3",
+      "api": "https://huggingface.co/api/models/MiniMaxAI/MiniMax-H3",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/MiniMaxAI/MiniMax-H3",
+      "id": "MiniMaxAI/MiniMax-H3",
+      "revision": "12253298adb81e36757eabebb81d2ba1c0cc70cc",
+      "gated": false,
+      "files": 280,
+      "extensions": {
+        "json": 76,
+        "mp4": 14,
+        "safetensors": 104
+      }
+    },
+    {
+      "kind": "models",
+      "requested": "genmo/mochi-1-preview",
+      "api": "https://huggingface.co/api/models/genmo/mochi-1-preview",
+      "status": 401,
+      "error": "HTTP Error 401: Unauthorized"
+    },
+    {
+      "kind": "models",
+      "requested": "OpenMOSS-Team/MOVA-360p",
+      "api": "https://huggingface.co/api/models/OpenMOSS-Team/MOVA-360p",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/models/OpenMOSS-Team/MOVA-360p",
+      "id": "OpenMOSS-Team/MOVA-360p",
+      "revision": "eab4aa91d6d5eb515e259a0c8533c90062b117a5",
+      "gated": false,
+      "files": 30,
+      "extensions": {
+        "json": 15,
+        "safetensors": 13
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "HuggingFaceFV/finevideo",
+      "api": "https://huggingface.co/api/datasets/HuggingFaceFV/finevideo",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/HuggingFaceFV/finevideo",
+      "id": "HuggingFaceFV/finevideo",
+      "revision": "84c74091e1c6ee7a5dffabfafb5c9033e4718883",
+      "gated": "auto",
+      "files": 1363,
+      "extensions": {
+        "parquet": 1357
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "Koala-36M/Koala-36M-v1",
+      "api": "https://huggingface.co/api/datasets/Koala-36M/Koala-36M-v1",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/Koala-36M/Koala-36M-v1",
+      "id": "Koala-36M/Koala-36M-v1",
+      "revision": "d22de7a8906c9555a51ea59fb503d88726d5bda3",
+      "gated": false,
+      "files": 11,
+      "extensions": {
+        "csv": 10
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "OpenGVLab/InternVid",
+      "api": "https://huggingface.co/api/datasets/OpenGVLab/InternVid",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/OpenGVLab/InternVid",
+      "id": "OpenGVLab/InternVid",
+      "revision": "8f8e0138bd89103a914e8c97ae124ab0c4a78fcf",
+      "gated": "auto",
+      "files": 7,
+      "extensions": {
+        "jsonl": 4
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "SpatialVID/SpatialVID",
+      "api": "https://huggingface.co/api/datasets/SpatialVID/SpatialVID",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/SpatialVID/SpatialVID",
+      "id": "SpatialVID/SpatialVID",
+      "revision": "a4a8c614ac805315be11fac72c27cf2451c51055",
+      "gated": "auto",
+      "files": 1093,
+      "extensions": {
+        "csv": 1
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "TencentARC/MiraData",
+      "api": "https://huggingface.co/api/datasets/TencentARC/MiraData",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/TencentARC/MiraData",
+      "id": "TencentARC/MiraData",
+      "revision": "c7c6c759cd8d3401abfb21f38803ad737e2023b8",
+      "gated": false,
+      "files": 6,
+      "extensions": {
+        "csv": 4
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "TimingYang/ViMix-14M",
+      "api": "https://huggingface.co/api/datasets/TimingYang/ViMix-14M",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/TimingYang/ViMix-14M",
+      "id": "TimingYang/ViMix-14M",
+      "revision": "b4c3bec6e4a6519913ec4c959e7689d12871cdf4",
+      "gated": false,
+      "files": 4,
+      "extensions": {
+        "json": 2
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "WenhaoWang/VideoUFO",
+      "api": "https://huggingface.co/api/datasets/WenhaoWang/VideoUFO",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/WenhaoWang/VideoUFO",
+      "id": "WenhaoWang/VideoUFO",
+      "revision": "683425832ad5b35d57d213963ecec18d5b689652",
+      "gated": false,
+      "files": 302,
+      "extensions": {
+        "csv": 1,
+        "parquet": 93,
+        "tar": 200
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "agibot-world/AgiBotWorld-Beta",
+      "api": "https://huggingface.co/api/datasets/agibot-world/AgiBotWorld-Beta",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/agibot-world/AgiBotWorld-Beta",
+      "id": "agibot-world/AgiBotWorld-Beta",
+      "revision": "2252b3fdc88dc67fa5d5e4b771e1b86f5e71c278",
+      "gated": "auto",
+      "files": 1400,
+      "extensions": {
+        "json": 217,
+        "tar": 1181
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "facebook/action100m-preview",
+      "api": "https://huggingface.co/api/datasets/facebook/action100m-preview",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/facebook/action100m-preview",
+      "id": "facebook/action100m-preview",
+      "revision": "128d3edb9449334f89e65c806b16f35279ee50c9",
+      "gated": false,
+      "files": 122,
+      "extensions": {
+        "parquet": 120
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "laion/BVD-V-55M",
+      "api": "https://huggingface.co/api/datasets/laion/BVD-V-55M",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/laion/BVD-V-55M",
+      "id": "laion/BVD-V-55M",
+      "revision": "f2267ba7e42a524b5ab5249aa66189a1f6516fe1",
+      "gated": "manual",
+      "files": 7127,
+      "extensions": {
+        "tar": 7125
+      }
+    },
+    {
+      "kind": "datasets",
+      "requested": "wangyunnan/SceneScribe-1M",
+      "api": "https://huggingface.co/api/datasets/wangyunnan/SceneScribe-1M",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/wangyunnan/SceneScribe-1M",
+      "id": "wangyunnan/SceneScribe-1M",
+      "revision": "e3726f1c99b1eb0d79f1edae14f0d5a08911b458",
+      "gated": false,
+      "files": 2,
+      "extensions": {}
+    },
+    {
+      "kind": "datasets",
+      "requested": "x-humanoid-robomind/RoboMIND",
+      "api": "https://huggingface.co/api/datasets/x-humanoid-robomind/RoboMIND",
+      "status": 200,
+      "resolved": "https://huggingface.co/api/datasets/x-humanoid-robomind/RoboMIND",
+      "id": "x-humanoid-robomind/RoboMIND",
+      "revision": "e7ffe31d1fe983a42c3d7b79d192f554fc05b86e",
+      "gated": "auto",
+      "files": 3081,
+      "extensions": {
+        "csv": 1,
+        "json": 6,
+        "zip": 1
+      }
+    },
+    {
+      "kind": "code",
+      "requested": "zai-org/CogVideo",
+      "api": "https://api.github.com/repos/zai-org/CogVideo",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/zai-org/CogVideo",
+      "id": "zai-org/CogVideo",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "Wan-Video/Wan2.2",
+      "api": "https://api.github.com/repos/Wan-Video/Wan2.2",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/Wan-Video/Wan2.2",
+      "id": "Wan-Video/Wan2.2",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "Tencent-Hunyuan/HunyuanVideo-1.5",
+      "api": "https://api.github.com/repos/Tencent-Hunyuan/HunyuanVideo-1.5",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/Tencent-Hunyuan/HunyuanVideo-1.5",
+      "id": "Tencent-Hunyuan/HunyuanVideo-1.5",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "Lightricks/LTX-2",
+      "api": "https://api.github.com/repos/Lightricks/LTX-2",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/Lightricks/LTX-2",
+      "id": "Lightricks/LTX-2",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "NJU-PCALab/OpenVid-1M",
+      "api": "https://api.github.com/repos/NJU-PCALab/OpenVid-1M",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/NJU-PCALab/OpenVid-1M",
+      "id": "NJU-PCALab/OpenVid-1M",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "NVlabs/Sana",
+      "api": "https://api.github.com/repos/NVlabs/Sana",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/NVlabs/Sana",
+      "id": "NVlabs/Sana",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "OpenMOSS/MOVA",
+      "api": "https://api.github.com/repos/OpenMOSS/MOVA",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/OpenMOSS/MOVA",
+      "id": "OpenMOSS/MOVA",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "hao-ai-lab/FastVideo",
+      "api": "https://api.github.com/repos/hao-ai-lab/FastVideo",
+      "status": 200,
+      "resolved": "https://api.github.com/repos/hao-ai-lab/FastVideo",
+      "id": "hao-ai-lab/FastVideo",
+      "archived": false,
+      "branch": "main"
+    },
+    {
+      "kind": "code",
+      "requested": "genmoai/mochi",
+      "api": "https://api.github.com/repos/genmoai/mochi",
+      "status": 404,
+      "error": "HTTP Error 404: Not Found"
+    }
+  ]
+}

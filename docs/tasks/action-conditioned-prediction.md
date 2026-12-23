@@ -189,6 +189,12 @@ Genie 把视频 token、latent action 与 autoregressive dynamics 组合成可�
 | **世界模型生成数据训练策略** | DreamGen [[17]](#ref-17) | 把视频生成转成离线 policy 数据增益 | 它不是在线 MPC 或真实 sensor 闭环 |
 | **joint video-action 直接部署动作** | ViPRA、DreamZero、GigaWorld-Policy [[19]](#ref-19), [[21]](#ref-21), [[23]](#ref-23) | 视觉 dynamics 与 action chunk 共用生成主干 | 因果隔离、实时性、长程纠错和 release 可复现性 |
 
+<a id="paper-2612-28590"></a>
+
+### 跨主体动作与流式调用预算
+
+[RoboForcing: Streaming Action-Conditioned World Models across Embodiments](https://arxiv.org/abs/2612.28590)（2026-12-17 预印本）　RoboForcing 将手和夹爪关键点投影到画面，结合相机几何，在同一表示下训练动作条件模型，再从块因果教师蒸馏出四步生成器。论文引言给出的 81 帧例子中，学生与教师分别需要 101 和 1,621 次块前向。不同动作窗口下，“四步”不能解释为整段只运行四次网络。测试时应同时报告动作生效帧、关键点误差与每次块更新的耗时。
+
 <a id="6-20252026-release-surface"></a>
 
 ## 6. 按动作接口核对公开实现
@@ -358,9 +364,9 @@ WorldGym 用 autoregressive action-conditioned video、Monte Carlo policy rollou
 - [评测指南](../evaluation.md)提供视频质量指标；本章要求在其上增加 paired intervention、policy ranking、latency、reward/done 与真实闭环。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-08-30。后续核验时间见各条目。*
 
 动作扰动实验采用 AFFECT 的 2026-11 预印本。逆动力学探针的材料核验于 2026-11-23。
 

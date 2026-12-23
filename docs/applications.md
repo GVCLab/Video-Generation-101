@@ -287,9 +287,9 @@ Rollback target and recovery time:
 填写后再进入[任务地图](taxonomy.md)选择专章；用[评测指南](evaluation.md)补全统计与证据等级；动作与现实决策场景继续阅读[World Model](world-models.md)和[物理一致性](physical-consistency.md)。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-08-30。后续核验时间见各条目。*
 
 ## 参考文献
 

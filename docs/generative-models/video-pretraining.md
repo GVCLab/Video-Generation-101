@@ -1,5 +1,7 @@
 # 视频基础模型预训练
 
+实现阶段可查[训练工程与断点恢复](video-training-engineering.md)，核对变长样本的损失权重、显存预算和多进程同步。推理端的形状与尺度见 [CogVideoX-2B 实现剖析](cogvideox-implementation.md)。
+
 预训练是模型第一次从大规模数据中学习通用生成能力的阶段，既可以从随机参数开始，也可以从已有图像模型继续训练。本章用同一个红球例子解释一次参数更新，再进入真实系统的训练选择。
 
 **建议先读：** [视频表示](video-tokenizers.md)、[视频扩散](diffusion-models.md)与[流匹配](flow-consistency-models.md)的入门部分。

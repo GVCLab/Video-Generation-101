@@ -1,0 +1,82 @@
+{
+  "device": "mps",
+  "torch": "2.8.0",
+  "input": {
+    "rgb_sha256": "683b567250e381a5293ae7e0e2d249400e59bda13a0372c403bba64e640ff753",
+    "mp4_sha256": "1dbf0b8ae34182b998307352def8558d661c0e9b491fb65c5335b5fee5f6e61f",
+    "frames": 17,
+    "size": [
+      320,
+      192
+    ],
+    "fps": 8,
+    "mean_abs_frame_delta": 2.859947035047743
+  },
+  "resize": {
+    "rgb_sha256": "152223f2b6aa97b9049fccebfe501c4e51f06167a6eb7bec5aa1e7a5573ba192",
+    "mp4_sha256": "9515c2d8516cd24ccc0df54903874a25b6694b332e3e599949f0c4d753fbd1ea",
+    "frames": 17,
+    "size": [
+      320,
+      192
+    ],
+    "fps": 8,
+    "mean_abs_frame_delta": 2.9836123996310766,
+    "psnr_db": 24.09763728409148,
+    "bars_mae": [
+      49.278,
+      32.635,
+      17.793
+    ]
+  },
+  "vae2": {
+    "latent": [
+      1,
+      16,
+      5,
+      12,
+      20
+    ],
+    "seconds": 9.647899499977939,
+    "rgb_sha256": "a1362048a231b61e3db2588875ca6897956f4f17419376a2dbbb3cb47c44a6ee",
+    "mp4_sha256": "d953bead5afc27c8de3806d0a294ee963f298ae0015576f9092b6db5180d8e41",
+    "frames": 17,
+    "size": [
+      320,
+      192
+    ],
+    "fps": 8,
+    "mean_abs_frame_delta": 3.173043145073785,
+    "psnr_db": 20.954783849930973,
+    "bars_mae": [
+      83.831,
+      33.192,
+      18.81
+    ]
+  },
+  "vae1": {
+    "latent": [
+      1,
+      16,
+      5,
+      24,
+      40
+    ],
+    "seconds": 26.052897916990332,
+    "rgb_sha256": "67a11db7b0d7a9307b189619cd7e0cae7d203ff1c5ab119788ecf6f43511033c",
+    "mp4_sha256": "44af034b9ec4131abe6e36b517bc4c5674adff8198e76913f8eeaf8e34d16acc",
+    "frames": 17,
+    "size": [
+      320,
+      192
+    ],
+    "fps": 8,
+    "mean_abs_frame_delta": 3.099348619249132,
+    "psnr_db": 26.686358981724958,
+    "bars_mae": [
+      21.884,
+      28.746,
+      3.955
+    ]
+  }
+}

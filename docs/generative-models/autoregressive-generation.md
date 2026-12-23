@@ -555,9 +555,9 @@ StreamDiffusionV2 则是 training-free streaming system，组合 rolling KV、no
 - **“causal = streaming = real-time。”** causal 是信息约束，streaming 是交付方式，real-time 是绑定硬件与 SLO 的实测结论。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-08-30。后续核验时间见各条目。*
 
 <a id="12"></a>
 

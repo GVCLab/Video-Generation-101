@@ -1,0 +1,92 @@
+[
+  {
+    "id": "2612.06298",
+    "sha256": "d1f96165916b8af952fc0f18f0ce82f2fc4107c59c2368d720bc31e51e6f2cd8",
+    "title": "DDMD-V: Distilling Uniform Discrete Diffusion Models into a One-Step Video Generator",
+    "date": "2026-12-03"
+  },
+  {
+    "id": "2612.14313",
+    "sha256": "1c6ebacf8239a8787a85bc629aecf1ac05aaa0a0021e4eeebd2117fef1d30095",
+    "title": "DeSMo: Unlocking the Potential of Image Data for Video DiTs via Decoupling Subject-Motion",
+    "date": "2026-12-09"
+  },
+  {
+    "id": "2612.06312",
+    "sha256": "5a26b5b12f4c629dc384e3b6a107f8e7f606a2c5d0dcb38f075bd23475e93c53",
+    "title": "Training Expressive Video Diffusion World Models from Scratch in Under 50 GPU Hours",
+    "date": "2026-12-03"
+  },
+  {
+    "id": "2602.08794",
+    "sha256": "a3865b932dd9935e4a06b1150892e684fd40bcee7ce4a6aafb98ed1fcfa9a95e",
+    "title": "MOVA: Towards Scalable and Synchronized Video-Audio Generation",
+    "date": "2026-02-09"
+  },
+  {
+    "id": "2612.30972",
+    "sha256": "d92c8bb015b3fa84d74f2a0943809acb8977bb2c68335ffe2b386fb16bff27e9",
+    "title": "ReFactor: Reflection-Augmented Agentic Video Generation",
+    "date": "2026-12-18"
+  },
+  {
+    "id": "2612.30852",
+    "sha256": "034f7bd17f744ba892bf7c8deffb28e089180db909d5739da53c0fdd1461007a",
+    "title": "ViSPaC: Visual Spatial Pose Codec for Camera-Controlled Video Generation",
+    "date": "2026-12-18"
+  },
+  {
+    "id": "2612.29952",
+    "sha256": "165687e8b974debaba60a00257439995fae512e35cfae7e37b41554c66f267b4",
+    "title": "EnactPhys: Executing Evolving Physical Processes in Video Diffusion",
+    "date": "2026-12-18"
+  },
+  {
+    "id": "2612.30832",
+    "sha256": "8530817b3f67ba2559a2267cf2c4b6a25bb8f3b7b177ae2c574d52e03e64c373",
+    "title": "Res-JEPA: Residual Prediction for Latent World Modeling",
+    "date": "2026-12-18"
+  },
+  {
+    "id": "2612.29445",
+    "sha256": "ec90e3209b48f551d5d5415603e41d44598266b9e25c93dce5d46bf496a94afd",
+    "title": "OctoPhys: Orthogonal Disentanglement of Concurrent Events for Physically Plausible Video Generation",
+    "date": "2026-12-17"
+  },
+  {
+    "id": "2612.28941",
+    "sha256": "2efecaffa772c4432d41c4b3a99d01552ee01e13a5398a1f32db84d0b9d6c639",
+    "title": "LotusTea-Bench: Benchmarking Interaction-Induced State Memory in Video World Models",
+    "date": "2026-12-17"
+  },
+  {
+    "id": "2612.28590",
+    "sha256": "ab4cc7a4ac72dbbd2cb84e6c3538e91b4ce317680f40d1c76e5334df47b54ade",
+    "title": "RoboForcing: Streaming Action-Conditioned World Models across Embodiments",
+    "date": "2026-12-17"
+  },
+  {
+    "id": "2612.28335",
+    "sha256": "51ac50e8404bb1320d1c7d3842410d2aef9d1059cf83d4f25c03792c71a72391",
+    "title": "Control-Aware Tokenization for Video World Models of Physical Interaction",
+    "date": "2026-12-17"
+  },
+  {
+    "id": "2612.28260",
+    "sha256": "1f82a1e88cb07a629351ad558deaeb0001780970c574be815b5ad2f9678c61ad",
+    "title": "Rollout Endpoint Supervision for Image and Video Generation with Flow Matching",
+    "date": "2026-12-17"
+  },
+  {
+    "id": "2612.28061",
+    "sha256": "495d7f2a629bf7d071e8c643f3c4e5e4f33f529f04ac6c8b029f7f046be108ae",
+    "title": "GenLoop: Adaptive Looped Diffusion Transformer for Video Generation",
+    "date": "2026-12-17"
+  },
+  {
+    "id": "2612.28018",
+    "sha256": "309ce7f045a3590ac52ec73975f6753cc94adc7b5b29c60b5d4a951fa60cb984",
+    "title": "COMET: Compositional Memory for Temporally Consistent World Models",
+    "date": "2026-12-17"
+  }
+]

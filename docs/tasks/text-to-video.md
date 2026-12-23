@@ -1,10 +1,14 @@
 # 文本到视频生成
 
+怎样判断一次推理真的完成了提示中的动作？参见[红球入盒的实测记录](../video-comparisons.md)与[组件级推理代码](../generative-models/cogvideox-implementation.md)。
+
 介绍文本条件编码、视频生成路线、推理配置和语义评价。
 
 **前置知识：** 视频生成入门。
 
 **使用步骤：** 把文本要求拆成实体、动作和时间关系 → 固定模型、采样与输出参数 → 检查条件遵循、运动和生成多样性。
+
+检查提示词时先查[文本条件接口](../generative-models/text-conditioning.md)。训练更新见[视频预训练](../generative-models/video-pretraining.md)，同提示、同种子的采样对照见[动手实践](../hands-on-lab.md)。
 
 > **证据快照：2026-08-30。** 本章讨论“只有文本、随机种子和生成配置，没有来源像素”的纯文本到视频（text-to-video, T2V）。厂商产品能力、论文结果、公开代码与可下载权重是四种不同证据；除非明确说明，本章不把其中一种替代另一种。
 
@@ -82,7 +86,7 @@ flowchart LR
 
 图中后训练与 prompt 改写都可省略。复现时还需分别记录文本编码器、表示或 codec、训练目标、采样器、guidance、seed、时长和输出格式；图示不限定模型必须使用某个 codec 或生成目标。
 
-一个足以复现实验的最小记录可写成：
+下面是实验规格模板。示例参数用于说明字段，尚未运行。仅有论文时只能摘录公开规格，不能填写为本地复现。
 
 ~~~yaml
 task: pure_text_to_video
@@ -92,11 +96,14 @@ prompt_raw: "A red ball rolls right into a blue box. Static camera."
 prompt_compiler_version: none_or_hash
 facts:
   entities: [red_ball, blue_box]
-  initial_relation: red_ball_left_of_blue_box
+  initial_relation: unspecified
   event_order: [roll_right, enter_box]
   final_state: red_ball_inside_blue_box
   camera: static
-negative_constraints: [no_extra_ball, no_camera_pan]
+evaluator_only_checks: [no_extra_ball]
+prompt_sent: same_as_raw
+negative_prompt_sent: null
+run_record: [code_commit, dependency_lock, hardware, precision, deterministic_flags, output_hash]
 generation:
   seed: 3407
   frames: 81
@@ -106,11 +113,11 @@ generation:
   steps: 30
   guidance: 5.0
 acceptance:
-  semantic_facts: per_fact_boolean
+  semantic_facts: yes_no_or_uncertain
   temporal_order: manual_plus_program
   identity_persistence: tracked
   audiovisual_sync: not_applicable
-  safety_and_provenance: checked
+  safety_and_provenance: pending
 ~~~
 
 没有这些字段，“A 比 B 更好”的结果很可能只是 prompt 改写、seed 选择、帧率插值、后处理或产品版本不同。seed 也不是跨硬件或闭源 API 的完全复现保证：还需记录模型及依赖版本、精度和确定性设置；服务端未公开的改写或实现变化应标为未知。

@@ -20,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+from urllib.parse import unquote
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,7 +33,29 @@ SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", "_site",
              ".mkdocs-build"}
 
 
+# These folders contain alternative illustrations, editor metadata and drafts.
+# Keep originals in the repository. Publish only the files used by the manual.
+ILLUSTRATIONS = {"zh", "zh-pure", "imagegen-diagrams"}
+
+
+def illustration_refs() -> str:
+    pages = [ROOT / name for name in INCLUDE if name.endswith(".md")]
+    for folder in ("docs", "resources", "sources"):
+        pages.extend(p for p in (ROOT / folder).rglob("*.md")
+                     if not p.is_relative_to(ROOT / "docs/plans"))
+    return unquote("\n".join(p.read_text(encoding="utf-8") for p in pages))
+
+
+def publish_asset(relative: Path, refs: str) -> bool:
+    if relative.name == ".DS_Store":
+        return False
+    if relative.parts[0] == "assets" and relative.parts[1] in ILLUSTRATIONS:
+        return relative.as_posix() in refs
+    return True
+
+
 def stage() -> None:
+    refs = illustration_refs()
     if STAGE.exists():
         shutil.rmtree(STAGE)
     STAGE.mkdir(parents=True)
@@ -49,7 +72,7 @@ def stage() -> None:
         for path in src.rglob("*"):
             if any(part in SKIP_DIRS for part in path.parts) or path.is_relative_to(ROOT / "docs" / "plans"):
                 continue
-            if path.is_dir():
+            if path.is_dir() or not publish_asset(path.relative_to(ROOT), refs):
                 continue
             dst = STAGE / path.relative_to(ROOT)
             dst.parent.mkdir(parents=True, exist_ok=True)

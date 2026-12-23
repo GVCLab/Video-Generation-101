@@ -6,6 +6,8 @@
 
 **使用步骤：** 明确联合生成或条件生成的分解 → 统一视频帧率、音频采样率和分块 → 分别评价模态质量与跨模态同步。
 
+若已有语音，仅需合成人物画面，参见[数字人](digital-human.md)。需要从文本同步生成声音与画面时，可对照[文生视频](text-to-video.md)的视觉约束，另行验证音画同步。
+
 
 检索式、纳排规则、逐项证据等级、发布内容核验与图片审计见[配套研究记录](../../sources/research_20260830_native_audio_video.md)。
 
@@ -182,6 +184,12 @@ Inference-Time Scaling for Joint Audio-Video Generation 已发表于 TMLR 2026�
 | 2025–2026 | JavisDiT / Ovi / LTX-2 | 双支路联合主干 | 正式论文、预印本与持续更新仓库分开记录 |
 | 2026 | Harmony / NAVA / OmniVAE / H3 | 跨任务监督、align-then-fuse、对齐 codec、单流 packed | NAVA/OmniVAE 为预印本；H3 为官方发布 |
 | 2026 | ITS / Ripple / VABench | 搜索扩展、流式记忆、系统化评测 | ITS 为正式 TMLR；Ripple 为未开放预印本 |
+
+<a id="paper-2602-08794"></a>
+
+### 如何判断音画之间真的传递了信息
+
+[MOVA: Towards Scalable and Synchronized Video-Audio Generation](https://arxiv.org/abs/2602.08794)（2026-02-09 预印本）　MOVA 在音频与视频两套 DiT 的隐藏状态之间使用双向 Bridge，让两个时间网格交换信息。模型和实现可从[作者仓库](https://github.com/OpenMOSS/MOVA)与[360p 文件目录](https://huggingface.co/OpenMOSS-Team/MOVA-360p)查阅。建议把同一段敲击声平移若干帧，分别检查事件类型、起音偏差及镜头切换后的同步恢复。语义正确的音效也可能在接触之前响起。
 
 ## 5. 同步机制
 
@@ -419,9 +427,9 @@ ITS 论文在其协议中发现：只用文本—视频 verifier 会提高文本
 长时间生成与多候选搜索需要不同的预算对照。Ripple 的固定窗口与跨模态记忆决定持续生成时保留多少历史，ITS 的多评判器与自适应奖励加权（ARW）决定如何从多个候选中选择结果 [[23]](#ref-23) [[21]](#ref-21)。前者应测长时间播放中的同步漂移，后者应固定总计算预算，再用未参与选择的评测器复核结果。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-08-30。后续核验时间见各条目。*
 
 ## 参考文献
 

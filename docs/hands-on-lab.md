@@ -1,8 +1,8 @@
 # 动手实践与生成参数指南
 
-实验前可先用[视频 Token 与显存计算器](../assets/token-calculator/index.html)判断哪些尺寸变化会增大注意力开销；进一步选工具见[工具生态](../resources/tools-and-ecosystem.md)。使用真人或公开发布前先查[安全与伦理](safety-watermarking-ethics.md)。
+三个实验分别检查视频压缩丢掉了哪些细节、推理参数怎样影响结果，以及一个小模型怎样学会运动。普通笔记本可以直接从实验三开始。要先看已有数据，可读[参数对照与失败分析](video-comparisons.md)。那组记录使用较小尺寸和独立组件脚本，不能直接用于估算下文 CUDA 示例的耗时。
 
-用同一个例子做三个不同层次的实验：看见视频表示丢失的细节、观察真实模型的参数变化、在 CPU 上亲手训练一个小模型。没有显卡时可以直接做实验三。示例是教学配置，不是本仓库的模型性能报告。
+实验前可先用[视频 Token 与显存计算器](../assets/token-calculator/index.html)判断哪些尺寸变化会增大注意力开销；进一步选工具见[工具生态](../resources/tools-and-ecosystem.md)。使用真人或公开发布前先查[安全与伦理](safety-watermarking-ethics.md)。
 
 ## 1. 硬件与环境
 
@@ -58,7 +58,7 @@ x = torch.from_numpy(frames).float().permute(0, 3, 1, 2) / 255
 x = torch.nn.functional.interpolate(x, size=(480, 720), mode='bilinear', align_corners=False)
 export_to_video(list(x.permute(0, 2, 3, 1).numpy()), 'input-resized.mp4', fps=8)
 x = x.permute(1, 0, 2, 3).unsqueeze(0).to('cuda', torch.float16) * 2 - 1
-vae = AutoencoderKLCogVideoX.from_pretrained('THUDM/CogVideoX-2b', subfolder='vae', torch_dtype=torch.float16).to('cuda').eval()
+vae = AutoencoderKLCogVideoX.from_pretrained('zai-org/CogVideoX-2b', revision='1137dacfc2c9c012bed6a0793f4ecf2ca8e7ba01', subfolder='vae', torch_dtype=torch.float16).to('cuda').eval()
 vae.enable_tiling()
 with torch.inference_mode():
     z = vae.encode(x).latent_dist.mode()
@@ -79,7 +79,7 @@ import torch
 from diffusers import CogVideoXPipeline
 from diffusers.utils import export_to_video
 
-pipe = CogVideoXPipeline.from_pretrained('THUDM/CogVideoX-2b', torch_dtype=torch.float16)
+pipe = CogVideoXPipeline.from_pretrained('zai-org/CogVideoX-2b', revision='1137dacfc2c9c012bed6a0793f4ecf2ca8e7ba01', torch_dtype=torch.float16)
 pipe.enable_model_cpu_offload()
 pipe.vae.enable_tiling()
 for steps, scale in [(20, 6.0), (40, 6.0), (20, 3.0)]:
@@ -92,6 +92,8 @@ for steps, scale in [(20, 6.0), (40, 6.0), (20, 3.0)]:
 ```
 
 给每段视频记录三件事：球是否向右滚、是否有可见证据表明它进盒、相机是否固定。如果球只在盒前消失，用“无法判断”而不是“是”。第一组仅供观察；要比较稳定性，再对多组相同种子配对重复，不能只挑最好的一条。
+
+<a id="toy-flow"></a>
 
 ## 5. 实验三：在 CPU 上训练一个最小流匹配模型
 
@@ -141,6 +143,32 @@ with open('trajectories.csv', 'w', newline='') as f:
 ```
 
 对照 `noise` 和 `generated`，看看不规则点列是否变成近似线段、样本是否覆盖左右两个方向。再固定 `start`，试着只改采样步数：循环次数、时间比例与更新步长要一起改。不要用这项实验预测真实视频模型的速度或质量。
+
+<a id="results"></a>
+
+### 流匹配采样记录与逐帧分析
+
+[交互回放](../assets/handbook/flow.html)展示了这段程序在 CPU 上的一次运行。每条线有 8 个点，从左到右是帧序号，高度表示水平坐标 x，前后错开以分隔 24 个样本。橙线是从 0 开始编号的样本 4。拖动滑块改变求解步，所有帧一起更新。图上省略了 y，无法据此判断上下抖动。
+
+净位移只比较起终点。严格单调性要求每相邻两帧的位移同号，两者衡量不同的运动属性。
+
+| Euler 更新次数 | 终点在右 | 全程向右 | 全程向左 |
+| --- | ---: | ---: | ---: |
+| 0 | 16 | 0 | 0 |
+| 16 | 15 | 0 | 0 |
+| 32 | 12 | 4 | 1 |
+
+末步有 19 条未通过严格单调检查。哪怕很小的反向抖动也会被判失败。把反向容差改成 0.02，再报告结果变化，并解释这个阈值对应的坐标尺度。训练样本的总路程为 0.8 到 1.2。
+
+在实验三末尾加上以下代码，核对末步。回放数据按四位小数存储，比较时采用相同精度。
+
+```python
+x = (result.reshape(24, 8, 2)[:, :, 0] * 10000).round().int()
+dx = x.diff(dim=1)
+print((x[:, -1] > x[:, 0]).sum(), (dx > 0).all(1).sum(), (dx < 0).all(1).sum())
+```
+
+本次环境为 Python 3.12.4、PyTorch 2.6.0.dev20241024，单线程，种子 7。运行仓库中的 `python scripts/flow_demo.py` 可重新生成[回放数据](../assets/handbook/tracks.js)。不同版本可能改变具体数值。这里的 16 步是同一次 32 步求解的中间状态，不能用来比较两种步数预算下的最终质量。
 
 ## 6. 遇到问题时
 

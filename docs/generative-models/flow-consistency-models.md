@@ -40,6 +40,8 @@ Flow matching（FM）、rectified flow（RF）、consistency model（CM）、Mea
 
 ## 2. 扩散、得分与概率流 ODE
 
+[实际 DDIM 更新](cogvideox-implementation.md)中的 v 由带噪状态和干净样本之间的旋转参数化定义。[训练实例](video-training-engineering.md)使用直线路径上的速度，即数据减噪声。比较两个实现时，先写出路径、时间方向和端点，再比较同名的速度张量。
+
 ### 2.1 从 DDPM 到连续时间 score
 
 DDPM 先定义逐步加噪的前向马尔可夫链，再学习反向条件分布 [[1]](#ref-1)。连续写法常把任意时刻的扰动核记为
@@ -405,6 +407,12 @@ CausVid 把 50-step 双向视频 diffusion 教师蒸馏为 4-step 因果自回�
 
 **模式覆盖也不能由单个 FID/FVD 代替。** 至少应联合 precision/recall、density/coverage、类别或文本长尾、多随机种子，以及视频中的运动幅度、对象/身份持久性和罕见事件。DMD 的 mode-seeking 分析与 rCM 的 mode-covering 分析是目标层解释，不是跨数据集的统一实证结论。
 
+<a id="paper-2612-28260"></a>
+
+### 速度误差如何传到下一个位置
+
+[Rollout Endpoint Supervision for Image and Video Generation with Flow Matching](https://arxiv.org/abs/2612.28260)（2026-12-17 预印本）　Rollout Endpoint Supervision 在一个采样区间内连续执行两个 Euler 子步，用第一步预测的状态作为第二步输入，再与相同干净样本和噪声定义的解析端点比较。作者在第 14 页对两种误差归约方式取平均。Wan2.2-TI2V-5B 在 8、12、16、20 步的主体一致性都略升，动态程度分别下降 0.095、0.087、0.075、0.073。应同时报告稳定性和动作量，避免把少动解释成所有维度都改善。
+
 <a id="7-few-step-objective-causal-streaming"></a>
 
 ## 7. 少步与因果流式生成
@@ -487,9 +495,9 @@ CausVid 把 50-step 双向视频 diffusion 教师蒸馏为 4-step 因果自回�
 5. **看到 few-step 视频就判定为 streaming**：整段一次生成仍可能访问未来帧，也可能无法持续交付。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-08-30。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-08-30。后续核验时间见各条目。*
 
 <a id="10"></a>
 

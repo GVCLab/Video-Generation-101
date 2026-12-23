@@ -154,9 +154,9 @@ frame quality / motion / text / consistency / diversity / failures
 返回[压缩与推理加速综述导航](../inference-acceleration.md)。有关 GPU kernel、多卡计算与 serving 的讨论见[系统与部署综述](systems.md)。
 
 
-## 资料版本
+<a id="资料版本"></a>
 
-手册结构修订：2026-09-20。原资料覆盖日期：2026-09-02。动态资源状态以条目日期和官方入口为准；未标注本仓库复现的实验数字均按其引用来源理解。
+*原资料覆盖日期：2026-09-02。后续核验时间见各条目。*
 
 ## 参考文献
 

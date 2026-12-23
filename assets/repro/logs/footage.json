@@ -1,0 +1,25 @@
+{
+  "source_sha256": "7ed0f86ec986a21cd96fa56acbc401ca8a39aca1f9ed1af6e9408a4514549b6e",
+  "filters": "fps=8,crop=1800:1080:60:0,scale=320:192:flags=lanczos",
+  "reference_rgb_sha256": "a2b555c14cdb57ef737fcd0c3e45d5d287bd1412a4456cab4dd0227eb082ecf4",
+  "files": {
+    "waves-12": {
+      "bytes": 246202,
+      "mp4_sha256": "428817c6302fbc0b39b60f4059cfbd8983f5f28dcfd213268cbd9d6702f2f83f",
+      "psnr_db": 41.117,
+      "delta_mae": 1.474
+    },
+    "waves-28": {
+      "bytes": 30952,
+      "mp4_sha256": "ab14a7743f732dcc4cde2f818118b1453b2b701838c3c3f6b68cf921703a717d",
+      "psnr_db": 34.061,
+      "delta_mae": 3.781
+    },
+    "waves-40": {
+      "bytes": 4576,
+      "mp4_sha256": "f980f285d650abf76a7d2a462faa02f26f9b2e38ae692cef204b6af24ac6a0e7",
+      "psnr_db": 28.929,
+      "delta_mae": 5.391
+    }
+  }
+}

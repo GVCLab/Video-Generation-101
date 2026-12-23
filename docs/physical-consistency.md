@@ -206,6 +206,12 @@ geometry → system identification → solver → renderer/generator → measure
 
 只报告最终视频偏好，无法判断改进来自更正确的物理、较好的纹理，还是更有利的相机视角。
 
+<a id="paper-2612-29952"></a>
+
+### 参数干预如何通过状态改变运动
+
+[EnactPhys: Executing Evolving Physical Processes in Video Diffusion](https://arxiv.org/abs/2612.29952)（2026-12-18 预印本）　EnactPhys 让物体状态随参数与相互作用更新。PhysDelta 同时考察目标响应和无关属性是否保持。对照论文表 2 至 4，可把测试拆成两项。固定同一物体的初始状态改变外力，检查运动变化；固定外力而干预中间状态，检查后续运动是否跟随状态改变。两项分别约束参数响应与中间表示的作用。
+
 ## 5. 数据构建
 
 | 数据来源 | 能提供什么 | 主要缺口 |
@@ -372,6 +378,12 @@ M(x^*\mid u')-M(x^*\mid u).
 VLM 适合开放域事件、宏观顺序和显眼穿透/悬浮的筛查；它不适合单独判断瞬时接触、隐藏质量、实际单位、高频振荡和同样 plausible 的不同参数系统。最低复现字段包括 judge/checkpoint 或 API 日期、完整 prompt/rubric、帧采样、压缩、最大时长、`abstain` 规则、解析失败率，以及每类样本的人类混淆矩阵。
 
 Physics-IQ Verified 说明 ground truth、prompt 和聚合方式的修订足以改变模型排序 [[12]](#ref-12)。因此冻结 judge 后，还应加入已知正确/违规反事实，检查帧采样敏感性、左右位置偏差、概率校准和 coverage—risk；已用于训练 reward 的 judge 不得直接兼任最终裁判。
+
+<a id="paper-2612-29445"></a>
+
+### 并发事件是否绑定到了正确物体
+
+[OctoPhys: Orthogonal Disentanglement of Concurrent Events for Physically Plausible Video Generation](https://arxiv.org/abs/2612.29445)（2026-12-17 预印本）　OctoPhys 用正交约束减轻独立事件间的干扰，并用对齐目标约束各事件的动态。两件事都出现在画面中，仍可能发生在错误的主体上。把同一对事件分别单独生成、联合生成、交换主体后再生成，记录事件缺失和串扰两类错误。论文表 1 与表 6 分别给出任务比较和损失消融。存在碰撞等真实耦合时，不能预设两个过程应彼此独立。
 
 ## 7. 训练与验证流程
 

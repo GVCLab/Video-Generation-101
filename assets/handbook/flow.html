@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>流匹配采样回放 · Video Generation 101</title>
+<style>
+body{margin:3vh auto;width:min(92%,800px);font:16px/1.7 system-ui;color:#101839}
+a{color:#1613bb}header,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}canvas{width:100%;background:#f3f6ff}
+input{accent-color:#1613bb;flex:1;min-width:70px}button{background:#1613bb;color:white;padding:10px;border:0;border-radius:5px;cursor:pointer}output{font-size:14px}
+</style><script defer src="tracks.js"></script><script defer src="flow.js"></script></head>
+<body><header><a href="../../index.html">← 视频生成技术手册</a><a href="../../docs/hands-on-lab.html#results">运行记录与分析 ↗</a></header>
+<h1>流匹配采样回放</h1>
+<p>拖动滑块查看第 0 至 32 步。横轴是帧序号，高度是水平位置。每条线表示一个样本，橙线标出第 5 个样本。各条线的原点错开，便于观察运动方向。</p>
+<canvas width="1400" height="910" aria-label="24 条轨迹，每条 8 帧"></canvas>
+<section><button id="play">▶ 回放采样</button><input type="range" min="0" max="32" value="27" aria-label="采样步"><output></output></section>
+<p>这次 CPU 运行只生成坐标。末步有 12 条轨迹的终点在起点右侧，其中 4 条在每一帧都向右移动。</p></body></html>

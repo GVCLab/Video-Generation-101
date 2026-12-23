@@ -1,12 +1,11 @@
 # 手册使用说明
 
-本手册用于理解视频生成方法、选择模型与数据、制定训练或推理流程，以及评估结果。正文以技术定义、接口、处理步骤、适用条件和故障诊断为主；论文与项目作为方法说明的来源。
-
 ## 1. 按工作目标查阅
 
 | 工作目标 | 建议步骤 | 交付记录 |
 |---|---|---|
-| 大一预备课 | [数字视频与深度学习直觉](fundamentals-primer.md) → [视频生成入门](getting-started.md) | 算出帧数和像素数，解释训练与生成的区别 |
+| 核对实验 | 复现实验时，先查[资源版本](../resources/release-audit.md)，再按[推理实现](generative-models/cogvideox-implementation.md)或[训练工程](generative-models/video-training-engineering.md)运行。输出异常时可查[参数对照与失败分析](video-comparisons.md)。 | 记录模型版本、配置与实测范围 |
+| 理解视频表示基础 | [数字视频与深度学习直觉](fundamentals-primer.md) → [视频生成入门](getting-started.md) | 算出帧数和像素数，解释训练与生成的区别 |
 | 理解预训练 | [预训练](generative-models/video-pretraining.md) → [后训练](generative-models/video-post-training-alignment.md) | 解释一次参数更新及其数据和目标 |
 | 做一次生成对照 | [动手实践](hands-on-lab.md) → [评测](evaluation.md) | 保存设置、输出与判断理由 |
 | 查陌生术语 | [术语与符号速查表](glossary.md) | 确认术语在本章的含义 |
@@ -17,6 +16,22 @@
 | 优化生成速度 | [成本分析](generative-models/inference-acceleration.md) → 对应优化方法 → [评测](evaluation.md) | 同质量约束下的延迟、吞吐、显存和成本 |
 | 构建视频制作系统 | [智能体视频生成](agentic-video-generation.md) → [多镜头生成](tasks/story-multishot.md) → [应用验收](applications.md) | 规划、资产、状态、工具调用与失败恢复记录 |
 | 检验研究结论 | 对应方法章节 → [评测](evaluation.md) → [文献索引](bibliography.md) | 对照、指标、采样预算、失败样本与结论范围 |
+
+<a id="diagnostics"></a>
+
+### 按故障现象查阅
+
+先保存原始输入、模型版本、种子、输出和运行配置。每次只改变一个条件，记录问题首次出现在哪个环节。下表列出建议的排查顺序。
+
+| 现象 | 优先做的对照 | 结果如何解释 | 相关章节 |
+|---|---|---|---|
+| 小物体消失、文字破碎 | 将原片、缩放后输入、仅经过编解码的重建片逐帧并排 | 缩放时已丢失就先查预处理。若只在重建后出现，查压缩和解码设置 | [视频表示](generative-models/video-tokenizers.md) · [重建示例](hands-on-lab.md) |
+| 动作方向与提示不符 | 保存实际送入模型的文本，配对测试“向左”和“向右”，检查镜头是否移动 | 文本已被改写时先查条件链路。镜头运动时应相对背景判方向 | [文本条件](generative-models/text-conditioning.md) · [文生视频](tasks/text-to-video.md) |
+| 加长视频后显存溢出 | 固定分辨率逐档增加帧数，分开记录生成循环与解码峰值 | 若峰值集中在解码，先检查分块解码。生成循环超限再核对序列长度和注意力实现 | [计算器](../assets/token-calculator/index.html) · [系统优化](generative-models/inference-acceleration/systems.md) |
+| 采样步数减少但延迟变化小 | 预热后同步计时，拆分文本编码、网络调用、解码、导出 | 先核对实际调用次数，再看循环占比。循环仅占两成时，即使耗时减半，总耗时也只降一成 | [加速总览](generative-models/inference-acceleration.md) · [蒸馏](generative-models/inference-acceleration/distillation.md) |
+| 量化后文件变小但推理没有变快 | 固定硬件和批量，核对算子、计算精度及反量化耗时 | 权重存储位数与执行精度可能不同，分开报告文件大小、峰值显存和延迟 | [量化](generative-models/inference-acceleration/quantization.md) |
+| 长镜头中主体离场后身份变化 | 固定前缀和回访动作，分组改变遮挡时长，再单独改变可见历史长度 | 分别统计重新出现率和身份正确率，避免只保留成功回访片段 | [长视频](generative-models/long-video-generation.md) · [个性化](tasks/personalized-video-generation.md) |
+| 动作改变后预测场景几乎不变 | 同一起点分别输入相反动作和空动作，检查时间戳及动作生效延迟 | 先排除输入错位，再按动作后的状态差异评估响应。画质分数无法单独回答该问题 | [动作条件预测](tasks/action-conditioned-prediction.md) · [世界模型协议](evaluation/world-models.md) |
 
 ## 2. 章节结构
 
@@ -30,8 +45,12 @@
 
 | 问题或共用内容 | 主要讲解章节 | 相邻章节保留的内容 |
 |---|---|---|
-| 数字视频、张量与网络学习的直觉 | [预备课](fundamentals-primer.md) | 入门章串起生成过程 |
+| 数字视频、张量与网络学习的直觉 | [基础知识](fundamentals-primer.md) | 入门章串起生成过程 |
 | 基础模型的训练更新、分桶与验证 | [预训练](generative-models/video-pretraining.md) | 数据章讲数据处理，系统章讲组件组合 |
+| 梯度同步与中断恢复 | [训练工程](generative-models/video-training-engineering.md) | 预训练章说明训练目标和数据分布 |
+| 真实推理管线与组件形状 | [CogVideoX-2B](generative-models/cogvideox-implementation.md) | 模型系统章比较不同组装方式 |
+| 编码损失与提示执行 | [参数对照](video-comparisons.md) | 评测章说明统计协议 |
+| 版本、下载与访问状态 | [发布核验](../resources/release-audit.md) | 数据和模型章讨论选择依据 |
 | 参数含义与动手实验 | [实验指南](hands-on-lab.md) | 原理章提供推导，评测章说明如何比较 |
 | 常用词、符号与内部编号 | [术语速查](glossary.md) | 各章保留局部定义 |
 | 文字编码、条件注入和提示词改写 | [文本条件](generative-models/text-conditioning.md) | 文生视频章讲任务定义和证据 |

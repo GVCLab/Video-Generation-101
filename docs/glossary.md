@@ -17,7 +17,7 @@
 
 | 常用中文 | 英文或缩写 | 一句话解释 | 深入阅读 |
 |---|---|---|---|
-| 像素、帧率、张量 | Pixel, FPS, tensor | 像素是画面上的小格；帧率是每秒播放的帧数；张量是组织这些数字的多维数组。 | [预备课](fundamentals-primer.md) |
+| 像素、帧率、张量 | Pixel, FPS, tensor | 像素是画面上的小格；帧率是每秒播放的帧数；张量是组织这些数字的多维数组。 | [基础知识](fundamentals-primer.md) |
 | 潜在表示 | Latent representation | 编码器产出的内部表示；潜空间是这些表示所在的空间，不是单个表示。 | [视频表示](generative-models/video-tokenizers.md) |
 | 视频编码器、三维变分自编码器 | Tokenizer, 3D VAE | 前者把视频映射为生成器可用的表示；后者是可用来实现连续表示的一类模型。 | [视频表示](generative-models/video-tokenizers.md) |
 | Token、图像块 | Token, patch | Token 是处理单元；一个图像块可转换成连续向量，并不一定是离散编号。 | [Video DiT](generative-models/video-dit-backbones.md) |
